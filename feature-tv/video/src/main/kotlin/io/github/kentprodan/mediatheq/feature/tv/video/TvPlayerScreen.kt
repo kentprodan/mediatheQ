@@ -112,7 +112,8 @@ fun TvPlayerRoute(
         hiltViewModel<TvPlayerViewModel, TvPlayerViewModel.Factory>(key = key.toString()) { it.create(key) }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val player by viewModel.videoPlayer.collectAsStateWithLifecycle()
-    val position by viewModel.position.collectAsStateWithLifecycle()
+    // Read where it is shown only: ticking 10 times a second, it would recompose the whole player.
+    val position = viewModel.position.collectAsStateWithLifecycle()
     val nextIn by viewModel.nextIn.collectAsStateWithLifecycle()
     val style by viewModel.subtitleStyle.collectAsStateWithLifecycle()
     val quality by viewModel.quality.collectAsStateWithLifecycle()
@@ -150,7 +151,7 @@ fun TvPlayerRoute(
     LaunchedEffect(state) { if (state == TvPlayerUiState.Ended) onBack() }
     TvPlayerScreen(
         state,
-        position,
+        { position.value },
         nextIn,
         viewModel::onAction,
         quality = quality,
@@ -179,7 +180,7 @@ fun TvPlayerRoute(
 @Composable
 fun TvPlayerScreen(
     state: TvPlayerUiState,
-    position: Duration,
+    position: () -> Duration,
     nextIn: Int?,
     onAction: (TvPlayerAction) -> Unit,
     onLeave: () -> Unit,
@@ -301,7 +302,7 @@ fun TvPlayerScreen(
                     Bar(state, position, onAction, extras.chapters, showDetails, onMenu = { menu = it })
                 } else if (seeking > 0) {
                     Column(Modifier.align(Alignment.BottomCenter).padding(EDGE)) {
-                        extras.trickplay?.let { MqTvTrickplayPreview(it, position, Modifier.padding(bottom = 12.dp)) }
+                        extras.trickplay?.let { MqTvTrickplayPreview(it, position(), Modifier.padding(bottom = 12.dp)) }
                         Progress(position, state.duration, extras.chapters.map { it.start })
                     }
                 }
@@ -441,7 +442,7 @@ private fun PauseInfo(video: Video) {
 @Composable
 private fun Bar(
     state: TvPlayerUiState.Playing,
-    position: Duration,
+    position: () -> Duration,
     onAction: (TvPlayerAction) -> Unit,
     chapters: List<Chapter>,
     showDetails: Boolean,
@@ -510,13 +511,14 @@ private fun Bar(
 /** The bar's line: elapsed, the bar, the total and when it ends ("ends at 22:41"). */
 @Composable
 private fun Progress(
-    position: Duration,
+    position: () -> Duration,
     duration: Duration,
     /** Chapter starts, marked on the bar (#430). */
     marks: List<Duration> = emptyList(),
 ) {
-    val fraction = if (duration > Duration.ZERO) (position / duration).toFloat().coerceIn(0f, 1f) else 0f
-    val left = (duration - position).coerceAtLeast(Duration.ZERO)
+    val now = position()
+    val fraction = if (duration > Duration.ZERO) (now / duration).toFloat().coerceIn(0f, 1f) else 0f
+    val left = (duration - now).coerceAtLeast(Duration.ZERO)
     val endsAt =
         LocalTime
             .now()
@@ -542,7 +544,7 @@ private fun Progress(
             },
         )
         Row {
-            Text(formatDuration(position), style = MaterialTheme.typography.labelLarge, color = Color.White)
+            Text(formatDuration(now), style = MaterialTheme.typography.labelLarge, color = Color.White)
             Spacer(Modifier.weight(1f))
             Text(
                 stringResource(R.string.tv_player_ends_at, formatDuration(duration), endsAt),
@@ -765,11 +767,12 @@ private fun SkipButton(
 @Composable
 private fun ChaptersDialog(
     chapters: List<Chapter>,
-    position: Duration,
+    position: () -> Duration,
     onChoose: (Duration) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val current = chapters.indexOfLast { it.start <= position }.coerceAtLeast(0)
+    // Where it opened: the focus starts there and does not follow playback.
+    val current = remember { chapters.indexOfLast { it.start <= position() }.coerceAtLeast(0) }
     val focus = remember { FocusRequester() }
     androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
         Surface(shape = MaterialTheme.shapes.large) {
