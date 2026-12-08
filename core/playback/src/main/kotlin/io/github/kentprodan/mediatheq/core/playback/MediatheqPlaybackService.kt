@@ -2,6 +2,7 @@ package io.github.kentprodan.mediatheq.core.playback
 
 import android.app.PendingIntent
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
@@ -235,7 +236,9 @@ class MediatheqPlaybackService : MediaLibraryService() {
     private var persistJob: Job? = null
     private lateinit var prefetcher: Prefetcher
     private var prefetchJob: Job? = null
-    private lateinit var waveformAnalyzer: WaveformAnalyzer
+
+    // Not on TV: no TV screen shows a waveform, and decoding the queue's files cost minutes of CPU at each start.
+    private var waveformAnalyzer: WaveformAnalyzer? = null
     private var waveformJob: Job? = null
     private var behaviorJob: Job? = null
     private var buttonsJob: Job? = null
@@ -502,18 +505,21 @@ class MediatheqPlaybackService : MediaLibraryService() {
                 log = appLog,
             )
         persistJob = persistence.start()
-        waveformAnalyzer =
-            WaveformAnalyzer(
-                scope = applicationScope,
-                worker = waveformWorker,
-                files = LocalFiles(downloads.completedIds, downloadCache, streamingCache)::find,
-                decoder = MediaCodecPcmDecoder(appLog),
-                waveforms = waveforms,
-                completedDownloads = downloads.completedIds,
-                log = appLog,
-            )
-        waveformJob = waveformAnalyzer.start()
-        player.addListener(waveformAnalyzer.playerListener)
+        if (!packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)) {
+            val analyzer =
+                WaveformAnalyzer(
+                    scope = applicationScope,
+                    worker = waveformWorker,
+                    files = LocalFiles(downloads.completedIds, downloadCache, streamingCache)::find,
+                    decoder = MediaCodecPcmDecoder(appLog),
+                    waveforms = waveforms,
+                    completedDownloads = downloads.completedIds,
+                    log = appLog,
+                )
+            waveformAnalyzer = analyzer
+            waveformJob = analyzer.start()
+            player.addListener(analyzer.playerListener)
+        }
         prefetcher =
             Prefetcher(
                 player = player,
@@ -524,7 +530,7 @@ class MediatheqPlaybackService : MediaLibraryService() {
                 cache = streamingCache,
                 upstream = OkHttpDataSource.Factory(okHttpClient),
                 network = playerNetwork,
-                onCached = { waveformAnalyzer.offer(listOf(it)) },
+                onCached = { waveformAnalyzer?.offer(listOf(it)) },
                 log = appLog,
             )
         prefetchJob = prefetcher.start()
