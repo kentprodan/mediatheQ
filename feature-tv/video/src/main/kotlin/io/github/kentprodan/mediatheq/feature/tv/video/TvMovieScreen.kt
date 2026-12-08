@@ -48,6 +48,7 @@ import io.github.kentprodan.mediatheq.core.model.Person
 import io.github.kentprodan.mediatheq.core.model.StreamType
 import io.github.kentprodan.mediatheq.core.model.TvTitlePage
 import io.github.kentprodan.mediatheq.core.model.Video
+import io.github.kentprodan.mediatheq.core.ui.tv.FirstPlace
 import io.github.kentprodan.mediatheq.core.ui.tv.MqTvAlbumCard
 import io.github.kentprodan.mediatheq.core.ui.tv.MqTvBackdrop
 import io.github.kentprodan.mediatheq.core.ui.tv.MqTvCover
@@ -256,15 +257,17 @@ private fun PeopleRow(
     onOpen: (MediaId, String) -> Unit,
 ) {
     RowTitle(stringResource(R.string.tv_movie_cast))
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
-        items(people, key = { it.id.toString() + it.kind + it.role }, contentType = { "person" }) { person ->
-            // Image buttons (#519): the photo under a scrim with the name and the role.
-            MqTvImageButton(
-                person.name,
-                onClick = { onOpen(person.id, person.name) },
-                modifier = Modifier.width(PERSON_WIDTH).aspectRatio(PERSON_RATIO),
-                supporting = person.role ?: person.kind,
-            ) { MqTvCover(person.artwork, MqTvIcons.Person) }
+    FirstPlace {
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
+            items(people, key = { it.id.toString() + it.kind + it.role }, contentType = { "person" }) { person ->
+                // Image buttons (#519): the photo under a scrim with the name and the role.
+                MqTvImageButton(
+                    person.name,
+                    onClick = { onOpen(person.id, person.name) },
+                    modifier = Modifier.width(PERSON_WIDTH).aspectRatio(PERSON_RATIO),
+                    supporting = person.role ?: person.kind,
+                ) { MqTvCover(person.artwork, MqTvIcons.Person) }
+            }
         }
     }
 }
@@ -275,16 +278,18 @@ private fun SimilarRow(
     onOpen: (MediaId) -> Unit,
 ) {
     RowTitle(stringResource(R.string.tv_movie_similar))
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
-        items(movies, key = { it.id.toString() }, contentType = { "poster" }) { movie ->
-            MqTvPosterCard(
-                movie.title,
-                movie.artwork,
-                onClick = { onOpen(movie.id) },
-                modifier = Modifier.width(POSTER_WIDTH),
-                subtitle = movie.year?.toString(),
-                watched = movie.userData.played,
-            )
+    FirstPlace {
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
+            items(movies, key = { it.id.toString() }, contentType = { "poster" }) { movie ->
+                MqTvPosterCard(
+                    movie.title,
+                    movie.artwork,
+                    onClick = { onOpen(movie.id) },
+                    modifier = Modifier.width(POSTER_WIDTH),
+                    subtitle = movie.year?.toString(),
+                    watched = movie.userData.played,
+                )
+            }
         }
     }
 }

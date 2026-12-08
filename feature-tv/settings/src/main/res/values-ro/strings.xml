@@ -56,6 +56,11 @@
     <string name="tv_settings_home_rows">Rândurile de pe Acasă</string>
     <string name="tv_settings_home_rows_detail">Ce rânduri apar pe Acasă și în ce ordine</string>
     <string name="tv_settings_per_screen">%1$d pe ecran</string>
+    <string name="tv_settings_default_choice">%1$s (implicit)</string>
+    <string name="tv_settings_per_screen_default">%1$d pe ecran (implicit)</string>
+    <string name="tv_settings_sample_title">Titlul filmului</string>
+    <string name="tv_settings_sample_subtitle">2026 · 1 h 52 min</string>
+    <string name="tv_settings_sample_description">Primele două rânduri din descriere apar pe cardurile late, sub titlu sau alături de el.</string>
     <string name="tv_settings_genre_rows">Rânduri pe genuri</string>
     <string name="tv_settings_parental">Control parental</string>
     <string name="tv_settings_parental_detail">Un PIN și o limită de vârstă pentru fiecare profil</string>
@@ -131,8 +136,6 @@
     <string name="tv_settings_row_hidden">Ascuns</string>
     <string name="tv_settings_row_show">Afișează pe Acasă</string>
     <string name="tv_settings_row_size">Mărime</string>
-    <string name="tv_settings_design_default">Implicit</string>
-    <string name="tv_settings_design_default_detail">Designul propriu al rândului</string>
     <string name="tv_settings_design_standard">Standard</string>
     <string name="tv_settings_design_standard_detail">Imaginea, cu titlul dedesubt</string>
     <string name="tv_settings_design_classic">Clasic</string>
@@ -143,8 +146,6 @@
     <string name="tv_settings_design_wide_standard_detail">O imagine 16:9, cu titlul dedesubt</string>
     <string name="tv_settings_design_wide_classic">Lat clasic</string>
     <string name="tv_settings_design_wide_classic_detail">O imagine 16:9, cu titlul și detaliile alături</string>
-    <string name="tv_settings_size_default">Implicită</string>
-    <string name="tv_settings_size_default_detail">Mărimea proprie designului</string>
     <string name="tv_settings_genre_rows_detail">Câte un rând pentru fiecare gen pe care îl pornești</string>
     <string name="tv_settings_genre_rows_on">Pe Acasă: %1$d</string>
     <string name="tv_settings_movie_pages">Paginile filmelor</string>

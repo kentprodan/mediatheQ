@@ -91,6 +91,7 @@ import io.github.kentprodan.mediatheq.core.model.VideoKind
 import io.github.kentprodan.mediatheq.core.model.VideoQuality
 import io.github.kentprodan.mediatheq.core.model.isTextSubtitle
 import io.github.kentprodan.mediatheq.core.navigation.VideoPlayerKey
+import io.github.kentprodan.mediatheq.core.ui.tv.FirstPlace
 import io.github.kentprodan.mediatheq.core.ui.tv.MqTvSubtitles
 import io.github.kentprodan.mediatheq.core.ui.tv.MqTvTrickplayPreview
 import io.github.kentprodan.mediatheq.core.ui.tv.MqTvVideoSurface
@@ -774,36 +775,38 @@ private fun ChaptersDialog(
         Surface(shape = MaterialTheme.shapes.large) {
             Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Text(stringResource(R.string.tv_player_chapters), style = MaterialTheme.typography.titleLarge)
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    state = rememberLazyListState(current),
-                ) {
-                    itemsIndexed(chapters, key = { _, c -> c.index }) { i, chapter ->
-                        MqTvCard(
-                            chapter.name ?: stringResource(R.string.tv_player_chapter, chapter.index + 1),
-                            {
-                                onChoose(chapter.start)
-                                onDismiss()
-                            },
-                            Modifier.width(CHAPTER_WIDTH).then(
-                                if (i ==
-                                    current
-                                ) {
-                                    Modifier.focusRequester(focus)
-                                } else {
-                                    Modifier
+                FirstPlace {
+                    LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        state = rememberLazyListState(current),
+                    ) {
+                        itemsIndexed(chapters, key = { _, c -> c.index }) { i, chapter ->
+                            MqTvCard(
+                                chapter.name ?: stringResource(R.string.tv_player_chapter, chapter.index + 1),
+                                {
+                                    onChoose(chapter.start)
+                                    onDismiss()
                                 },
-                            ),
-                            subtitle = formatDuration(chapter.start),
-                            imageAspectRatio = 16f / 9f,
-                        ) {
-                            chapter.imageUrl?.let {
-                                coil3.compose.AsyncImage(
-                                    it,
-                                    null,
-                                    Modifier.fillMaxSize(),
-                                    contentScale = ContentScale.Crop,
-                                )
+                                Modifier.width(CHAPTER_WIDTH).then(
+                                    if (i ==
+                                        current
+                                    ) {
+                                        Modifier.focusRequester(focus)
+                                    } else {
+                                        Modifier
+                                    },
+                                ),
+                                subtitle = formatDuration(chapter.start),
+                                imageAspectRatio = 16f / 9f,
+                            ) {
+                                chapter.imageUrl?.let {
+                                    coil3.compose.AsyncImage(
+                                        it,
+                                        null,
+                                        Modifier.fillMaxSize(),
+                                        contentScale = ContentScale.Crop,
+                                    )
+                                }
                             }
                         }
                     }

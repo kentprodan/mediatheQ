@@ -51,6 +51,7 @@ import io.github.kentprodan.mediatheq.core.designsystem.tv.rememberFocusMemory
 import io.github.kentprodan.mediatheq.core.model.Artist
 import io.github.kentprodan.mediatheq.core.model.Artwork
 import io.github.kentprodan.mediatheq.core.model.MediaId
+import io.github.kentprodan.mediatheq.core.ui.tv.FirstPlace
 import io.github.kentprodan.mediatheq.core.ui.tv.MqTvAlbumCard
 import io.github.kentprodan.mediatheq.core.ui.tv.MqTvPosterCard
 import io.github.kentprodan.mediatheq.core.ui.tv.MqTvRowHeader
@@ -298,12 +299,14 @@ private fun LazyListScope.row(
     item(key = title) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             MqTvRowHeader(stringResource(title), Modifier.padding(horizontal = EDGE))
-            LazyRow(
-                Modifier.fillMaxWidth(),
-                contentPadding = PaddingValues(horizontal = EDGE, vertical = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(24.dp),
-                content = cards,
-            )
+            FirstPlace(EDGE) {
+                LazyRow(
+                    Modifier.fillMaxWidth(),
+                    contentPadding = PaddingValues(horizontal = EDGE, vertical = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(24.dp),
+                    content = cards,
+                )
+            }
         }
     }
 }

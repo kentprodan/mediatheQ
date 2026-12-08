@@ -97,6 +97,7 @@ import io.github.kentprodan.mediatheq.core.model.MediaId
 import io.github.kentprodan.mediatheq.core.model.Series
 import io.github.kentprodan.mediatheq.core.model.Video
 import io.github.kentprodan.mediatheq.core.model.VideoKind
+import io.github.kentprodan.mediatheq.core.ui.tv.FirstPlace
 import io.github.kentprodan.mediatheq.core.ui.tv.MqTvAlbumCard
 import io.github.kentprodan.mediatheq.core.ui.tv.MqTvBackdrop
 import io.github.kentprodan.mediatheq.core.ui.tv.MqTvPosterCard
@@ -245,27 +246,28 @@ private fun Rows(
     val density = LocalDensity.current
     val scrolling =
         remember(density) { minimalScroll(with(density) { ROW_HEADER.toPx() }, with(density) { PEEK.toPx() }) }
+    // The guideline's overscan margin top and bottom (#606); an immersive carousel goes edge to edge.
+    val top = if (showCarousel && state.carousel == TvCarousel.Immersive) 0.dp else SAFE_VERTICAL
     CompositionLocalProvider(LocalBringIntoViewSpec provides scrolling) {
         LazyColumn(
             modifier.fillMaxSize(),
             state = list,
             contentPadding =
                 PaddingValues(
-                    // The guideline's overscan margin top and bottom (#606); an immersive carousel goes edge to edge.
-                    top = if (showCarousel && state.carousel == TvCarousel.Immersive) 0.dp else SAFE_VERTICAL,
+                    top = top,
                     bottom = SAFE_VERTICAL,
                 ),
             verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
             if (showCarousel) {
                 item(key = "featured", contentType = "featured") {
-                    // Coming back up to Play brings the whole slide back, not only the button.
+                    // Coming back up to Play brings the whole slide back with the top margin, not only the button.
                     FeaturedCarousel(
                         state,
                         focus,
                         onAction,
                         navigation,
-                        Modifier.rowFocus(focused, FEATURED_KEY).showsWholeRow(0.dp),
+                        Modifier.rowFocus(focused, FEATURED_KEY).showsWholeRow(0.dp, above = top),
                     )
                 }
             }
@@ -314,7 +316,7 @@ private fun CardRow(
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         MqTvRowHeader(title, Modifier.padding(horizontal = EDGE))
         // Focus coming back into a row lands on the card it left (the column position is kept).
-        CompositionLocalProvider(LocalBringIntoViewSpec provides Pivot) {
+        FirstPlace(EDGE) {
             LazyRow(
                 Modifier.fillMaxWidth().focusRestorer(),
                 contentPadding = PaddingValues(horizontal = EDGE, vertical = 12.dp),
@@ -361,11 +363,17 @@ private class Cards(
         default: MqTvCardStyle,
     ): MqTvCardStyle = cardStyles[row.section]?.let { MqTvCardStyle.valueOf(it.name) } ?: default
 
-    /** The row's card width (#604): how many fit on screen from Settings, else the variant's own. */
+    /** How many of the row's cards fit on screen from Settings (#604): Compact cards only (owner 2026-11-28). */
+    fun count(
+        row: TvHomeRow,
+        style: MqTvCardStyle,
+    ): Int? = perScreen[row.section]?.takeIf { style == MqTvCardStyle.Compact }
+
+    /** The row's card width (#604): [count] from Settings, else the variant's own. */
     fun width(
         row: TvHomeRow,
         style: MqTvCardStyle,
-    ): Dp = perScreen[row.section]?.let(::cardWidth) ?: style.width
+    ): Dp = count(row, style)?.let(::cardWidth) ?: style.width
 
     fun LazyListScope.row(row: TvHomeRow) {
         val standard = style(row, MqTvCardStyle.Standard)
@@ -474,7 +482,9 @@ private class Cards(
      */
     fun LazyListScope.genre(row: GenreRow) {
         val style = genreStyles[row.genre]?.let { MqTvCardStyle.valueOf(it.name) } ?: MqTvCardStyle.Standard
-        val width = genrePerScreen[row.genre]?.let(::cardWidth) ?: if (style.wide) style.width else POSTER_CARD
+        val width =
+            genrePerScreen[row.genre]?.takeIf { style == MqTvCardStyle.Compact }?.let(::cardWidth)
+                ?: if (style.wide) style.width else POSTER_CARD
         itemsIndexed(row.items, key = { _, it -> it.id.toString() }) { _, item ->
             val movie = (item as? GenreItem.Movie)?.video
             val series = (item as? GenreItem.Show)?.series
@@ -556,7 +566,13 @@ private class Cards(
         val wide = cardStyle.wide || immersiveRow
         // A wide variant keeps its own width: half of it is the picture, the rest its text.
         val size =
-            if (immersiveRow && !cardStyle.wide && row.section !in perScreen) cardWidth(4) else width(row, cardStyle)
+            if (immersiveRow && !cardStyle.wide &&
+                count(row, cardStyle) == null
+            ) {
+                cardWidth(4)
+            } else {
+                width(row, cardStyle)
+            }
         val episode = video.kind == VideoKind.Episode
         val newCount = video.seriesId?.let { row.newEpisodes[it] }
         val title = if (episode) video.seriesName ?: video.title else video.title
@@ -699,19 +715,6 @@ private val EDGE = 48.dp
 // The guideline's overscan margin at the top and bottom (27-28 dp).
 private val SAFE_VERTICAL = 28.dp
 
-/** The focused card sits 30 % from the row's start; rows scroll under that fixed line (#236). */
-@OptIn(ExperimentalFoundationApi::class)
-private val Pivot =
-    object : BringIntoViewSpec {
-        override fun calculateScrollDistance(
-            offset: Float,
-            size: Float,
-            containerSize: Float,
-        ): Float = offset - PIVOT * containerSize
-    }
-
-private const val PIVOT = 0.3f
-
 /** What the hero shows for a card (#504): any card, so the top of Home is never empty. */
 private data class HeroInfo(
     val title: String,
@@ -811,20 +814,27 @@ private val PEEK = 110.dp
  * A card asking to be shown brings its whole immersive row instead (#521), so the details above the cards stay on screen,
  * at least [height] tall: a row that is about to grow scrolls once, to where it ends up, while it grows.
  */
-private fun Modifier.showsWholeRow(height: Dp): Modifier = this then WholeRowElement(height)
+private fun Modifier.showsWholeRow(
+    height: Dp,
+    above: Dp = 0.dp,
+): Modifier = this then WholeRowElement(height, above)
 
+/** [above]: room over the row brought along too, like the list's top margin over the first item. */
 private data class WholeRowElement(
     val height: Dp,
+    val above: Dp,
 ) : ModifierNodeElement<WholeRowNode>() {
-    override fun create() = WholeRowNode(height)
+    override fun create() = WholeRowNode(height, above)
 
     override fun update(node: WholeRowNode) {
         node.height = height
+        node.above = above
     }
 }
 
 private class WholeRowNode(
     var height: Dp,
+    var above: Dp,
 ) : Modifier.Node(),
     BringIntoViewModifierNode {
     override suspend fun bringIntoView(
@@ -833,9 +843,10 @@ private class WholeRowNode(
     ) {
         // minimalScroll keeps the row header above a request: start it that far into the row, the row's top is its own.
         val (header, least) = with(requireDensity()) { ROW_HEADER.toPx() to height.toPx() }
+        val margin = with(requireDensity()) { above.toPx() }
         bringIntoView {
             val size = requireLayoutCoordinates().size.toSize()
-            Rect(0f, header, size.width, header + maxOf(size.height, least))
+            Rect(0f, header - margin, size.width, header + maxOf(size.height, least))
         }
     }
 }

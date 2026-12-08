@@ -14,6 +14,7 @@ import io.github.kentprodan.mediatheq.core.data.genreCounts
 import io.github.kentprodan.mediatheq.core.data.tvRowId
 import io.github.kentprodan.mediatheq.core.data.tvRowIds
 import io.github.kentprodan.mediatheq.core.model.HomeSection
+import io.github.kentprodan.mediatheq.core.model.Video
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
@@ -43,6 +44,29 @@ data class TvHomeRow(
 ) {
     /** The row's id in Home's order (`tvRowId`). */
     val id: String get() = section?.let(::tvRowId) ?: tvRowId(genre.orEmpty())
+
+    /** The design Home gives the row when none is picked (#518): mixes Compact, 16:9 stills Wide classic, else Standard. */
+    val defaultStyle: TvCardStyle
+        get() =
+            when (section) {
+                HomeSection.Shortcuts -> {
+                    TvCardStyle.Compact
+                }
+
+                HomeSection.ContinueWatching, HomeSection.NextUp, HomeSection.RecentlyAddedEpisodes -> {
+                    TvCardStyle.WideClassic
+                }
+
+                else -> {
+                    TvCardStyle.Standard
+                }
+            }
+
+    /** Only Compact cards (the title over the picture) take a size (#604, owner 2026-11-28): the rest look wrong big. */
+    val sizable: Boolean get() = (cardStyle ?: defaultStyle) == TvCardStyle.Compact
+
+    /** How many Compact cards Home fits when no size is picked: four in an immersive row, else five. */
+    val defaultPerScreen: Int get() = if (immersive) 4 else 5
 }
 
 /**
@@ -52,6 +76,8 @@ data class TvHomeRow(
 data class TvHomeRowsState(
     val rows: List<TvHomeRow>,
     val genres: List<Pair<String, Boolean>> = emptyList(),
+    /** A movie of the library the design samples show (owner 2026-11-28); `null` without one. */
+    val sample: Video? = null,
 )
 
 sealed interface TvHomeRowsAction {
@@ -153,10 +179,25 @@ class TvHomeRowsViewModel
                     }
                 }
 
+        /** A movie with a poster and a 16:9 picture, for the design samples. */
+        private val sample: Flow<Video?> =
+            appMode.mode
+                .map { it.video }
+                .distinctUntilChanged()
+                .flatMapLatest { video ->
+                    if (!video || videos == null) {
+                        flowOf(null)
+                    } else {
+                        videos.movies(VideoSort.Name, unwatched = false).map { movies ->
+                            movies.firstOrNull { it.artwork != null && (it.thumb ?: it.backdrop) != null }
+                        }
+                    }
+                }.distinctUntilChanged()
+
         /** `null` until the settings are read. */
         val state: StateFlow<TvHomeRowsState?> =
-            combine(visible, libraryGenres, preferences.homeGenres) { rows, genres, picked ->
-                TvHomeRowsState(rows, genres.map { it to (it in picked) })
+            combine(visible, libraryGenres, preferences.homeGenres, sample) { rows, genres, picked, movie ->
+                TvHomeRowsState(rows, genres.map { it to (it in picked) }, movie)
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
         private suspend fun updateNavigation(change: (NavigationPreferences) -> NavigationPreferences) =
