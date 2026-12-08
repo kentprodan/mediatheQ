@@ -134,6 +134,7 @@ class DefaultLibrarySyncRepositoryTest {
             AppLog.None,
             capabilities,
             appMode,
+            SyncIdleGate(),
         )
 
     private suspend fun count(table: String) =
@@ -257,6 +258,7 @@ class DefaultLibrarySyncRepositoryTest {
                     log,
                     capabilities,
                     appMode,
+                    SyncIdleGate(),
                 )
 
             repository.sync()
@@ -381,6 +383,7 @@ class DefaultLibrarySyncRepositoryTest {
                     AppLog.None,
                     capabilities,
                     appMode,
+                    SyncIdleGate(),
                 )
             secondSource.albumArtists = source.albumArtists
             secondSource.albums = source.albums
@@ -460,6 +463,7 @@ class DefaultLibrarySyncRepositoryTest {
                     AppLog.None,
                     capabilities,
                     appMode,
+                    SyncIdleGate(),
                 )
 
             assertThat(restarted.sync()).isEqualTo(MqResult.Success(Unit))
@@ -872,6 +876,7 @@ class DefaultLibrarySyncRepositoryTest {
                     AppLog.None,
                     capabilities,
                     appMode,
+                    SyncIdleGate(),
                 )
             source.failAt = 3
             source.failure = MqError.Unauthorized

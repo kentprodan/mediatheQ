@@ -2,6 +2,7 @@ package io.github.kentprodan.mediatheq.tv
 
 import android.content.Intent
 import android.os.Bundle
+import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.Composable
@@ -19,6 +20,7 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import dagger.hilt.android.AndroidEntryPoint
 import io.github.kentprodan.mediatheq.core.data.SessionState
+import io.github.kentprodan.mediatheq.core.data.SyncIdleGate
 import io.github.kentprodan.mediatheq.core.designsystem.tv.MediatheqTvTheme
 import io.github.kentprodan.mediatheq.core.navigation.Navigator
 import io.github.kentprodan.mediatheq.core.navigation.OnboardingServerKey
@@ -40,6 +42,8 @@ import javax.inject.Inject
 @AndroidEntryPoint
 class TvActivity : ComponentActivity() {
     @Inject lateinit var remoteControl: RemoteControl
+
+    @Inject lateinit var syncIdle: SyncIdleGate
 
     // The launcher's Now Playing card (the session activity) asks for the player; single task, so a running app
     // gets it in onNewIntent (#240).
@@ -65,6 +69,12 @@ class TvActivity : ComponentActivity() {
                 })
             }
         }
+    }
+
+    // Someone is using the app: the library sync waits (#506).
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        syncIdle.onKey()
+        return super.dispatchKeyEvent(event)
     }
 
     override fun onNewIntent(intent: Intent) {

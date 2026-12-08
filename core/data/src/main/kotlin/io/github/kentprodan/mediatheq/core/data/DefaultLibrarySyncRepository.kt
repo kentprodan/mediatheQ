@@ -59,6 +59,7 @@ import kotlinx.coroutines.withContext
 import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
@@ -83,6 +84,7 @@ class DefaultLibrarySyncRepository
         private val log: AppLog,
         private val capabilities: ServerCapabilities,
         private val appMode: AppModeRepository,
+        private val idle: SyncIdleGate,
     ) : LibrarySyncRepository {
         private val mutableStatus = MutableStateFlow<SyncStatus>(SyncStatus.Idle(null))
         override val status: StateFlow<SyncStatus> = mutableStatus.asStateFlow()
@@ -112,6 +114,7 @@ class DefaultLibrarySyncRepository
         /** Like [sync], but never joins a sync that was already running: it may have read past the change. */
         internal suspend fun syncAfterChange(): MqResult<Unit> {
             lock.withLock { running }?.join()
+            idle.await()
             return sync()
         }
 
@@ -121,7 +124,7 @@ class DefaultLibrarySyncRepository
          */
         internal suspend fun catchUp() {
             val last = lastSyncedAt()
-            if (last == null || clock.now() - last > CATCH_UP_AFTER) sync()
+            if (last == null || clock.now() - last > CATCH_UP_AFTER) syncWhenIdle()
         }
 
         /** Follows the account for the app's lifetime; call once from the Application. */
@@ -142,7 +145,7 @@ class DefaultLibrarySyncRepository
                                 val owner = syncDao.state()?.let { it.ownerServerId to it.ownerUserId }
                                 if (owner != null && owner.first != null && owner != signedIn) wipe()
                                 mutableStatus.value = SyncStatus.Idle(lastSyncedAt())
-                                if (isDue(signedIn)) sync()
+                                if (isDue(signedIn)) syncWhenIdle()
                             }
                         } catch (_: SQLiteException) {
                             mutableStatus.value = SyncStatus.Failed(MqError.Storage, null)
@@ -177,7 +180,25 @@ class DefaultLibrarySyncRepository
                 job?.join()
             }
             if (accountStore.account.first() !is MqResult.Success) return
-            if (stale(kinds)) sync()
+            if (!stale(kinds)) return
+            // A kind never synced yet is a first sync: at once.
+            if (!neverSynced(kinds)) idle.await()
+            sync()
+        }
+
+        /**
+         * The syncs the app starts by itself wait for the app to be idle (#506); the first one runs at once, since there
+         * is nothing to show before it.
+         */
+        private suspend fun syncWhenIdle() {
+            if (lastSyncedAt() != null) idle.await()
+            sync()
+        }
+
+        private suspend fun neverSynced(kinds: Pair<Boolean, Boolean>): Boolean {
+            if (lastSyncedAt() == null) return true
+            val video = syncDao.kindState(SyncStateEntity.VIDEO)?.lastFullSyncAtMillis
+            return kinds.second && video == null
         }
 
         private fun AppMode.kinds() = music to (video && capabilities.video)
@@ -196,7 +217,9 @@ class DefaultLibrarySyncRepository
 
         private suspend fun join(): Deferred<MqResult<Unit>> =
             lock.withLock {
-                running?.takeIf { it.isActive } ?: scope.async { runSync() }.also { running = it }
+                running?.takeIf { it.isActive } ?: scope
+                    .async(idle.dispatcher ?: EmptyCoroutineContext) { runSync() }
+                    .also { running = it }
             }
 
         /**
