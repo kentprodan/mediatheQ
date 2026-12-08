@@ -45,7 +45,7 @@ private val playing =
 
 @Composable
 private fun Player(state: TvNowPlayingUiState) =
-    MediatheqTvTheme { Surface { TvNowPlayingScreen(state, 3.minutes + 12.seconds, {}) } }
+    MediatheqTvTheme { Surface { TvNowPlayingScreen(state, { 3.minutes + 12.seconds }, {}) } }
 
 @PreviewTest
 @MqTvPreviews
@@ -97,7 +97,7 @@ private val synced =
 fun TvNowPlayingLyricsSyncedScreenshot() =
     MediatheqTvTheme {
         Surface {
-            TvNowPlayingScreen(playing, 6.seconds, {}, lyrics = TvLyricsUiState.Content(synced), lyricsOpen = true)
+            TvNowPlayingScreen(playing, { 6.seconds }, {}, lyrics = TvLyricsUiState.Content(synced), lyricsOpen = true)
         }
     }
 
@@ -109,7 +109,7 @@ fun TvNowPlayingLyricsPlainScreenshot() =
         Surface {
             TvNowPlayingScreen(
                 playing,
-                11.seconds,
+                { 11.seconds },
                 {},
                 lyrics = TvLyricsUiState.Content(Lyrics(synced.lines.map { LyricLine(it.text) })),
                 lyricsOpen = true,
@@ -122,7 +122,7 @@ fun TvNowPlayingLyricsPlainScreenshot() =
 @MqTvPreviews
 @Composable
 fun TvNowPlayingNoLyricsScreenshot() =
-    MediatheqTvTheme { Surface { TvNowPlayingScreen(playing, 11.seconds, {}, lyrics = TvLyricsUiState.None) } }
+    MediatheqTvTheme { Surface { TvNowPlayingScreen(playing, { 11.seconds }, {}, lyrics = TvLyricsUiState.None) } }
 
 @PreviewTest
 @MqTvPreviews

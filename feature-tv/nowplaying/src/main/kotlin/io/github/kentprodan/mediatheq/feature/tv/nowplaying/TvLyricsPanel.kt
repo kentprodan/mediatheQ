@@ -36,12 +36,12 @@ import kotlin.time.Duration
 @Composable
 fun TvLyricsPanel(
     lyrics: Lyrics,
-    position: Duration,
+    position: () -> Duration,
     modifier: Modifier = Modifier,
 ) {
     // The ticking position only reaches the lines when the sung line changes.
     val latest = rememberUpdatedState(position)
-    val current by remember(lyrics) { derivedStateOf { lyrics.currentLineIndex(latest.value) } }
+    val current by remember(lyrics) { derivedStateOf { lyrics.currentLineIndex(latest.value()) } }
     val typography = MaterialTheme.typography
     val colors = MaterialTheme.colorScheme
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = current.coerceAtLeast(0))
