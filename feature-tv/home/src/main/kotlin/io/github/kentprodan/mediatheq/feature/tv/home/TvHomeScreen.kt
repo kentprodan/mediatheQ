@@ -1039,6 +1039,6 @@ private const val REVEAL_MILLIS = 300
 private fun episodeLabel(video: Video): String =
     listOfNotNull(video.seasonNumber?.let { "S$it" }, video.episodeNumber?.let { "E$it" }).joinToString(" · ")
 
-// Guideline card width (#507): 5 posters per screen, 20 dp apart; the wide variants size themselves (#518).
+// Guideline card width (#507): 6 posters per screen, 20 dp apart; the wide variants size themselves (#518).
 private val POSTER_CARD = 124.dp
 private val HERO_DELAY = 500.milliseconds

@@ -55,6 +55,8 @@ class TvHomeRowsTest {
         assertThat(TvHomeRow(NextUp, shown = true).sizable).isFalse()
         assertThat(TvHomeRow(FavoriteAlbums, shown = true, cardStyle = TvCardStyle.Compact).sizable).isTrue()
         assertThat(TvHomeRow(Shortcuts, shown = true, immersive = true).defaultPerScreen).isEqualTo(4)
+        // The default Compact width (124 dp) fits six cards; it was labelled five.
+        assertThat(TvHomeRow(Shortcuts, shown = true).defaultPerScreen).isEqualTo(6)
     }
 
     @get:Rule
