@@ -48,6 +48,15 @@ class TvHomeRowsTest {
         assertThat(moveRow(order, listOf(NextUp), Shortcuts, up = false)).isEqualTo(order)
     }
 
+    @Test
+    fun `only Compact cards take a size, each row from its own default design (owner 2026-11-28)`() {
+        assertThat(TvHomeRow(Shortcuts, shown = true).sizable).isTrue()
+        assertThat(TvHomeRow(NextUp, shown = true).defaultStyle).isEqualTo(TvCardStyle.WideClassic)
+        assertThat(TvHomeRow(NextUp, shown = true).sizable).isFalse()
+        assertThat(TvHomeRow(FavoriteAlbums, shown = true, cardStyle = TvCardStyle.Compact).sizable).isTrue()
+        assertThat(TvHomeRow(Shortcuts, shown = true, immersive = true).defaultPerScreen).isEqualTo(4)
+    }
+
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
 

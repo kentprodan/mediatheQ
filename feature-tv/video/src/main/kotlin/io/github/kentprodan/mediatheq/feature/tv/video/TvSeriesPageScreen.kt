@@ -47,6 +47,7 @@ import io.github.kentprodan.mediatheq.core.designsystem.tv.component.MqTvMessage
 import io.github.kentprodan.mediatheq.core.model.MediaId
 import io.github.kentprodan.mediatheq.core.model.TvTitlePage
 import io.github.kentprodan.mediatheq.core.model.Video
+import io.github.kentprodan.mediatheq.core.ui.tv.FirstPlace
 import io.github.kentprodan.mediatheq.core.ui.tv.MqTvBackdrop
 import io.github.kentprodan.mediatheq.core.ui.tv.MqTvPosterAccent
 import io.github.kentprodan.mediatheq.core.ui.tv.MqTvPosterCard
@@ -326,26 +327,28 @@ private fun Episodes(
     LaunchedEffect(state.season?.id) {
         row.scrollToItem(state.episodes.indexOfFirst { it.id == state.nextUp?.id }.coerceAtLeast(0))
     }
-    LazyRow(
-        Modifier.heightIn(min = 200.dp),
-        state = row,
-        contentPadding = PaddingValues(horizontal = EDGE, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        items(state.episodes, key = { it.id.toString() }, contentType = { "episode" }) { episode ->
-            val resume = episode.resumePosition()
-            MqTvPosterCard(
-                listOfNotNull(episode.episodeNumber?.let { "E$it" }, episode.title).joinToString(" · "),
-                episode.artwork,
-                onClick = { onPlay(episode.id, resume) },
-                modifier = Modifier.width(EPISODE_WIDTH).onFocusChanged { if (it.isFocused) onFocused(episode) },
-                subtitle = episode.duration.takeIf { it.isPositive() }?.let { runtimeLabel(it) },
-                watched = episode.userData.played,
-                progress = episode.userData.playedPercentage?.let { (it / 100).toFloat() },
-                placeholder = MqTvIcons.Series,
-                aspectRatio = 16f / 9f,
-                onLongClick = { menuFor = episode },
-            )
+    FirstPlace(EDGE) {
+        LazyRow(
+            Modifier.heightIn(min = 200.dp),
+            state = row,
+            contentPadding = PaddingValues(horizontal = EDGE, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            items(state.episodes, key = { it.id.toString() }, contentType = { "episode" }) { episode ->
+                val resume = episode.resumePosition()
+                MqTvPosterCard(
+                    listOfNotNull(episode.episodeNumber?.let { "E$it" }, episode.title).joinToString(" · "),
+                    episode.artwork,
+                    onClick = { onPlay(episode.id, resume) },
+                    modifier = Modifier.width(EPISODE_WIDTH).onFocusChanged { if (it.isFocused) onFocused(episode) },
+                    subtitle = episode.duration.takeIf { it.isPositive() }?.let { runtimeLabel(it) },
+                    watched = episode.userData.played,
+                    progress = episode.userData.playedPercentage?.let { (it / 100).toFloat() },
+                    placeholder = MqTvIcons.Series,
+                    aspectRatio = 16f / 9f,
+                    onLongClick = { menuFor = episode },
+                )
+            }
         }
     }
     menuFor?.let { episode ->

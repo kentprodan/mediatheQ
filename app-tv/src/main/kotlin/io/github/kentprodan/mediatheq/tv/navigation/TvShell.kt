@@ -445,7 +445,8 @@ private fun Island(
             ),
     ) {
         Column(
-            Modifier.padding(8.dp).animateContentSize(),
+            // animateContentSize clips: outside the padding, so a focused entry's 1.05 scale grows into it uncut.
+            Modifier.animateContentSize().padding(8.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             // The guideline's anatomy: Search in the top section, the destinations, Settings in the bottom section.

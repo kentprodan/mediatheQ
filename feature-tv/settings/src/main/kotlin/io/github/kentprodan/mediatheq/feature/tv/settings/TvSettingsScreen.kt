@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -51,6 +52,7 @@ import io.github.kentprodan.mediatheq.core.data.SyncStep
 import io.github.kentprodan.mediatheq.core.data.TvCardStyle
 import io.github.kentprodan.mediatheq.core.data.TvCarousel
 import io.github.kentprodan.mediatheq.core.designsystem.tv.MqTvIcons
+import io.github.kentprodan.mediatheq.core.designsystem.tv.component.MqTvCardStyle
 import io.github.kentprodan.mediatheq.core.designsystem.tv.component.MqTvControl
 import io.github.kentprodan.mediatheq.core.model.AppMode
 import io.github.kentprodan.mediatheq.core.model.HomeKind
@@ -58,6 +60,8 @@ import io.github.kentprodan.mediatheq.core.model.SubtitleStyle
 import io.github.kentprodan.mediatheq.core.model.TvLogoSize
 import io.github.kentprodan.mediatheq.core.model.TvTitlePage
 import io.github.kentprodan.mediatheq.core.model.TvTitleStyle
+import io.github.kentprodan.mediatheq.core.model.Video
+import io.github.kentprodan.mediatheq.core.ui.tv.MqTvPosterCard
 import io.github.kentprodan.mediatheq.core.ui.tv.title
 
 @Composable
@@ -283,6 +287,7 @@ internal fun TvSettingsScreen(
                     }
                 }
                 Spacer(Modifier.width(PANE_GAP))
+                content.samples[focused[page] ?: initial]?.let { SampleCard(it, homeRows?.sample) }
                 content.children[focused[page]]?.let { child ->
                     val preview = pages.of(child)
                     // Only a look ahead: not read out, never focused.
@@ -301,6 +306,8 @@ private data class Level(
     val rows: List<SettingEntry>,
     val children: Map<String, SettingsLevel>,
     val summary: String? = null,
+    /** A row's card design, drawn on the right while it has the focus. */
+    val samples: Map<String, TvCardStyle> = emptyMap(),
 )
 
 /** Collects a level's rows; a [section] set before a row becomes that row's overline. */
@@ -313,6 +320,8 @@ private class LevelBuilder(
 
     /** The level's own line under its title. */
     var summary: String? = null
+
+    val samples = mutableMapOf<String, TvCardStyle>()
 
     fun row(entry: SettingEntry) {
         rows += entry.copy(section = section)
@@ -638,39 +647,48 @@ private class Pages(
                         b.opens(
                             SettingsLevel(SettingsPage.RowDesign, row.id),
                             stringResource(R.string.tv_settings_carousel_design),
-                            stringResource(row.cardStyle.label),
+                            designLabel(row.cardStyle ?: row.defaultStyle, row.defaultStyle),
                         )
-                        b.opens(
-                            SettingsLevel(SettingsPage.RowSize, row.id),
-                            stringResource(R.string.tv_settings_row_size),
-                            perScreenLabel(row.perScreen),
-                        )
+                        if (row.sizable) {
+                            b.opens(
+                                SettingsLevel(SettingsPage.RowSize, row.id),
+                                stringResource(R.string.tv_settings_row_size),
+                                perScreenLabel(row.perScreen ?: row.defaultPerScreen, row.defaultPerScreen),
+                            )
+                        }
                     }
                     row?.let { rowTitle(it) }.orEmpty()
                 }
 
                 SettingsPage.RowDesign -> {
-                    val row = rows.firstOrNull { it.id == arg }
-                    (listOf(null) + TvCardStyle.entries).forEach { style ->
-                        b.pick(
-                            style?.name ?: "default",
-                            stringResource(style.label),
-                            row != null && row.cardStyle == style,
-                            stringResource(style.detail),
-                        ) { arg?.let { onHomeRowsAction(TvHomeRowsAction.SetCardStyle(it, style)) } }
+                    // The row's own design is one of them, marked (owner 2026-11-28); picking it follows the default again.
+                    rows.firstOrNull { it.id == arg }?.let { row ->
+                        TvCardStyle.entries.forEach { style ->
+                            val default = style == row.defaultStyle
+                            b.pick(
+                                style.name,
+                                designLabel(style, row.defaultStyle),
+                                (row.cardStyle ?: row.defaultStyle) == style,
+                                stringResource(style.detail),
+                            ) { onHomeRowsAction(TvHomeRowsAction.SetCardStyle(row.id, style.takeUnless { default })) }
+                            // The card itself beside the list (owner 2026-11-28).
+                            b.samples[style.name] = style
+                        }
                     }
                     stringResource(R.string.tv_settings_carousel_design)
                 }
 
                 SettingsPage.RowSize -> {
-                    val row = rows.firstOrNull { it.id == arg }
-                    (listOf(null) + CARDS_PER_SCREEN.reversed()).forEach { count ->
-                        b.pick(
-                            count?.toString() ?: "default",
-                            perScreenLabel(count),
-                            row != null && row.perScreen == count,
-                            stringResource(R.string.tv_settings_size_default_detail).takeIf { count == null },
-                        ) { arg?.let { onHomeRowsAction(TvHomeRowsAction.SetPerScreen(it, count)) } }
+                    // The default is one of the counts, marked (owner 2026-11-28); picking it follows the default again.
+                    rows.firstOrNull { it.id == arg }?.let { row ->
+                        CARDS_PER_SCREEN.reversed().forEach { count ->
+                            val default = count == row.defaultPerScreen
+                            b.pick(
+                                count.toString(),
+                                perScreenLabel(count, row.defaultPerScreen),
+                                (row.perScreen ?: row.defaultPerScreen) == count,
+                            ) { onHomeRowsAction(TvHomeRowsAction.SetPerScreen(row.id, count.takeUnless { default })) }
+                        }
                     }
                     stringResource(R.string.tv_settings_row_size)
                 }
@@ -924,7 +942,7 @@ private class Pages(
                     stringResource(R.string.tv_settings_sign_out_question, state.serverName.orEmpty())
                 }
             }
-        return Level(title, b.rows.toList(), b.children.toMap(), b.summary)
+        return Level(title, b.rows.toList(), b.children.toMap(), b.summary, b.samples.toMap())
     }
 
     /** A value of a level that picks one: a radio, and choosing it comes back to the level before. */
@@ -958,6 +976,33 @@ private class Pages(
         )
     }
 }
+
+/** A card in [style] showing [movie] from the library (owner 2026-11-28): how the design looks, never focused. */
+@Composable
+private fun SampleCard(
+    style: TvCardStyle,
+    movie: Video?,
+) {
+    val card = MqTvCardStyle.valueOf(style.name)
+    MqTvPosterCard(
+        movie?.title ?: stringResource(R.string.tv_settings_sample_title),
+        // As on Home: the 16:9 thumb with the title art on a wide card, else the poster.
+        if (card.wide) movie?.let { it.thumb ?: it.backdrop } else movie?.artwork,
+        onClick = {},
+        modifier = Modifier.padding(top = SAMPLE_TOP).focusProperties { canFocus = false }.clearAndSetSemantics {},
+        subtitle = movie?.year?.toString() ?: stringResource(R.string.tv_settings_sample_subtitle),
+        progress = 0.4f,
+        aspectRatio = if (card.wide) 16f / 9f else 2f / 3f,
+        style = card,
+        description = movie?.overview ?: stringResource(R.string.tv_settings_sample_description),
+        width = if (card.wide) SAMPLE_WIDE else SAMPLE_WIDTH,
+    )
+}
+
+// The sample card's size and its place: level with the first rows.
+private val SAMPLE_WIDTH = 196.dp
+private val SAMPLE_WIDE = 380.dp
+private val SAMPLE_TOP = 96.dp
 
 // Between the rows and the preview of the next level.
 private val PANE_GAP = 124.dp
@@ -1154,19 +1199,44 @@ private fun rowSummary(row: TvHomeRow): String =
     listOfNotNull(
         stringResource(if (row.shown) R.string.tv_settings_row_shown else R.string.tv_settings_row_hidden),
         row.cardStyle?.let { stringResource(it.label) },
-        row.perScreen?.let { stringResource(R.string.tv_settings_per_screen, it) },
+        row.perScreen?.takeIf { row.sizable }?.let { stringResource(R.string.tv_settings_per_screen, it) },
         stringResource(R.string.tv_settings_immersive_row).takeIf { row.immersive },
     ).joinToString(" · ")
 
 @Composable
-private fun perScreenLabel(count: Int?): String =
-    count?.let { stringResource(R.string.tv_settings_per_screen, it) }
-        ?: stringResource(R.string.tv_settings_size_default)
+private fun perScreenLabel(
+    count: Int,
+    default: Int,
+): String =
+    stringResource(
+        if (count ==
+            default
+        ) {
+            R.string.tv_settings_per_screen_default
+        } else {
+            R.string.tv_settings_per_screen
+        },
+        count,
+    )
 
-private val TvCardStyle?.label: Int
+@Composable
+private fun designLabel(
+    style: TvCardStyle,
+    default: TvCardStyle,
+): String =
+    stringResource(style.label).let {
+        if (style ==
+            default
+        ) {
+            stringResource(R.string.tv_settings_default_choice, it)
+        } else {
+            it
+        }
+    }
+
+private val TvCardStyle.label: Int
     get() =
         when (this) {
-            null -> R.string.tv_settings_design_default
             TvCardStyle.Standard -> R.string.tv_settings_design_standard
             TvCardStyle.Classic -> R.string.tv_settings_design_classic
             TvCardStyle.Compact -> R.string.tv_settings_design_compact
@@ -1174,10 +1244,9 @@ private val TvCardStyle?.label: Int
             TvCardStyle.WideClassic -> R.string.tv_settings_design_wide_classic
         }
 
-private val TvCardStyle?.detail: Int
+private val TvCardStyle.detail: Int
     get() =
         when (this) {
-            null -> R.string.tv_settings_design_default_detail
             TvCardStyle.Standard -> R.string.tv_settings_design_standard_detail
             TvCardStyle.Classic -> R.string.tv_settings_design_classic_detail
             TvCardStyle.Compact -> R.string.tv_settings_design_compact_detail

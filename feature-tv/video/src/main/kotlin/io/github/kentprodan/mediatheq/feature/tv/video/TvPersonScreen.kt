@@ -32,6 +32,7 @@ import io.github.kentprodan.mediatheq.core.designsystem.tv.MqTvIcons
 import io.github.kentprodan.mediatheq.core.designsystem.tv.component.MqTvMessage
 import io.github.kentprodan.mediatheq.core.model.MediaId
 import io.github.kentprodan.mediatheq.core.navigation.PersonKey
+import io.github.kentprodan.mediatheq.core.ui.tv.FirstPlace
 import io.github.kentprodan.mediatheq.core.ui.tv.MqTvPosterCard
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -142,11 +143,13 @@ private fun Row(
             Modifier.padding(horizontal = EDGE).semantics { heading() },
             style = MaterialTheme.typography.titleLarge,
         )
-        LazyRow(
-            contentPadding = PaddingValues(horizontal = EDGE, vertical = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            content = content,
-        )
+        FirstPlace(EDGE) {
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = EDGE, vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                content = content,
+            )
+        }
     }
 }
 

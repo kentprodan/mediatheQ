@@ -58,6 +58,7 @@ import io.github.kentprodan.mediatheq.core.designsystem.tv.rememberFocusMemory
 import io.github.kentprodan.mediatheq.core.model.Album
 import io.github.kentprodan.mediatheq.core.model.MediaId
 import io.github.kentprodan.mediatheq.core.model.TvTitlePage
+import io.github.kentprodan.mediatheq.core.ui.tv.FirstPlace
 import io.github.kentprodan.mediatheq.core.ui.tv.MqTvAlbumCard
 import io.github.kentprodan.mediatheq.core.ui.tv.MqTvBackdrop
 import io.github.kentprodan.mediatheq.core.ui.tv.MqTvCover
@@ -268,19 +269,21 @@ private fun AlbumRow(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         MqTvRowHeader(title, Modifier.padding(horizontal = EDGE))
-        LazyRow(
-            Modifier.fillMaxWidth().focusRestorer(),
-            contentPadding = PaddingValues(horizontal = EDGE, vertical = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(24.dp),
-        ) {
-            items(albums, key = { it.id.toString() }) { album ->
-                MqTvAlbumCard(
-                    album.title,
-                    album.artwork,
-                    { onOpenAlbum(album.id) },
-                    Modifier.focusMemory(focus, "$row/${album.id}"),
-                    subtitle = album.year?.toString(),
-                )
+        FirstPlace(EDGE) {
+            LazyRow(
+                Modifier.fillMaxWidth().focusRestorer(),
+                contentPadding = PaddingValues(horizontal = EDGE, vertical = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(24.dp),
+            ) {
+                items(albums, key = { it.id.toString() }) { album ->
+                    MqTvAlbumCard(
+                        album.title,
+                        album.artwork,
+                        { onOpenAlbum(album.id) },
+                        Modifier.focusMemory(focus, "$row/${album.id}"),
+                        subtitle = album.year?.toString(),
+                    )
+                }
             }
         }
     }

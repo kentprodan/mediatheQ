@@ -145,7 +145,7 @@ class TvHomeScreenTest {
     }
 
     @Test
-    fun `moving along a row keeps the focused card 30 percent from the left`() {
+    fun `moving along a row keeps the focused card in the first place`() {
         show()
 
         repeat(4) {
@@ -160,13 +160,9 @@ class TvHomeScreenTest {
                     substring = true,
                 ).assertIsFocused()
                 .fetchSemanticsNode()
-        val width =
-            composeRule
-                .onRoot()
-                .fetchSemanticsNode()
-                .size.width
-        // The focus scale grows the card a little around its center: a tolerance of a few percent of the screen.
-        assertThat(card.boundsInRoot.left / width).isWithin(0.03f).of(0.3f)
+        // Where the first card sits (the row's 48 dp start margin); the focus scale grows it a few dp around its center.
+        val left = card.boundsInRoot.left / composeRule.density.density
+        assertThat(left).isWithin(8f).of(48f)
     }
 
     private val withCarousel =
