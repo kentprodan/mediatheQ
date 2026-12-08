@@ -283,7 +283,8 @@ private fun QueueTab(
     state: DownloadsUiState.Content,
     onAction: (DownloadsAction) -> Unit,
 ) {
-    if (state.downloading.isEmpty()) {
+    // Videos too: episodes a followed series queues showed "Nothing to download" while they downloaded.
+    if (state.downloading.isEmpty() && state.videoQueue.isEmpty()) {
         MqEmptyState(
             MqIcons.Download,
             stringResource(R.string.downloads_queue_empty_title),

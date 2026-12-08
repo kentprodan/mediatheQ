@@ -28,6 +28,7 @@ import io.github.kentprodan.mediatheq.core.data.AutoDownloads
 import io.github.kentprodan.mediatheq.core.data.CleanupPreview
 import io.github.kentprodan.mediatheq.core.data.DownloadOrigin
 import io.github.kentprodan.mediatheq.core.data.TrackDownload
+import io.github.kentprodan.mediatheq.core.data.VideoDownload
 import io.github.kentprodan.mediatheq.core.designsystem.theme.MediatheqTheme
 import io.github.kentprodan.mediatheq.core.model.Album
 import io.github.kentprodan.mediatheq.core.model.DownloadState
@@ -65,6 +66,7 @@ class DownloadsScreenTest {
         tab: DownloadsTab = DownloadsTab.Files,
         paused: Boolean = false,
         cleanup: CleanupPreview? = null,
+        videoQueue: List<VideoDownload> = emptyList(),
     ) {
         val state =
             DownloadsUiState.Content(
@@ -76,6 +78,7 @@ class DownloadsScreenTest {
                 paused = paused,
                 hasFiles = true,
                 cleanup = cleanup,
+                videoQueue = videoQueue,
             )
         composeRule.setContent {
             MediatheqTheme {
@@ -169,6 +172,16 @@ class DownloadsScreenTest {
         composeRule.onNodeWithText("Download again").performClick()
 
         assertThat(actions).containsExactly(DownloadsAction.Retry(failed))
+    }
+
+    @Test
+    fun `a video downloading with no track in the queue is listed, not "Nothing to download"`() {
+        show(
+            videoQueue = listOf(VideoDownload(id("e1"), "The Return", DownloadState.Queued, bytes = 5_000_000)),
+            tab = DownloadsTab.Queue,
+        )
+
+        composeRule.onNodeWithText("The Return").assertExists()
     }
 
     @Test

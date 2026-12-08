@@ -7,6 +7,7 @@ import io.github.kentprodan.mediatheq.core.data.CleanupPreview
 import io.github.kentprodan.mediatheq.core.data.DownloadOrigin
 import io.github.kentprodan.mediatheq.core.data.DownloadRepository
 import io.github.kentprodan.mediatheq.core.data.TrackDownload
+import io.github.kentprodan.mediatheq.core.data.VideoDownload
 import io.github.kentprodan.mediatheq.core.model.Album
 import io.github.kentprodan.mediatheq.core.model.AppMode
 import io.github.kentprodan.mediatheq.core.model.DownloadState
@@ -307,5 +308,18 @@ class DownloadsViewModelTest {
             assertThat(content.downloading).isEmpty()
             assertThat(content.hasFiles).isFalse()
             assertThat(content.totals.manual).isEqualTo(OfflineUsage(2, 150))
+        }
+
+    @Test
+    fun `finished videos count in the total, unfinished ones do not`() =
+        runTest {
+            repository.videoDownloads.value =
+                listOf(
+                    VideoDownload(id("m1"), "Movie", DownloadState.Completed, bytes = 2_000),
+                    VideoDownload(id("m2"), "Other", DownloadState.Queued, bytes = 500),
+                )
+
+            // 150 of tracks and the finished movie.
+            assertThat(content().totals.bytes).isEqualTo(2_150)
         }
 }

@@ -71,7 +71,10 @@ class DownloadsViewModel
         val uiState: StateFlow<DownloadsUiState> =
             combine(
                 // Video mode lists no music download (ADR 0051): they are kept and counted in the totals.
-                combine(grouped, appMode.mode, videoLists) { content, mode, (movies, seasons, videoQueue) ->
+                combine(grouped, appMode.mode, videoLists) { counted, mode, (movies, seasons, videoQueue) ->
+                    // The finished videos take space too: the total and its bar said 0 B beside 2 GB of episodes.
+                    val videoBytes = movies.sumOf { it.bytes } + seasons.sumOf { it.bytes }
+                    val content = counted.copy(totals = counted.totals.copy(bytes = counted.totals.bytes + videoBytes))
                     val withVideos =
                         if (mode.video) {
                             content.copy(
