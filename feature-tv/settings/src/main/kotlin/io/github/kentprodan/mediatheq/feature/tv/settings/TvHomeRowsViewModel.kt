@@ -65,8 +65,8 @@ data class TvHomeRow(
     /** Only Compact cards (the title over the picture) take a size (#604, owner 2026-11-28): the rest look wrong big. */
     val sizable: Boolean get() = (cardStyle ?: defaultStyle) == TvCardStyle.Compact
 
-    /** How many Compact cards Home fits when no size is picked: four in an immersive row, else five. */
-    val defaultPerScreen: Int get() = if (immersive) 4 else 5
+    /** How many Compact cards Home fits when no size is picked: four in an immersive row, else six. */
+    val defaultPerScreen: Int get() = if (immersive) 4 else 6
 }
 
 /**

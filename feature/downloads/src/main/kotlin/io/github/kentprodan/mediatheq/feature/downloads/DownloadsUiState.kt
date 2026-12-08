@@ -78,6 +78,8 @@ data class DownloadedSeason(
     val episodes: List<VideoDownload>,
     val bytes: Long,
     val whole: Boolean,
+    /** Opens the series' page; null when the library no longer knows the season. */
+    val seriesId: MediaId? = null,
 )
 
 /** An album downloaded as a whole, with what of it is on the device. */

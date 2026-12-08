@@ -554,6 +554,8 @@ class TvSettingsTest {
         click("Account")
         click("Sign out")
         composeRule.onNodeWithText("Sign out of Home server?").assertExists()
+        // The safe answer first: Sign out is not one Select away.
+        composeRule.onNodeWithText("Cancel").assertIsFocused()
 
         click("Cancel")
         assertThat(actions).isEmpty()
