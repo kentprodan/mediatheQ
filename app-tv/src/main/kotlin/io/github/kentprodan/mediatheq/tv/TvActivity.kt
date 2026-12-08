@@ -2,7 +2,6 @@ package io.github.kentprodan.mediatheq.tv
 
 import android.content.Intent
 import android.os.Bundle
-import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.Composable
@@ -71,10 +70,10 @@ class TvActivity : ComponentActivity() {
         }
     }
 
-    // Someone is using the app: the library sync waits (#506).
-    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+    // Someone is using the app (a key on the remote): the library sync waits (#506).
+    override fun onUserInteraction() {
+        super.onUserInteraction()
         syncIdle.onKey()
-        return super.dispatchKeyEvent(event)
     }
 
     override fun onNewIntent(intent: Intent) {
