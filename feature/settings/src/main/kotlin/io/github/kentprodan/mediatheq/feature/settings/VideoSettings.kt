@@ -59,7 +59,7 @@ internal fun LazyListScope.videoGroups(
                     null,
                     LANGUAGES,
                     selected = video.audioLanguage,
-                    label = { languageLabel(it) },
+                    label = { languageLabel(it, R.string.settings_video_file_default) },
                     onSelect = { set { copy(audioLanguage = it) } },
                 )
             }
@@ -81,7 +81,7 @@ internal fun LazyListScope.videoGroups(
                     stringResource(R.string.settings_video_subtitle_language_summary),
                     LANGUAGES,
                     selected = video.subtitleLanguage,
-                    label = { languageLabel(it) },
+                    label = { languageLabel(it, R.string.settings_video_phone_language) },
                     onSelect = { set { copy(subtitleLanguage = it) } },
                     enabled = video.subtitleMode == SubtitleMode.Language,
                 )
@@ -205,13 +205,16 @@ internal fun LazyListScope.videoGroups(
     restoreDefaultsGroup(onRestore)
 }
 
-/** `null` = the phone's language; then the languages most libraries carry. */
-private val LANGUAGES = listOf(null, "en", "ro", "fr", "de", "es", "it")
+/** `null` first ([languageLabel] names it); then the languages most libraries carry. */
+private val LANGUAGES = listOf(null, "en", "ro", "ru", "fr", "de", "es", "it")
 
 @Composable
-private fun languageLabel(code: String?): String =
+private fun languageLabel(
+    code: String?,
+    unset: Int,
+): String =
     code?.let { Locale.forLanguageTag(it).getDisplayLanguage(Locale.getDefault()).replaceFirstChar(Char::titlecase) }
-        ?: stringResource(R.string.settings_video_phone_language)
+        ?: stringResource(unset)
 
 @Composable
 private fun VideoQuality.label(): String =

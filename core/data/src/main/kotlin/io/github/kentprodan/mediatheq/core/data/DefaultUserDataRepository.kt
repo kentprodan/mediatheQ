@@ -25,6 +25,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.time.Duration
 
 /**
  * Optimistic favorite and rating writes (architecture skill, section 4), one at a time. A change is stored in Room as
@@ -114,6 +115,25 @@ class DefaultUserDataRepository
                     MqResult.Success(Unit)
                 }
             }
+
+        /**
+         * A video paused at [position] (#453): its page and rows show the new resume point at once. The server keeps it
+         * from the progress report but announces no user data change for it, so it would wait for the next full sync.
+         * Not for a watched video, nor for a track (no video row: nothing is written).
+         */
+        internal suspend fun recordVideoPause(
+            id: MediaId,
+            position: Duration,
+        ) = stateLock.withLock {
+            storageSafe {
+                val duration = userDataDao.videoDurationMs(id.serverId.value, id.itemId)
+                if (duration != null && duration > 0) {
+                    val ms = position.inWholeMilliseconds
+                    userDataDao.setVideoProgress(id.serverId.value, id.itemId, ms, ms * PERCENT / duration)
+                }
+                MqResult.Success(Unit)
+            }
+        }
 
         /** A video is no longer halfway on the server (#275): its resume point goes here too. */
         internal suspend fun clearVideoProgress(id: MediaId) =
@@ -442,3 +462,5 @@ private fun Change.describe(): String =
     ).joinToString(", ")
 
 private const val TAG = "UserData"
+
+private const val PERCENT = 100.0

@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import coil3.compose.AsyncImagePainter
 import coil3.compose.rememberAsyncImagePainter
@@ -47,6 +48,8 @@ fun MqCover(
     aspectRatio: Float = 1f,
     /** Called when the image cannot be loaded, e.g. a backdrop that is not cached offline. */
     onError: () -> Unit = {},
+    /** Shown while there is no picture: a note for music, a film or a screen on video pages. */
+    fallback: ImageVector = MqIcons.MusicNote,
 ) {
     val placeholder = remember(blurHash) { blurHash?.let(::blurHashBitmap) }
     // Crop here too, so Coil decodes at the size the cover is drawn (Fit would upscale and blur it).
@@ -76,7 +79,7 @@ fun MqCover(
             Image(placeholder, contentDescription = null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         } else if (!loaded) {
             Icon(
-                MqIcons.MusicNote,
+                fallback,
                 contentDescription = null,
                 Modifier.fillMaxSize(PLACEHOLDER_ICON_FRACTION),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,

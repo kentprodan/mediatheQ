@@ -92,6 +92,13 @@ interface UserDataDao {
         updateVideoStagingProgress(serverId, id, positionMs, playedPercentage)
     }
 
+    /** A movie's or an episode's length, `null` when it is not in the library or unknown. */
+    @Query("SELECT duration_ms FROM video WHERE server_id = :serverId AND id = :id")
+    suspend fun videoDurationMs(
+        serverId: String,
+        id: String,
+    ): Long?
+
     @Query(
         """
         UPDATE video SET position_ms = :positionMs, played_percentage = :playedPercentage

@@ -674,6 +674,7 @@
     <string name="settings_video_hide_overviews_summary">Fără spoilere: descrierea unui episod apare după ce l-ai văzut</string>
     <string name="settings_video_audio_language">Limba audio</string>
     <string name="settings_video_phone_language">Limba telefonului</string>
+    <string name="settings_video_file_default">Pista implicită a fișierului</string>
     <string name="settings_video_subtitles">Subtitrări</string>
     <string name="settings_video_subtitles_off">Oprite</string>
     <string name="settings_video_subtitles_forced">Doar forțate</string>

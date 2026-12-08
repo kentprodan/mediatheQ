@@ -30,7 +30,8 @@ class DefaultVideoPreferencesRepositoryTest {
             assertThat(video.autoPlayNext).isTrue()
             assertThat(video.pictureInPicture).isTrue()
             assertThat(video.keepAudio).isFalse()
-            assertThat(video.trackDefaults("ro")).isEqualTo(TrackDefaults("ro", SubtitleMode.ForcedOnly, "ro"))
+            // No audio language: the file's default track, never the phone's language (owner 2026-12-08).
+            assertThat(video.trackDefaults("ro")).isEqualTo(TrackDefaults(null, SubtitleMode.ForcedOnly, "ro"))
         }
 
     @Test
@@ -70,11 +71,11 @@ class DefaultVideoPreferencesRepositoryTest {
         }
 
     @Test
-    fun `the subtitle language falls back to the audio language, which falls back to the phone's`() {
+    fun `the subtitle language falls back to the audio language, then the phone's, but audio never does`() {
         assertThat(VideoPreferences(audioLanguage = "en").trackDefaults("ro"))
             .isEqualTo(TrackDefaults("en", SubtitleMode.ForcedOnly, "en"))
         assertThat(VideoPreferences(subtitleLanguage = "ro", subtitleMode = SubtitleMode.Language).trackDefaults("de"))
-            .isEqualTo(TrackDefaults("de", SubtitleMode.Language, "ro"))
+            .isEqualTo(TrackDefaults(null, SubtitleMode.Language, "ro"))
     }
 
     @Test

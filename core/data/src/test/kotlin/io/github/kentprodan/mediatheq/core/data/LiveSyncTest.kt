@@ -88,6 +88,7 @@ class LiveSyncTest {
                 AppLog.None,
                 ServerCapabilities(video = false),
                 FakeAppModeRepository(),
+                SyncIdleGate(),
             )
         return LiveSync(
             events,

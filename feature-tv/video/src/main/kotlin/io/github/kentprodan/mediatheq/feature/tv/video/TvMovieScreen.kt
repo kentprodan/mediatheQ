@@ -18,10 +18,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -55,6 +57,7 @@ import io.github.kentprodan.mediatheq.core.ui.tv.MqTvCover
 import io.github.kentprodan.mediatheq.core.ui.tv.MqTvPosterAccent
 import io.github.kentprodan.mediatheq.core.ui.tv.MqTvPosterCard
 import io.github.kentprodan.mediatheq.core.ui.tv.MqTvTitle
+import kotlinx.coroutines.launch
 import kotlin.time.Duration
 
 @Composable
@@ -95,12 +98,14 @@ fun TvMovieScreen(
 
             is TvMovieUiState.Content -> {
                 val movie = state.movie
+                val scroll = rememberScrollState()
+                val scope = rememberCoroutineScope()
                 MqTvBackdrop(movie.backdrop, Modifier.fillMaxSize()) {
                     // Scrolls down to the rows below the buttons; D-pad focus brings each into view.
                     Column(
                         Modifier
                             .fillMaxSize()
-                            .verticalScroll(rememberScrollState())
+                            .verticalScroll(scroll)
                             .padding(start = 48.dp, end = 48.dp, top = 96.dp, bottom = 48.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
@@ -128,7 +133,15 @@ fun TvMovieScreen(
                                 overflow = TextOverflow.Ellipsis,
                             )
                         }
-                        Buttons(state, onAction, onPlay, Modifier.padding(top = 12.dp))
+                        // Focus bringing only the buttons into view would leave the title and overview above out (#514).
+                        Buttons(
+                            state,
+                            onAction,
+                            onPlay,
+                            Modifier.padding(top = 12.dp).onFocusChanged {
+                                if (it.hasFocus) scope.launch { scroll.animateScrollTo(0) }
+                            },
+                        )
                         if (state.people.isNotEmpty()) PeopleRow(state.people, onOpenPerson)
                         if (state.similar.isNotEmpty()) SimilarRow(state.similar, onOpenMovie)
                     }

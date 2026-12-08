@@ -136,5 +136,14 @@ class FakeDownloadRepository(
                 }
             }
         }
+        videoDownloads.update { current ->
+            current.mapNotNull {
+                when {
+                    it.id !in ids -> it
+                    (it.origins - origin).isEmpty() -> null
+                    else -> it.copy(origins = it.origins - origin)
+                }
+            }
+        }
     }
 }

@@ -60,6 +60,8 @@ import io.github.kentprodan.mediatheq.core.designsystem.component.MqEmptyState
 import io.github.kentprodan.mediatheq.core.designsystem.component.MqFavoriteToggle
 import io.github.kentprodan.mediatheq.core.designsystem.component.MqIconToggle
 import io.github.kentprodan.mediatheq.core.designsystem.component.MqLoadingIndicator
+import io.github.kentprodan.mediatheq.core.designsystem.component.overImageIconButtonColors
+import io.github.kentprodan.mediatheq.core.designsystem.component.plusBottomBars
 import io.github.kentprodan.mediatheq.core.designsystem.icon.MqIcons
 import io.github.kentprodan.mediatheq.core.designsystem.motion.mqBackButtonAboveCovers
 import io.github.kentprodan.mediatheq.core.designsystem.theme.MediatheqSizes
@@ -132,7 +134,12 @@ internal fun VideoPageScaffold(
             TopAppBar(
                 title = {},
                 navigationIcon = {
-                    IconButton(onClick = onBack, modifier = Modifier.mqBackButtonAboveCovers()) {
+                    // The bar stays transparent with the page under it: readable over the backdrop and the text (#681's look).
+                    IconButton(
+                        onClick = onBack,
+                        modifier = Modifier.mqBackButtonAboveCovers(),
+                        colors = overImageIconButtonColors(1f),
+                    ) {
                         Icon(MqIcons.ArrowBack, contentDescription = stringResource(R.string.video_back))
                     }
                 },
@@ -179,7 +186,7 @@ private fun MovieContent(
     onOpenPerson: (Person) -> Unit,
 ) {
     val movie = state.movie
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = MediatheqSpacing.xl)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = MediatheqSpacing.xl).plusBottomBars()) {
         item(key = "backdrop") {
             MqCover(
                 movie.backdrop ?: movie.artwork,
@@ -187,6 +194,7 @@ private fun MovieContent(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(0.dp),
                 aspectRatio = 16 / 9f,
+                fallback = MqIcons.Movie,
             )
         }
         item(key = "header") {

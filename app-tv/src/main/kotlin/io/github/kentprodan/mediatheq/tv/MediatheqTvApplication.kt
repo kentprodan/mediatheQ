@@ -18,6 +18,7 @@ import io.github.kentprodan.mediatheq.core.data.ArtworkInterceptor
 import io.github.kentprodan.mediatheq.core.data.ArtworkUrlResolver
 import io.github.kentprodan.mediatheq.core.data.DefaultLibrarySyncRepository
 import io.github.kentprodan.mediatheq.core.data.LiveSync
+import io.github.kentprodan.mediatheq.core.data.SyncIdleGate
 import io.github.kentprodan.mediatheq.core.model.AppMode
 import io.github.kentprodan.mediatheq.core.playback.RemoteControl
 import kotlinx.coroutines.CoroutineScope
@@ -54,6 +55,9 @@ class MediatheqTvApplication :
     lateinit var liveSync: LiveSync
 
     @Inject
+    lateinit var syncIdle: SyncIdleGate
+
+    @Inject
     lateinit var remoteControl: RemoteControl
 
     @Inject
@@ -75,6 +79,8 @@ class MediatheqTvApplication :
             crash?.uncaughtException(thread, error)
         }
         log.info("App", "Started (TV)")
+        // Syncs the app starts by itself wait until nobody is using it, at low priority (#506).
+        syncIdle.enable()
         librarySync.start()
         // Live updates and remote commands (#389) while the TV app is open or plays: Jellyfin web and the phone can
         // then control it.
@@ -86,11 +92,13 @@ class MediatheqTvApplication :
             object : DefaultLifecycleObserver {
                 override fun onStart(owner: LifecycleOwner) {
                     liveSync.setForeground(true)
+                    syncIdle.setForeground(true)
                     profileGate.onForeground()
                 }
 
                 override fun onStop(owner: LifecycleOwner) {
                     liveSync.setForeground(false)
+                    syncIdle.setForeground(false)
                     profileGate.onBackground()
                 }
             },

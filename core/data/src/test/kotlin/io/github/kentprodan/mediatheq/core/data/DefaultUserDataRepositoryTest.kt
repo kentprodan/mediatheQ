@@ -592,6 +592,31 @@ class DefaultUserDataRepositoryTest {
             .videoUser.positionMillis
 
     @Test
+    fun `a paused video shows its new resume point at once, a paused track writes nothing (#453)`() =
+        runTest(dispatcher) {
+            val syncDao = database.syncDao()
+            syncDao.stageVideos(
+                listOf(VideoStaging(VideoEntity("s", "e1", "Episode", "Pilot", "pilot", durationMillis = 3_000_000))),
+            )
+            syncDao.swap(2, "s", "user-1")
+            val userData = repository()
+            val playback = DefaultPlaybackRepository(FakePlaybackSource(), accountStore, session, userData)
+            val paused = PlaybackReport(FakePlaybackSource.fakeStream(episode), 900.seconds, isPaused = true)
+
+            playback.reportProgress(paused)
+            playback.reportProgress(PlaybackReport(FakePlaybackSource.fakeStream(track), 30.seconds, isPaused = true))
+
+            val stored =
+                database
+                    .videoDao()
+                    .video("e1")
+                    .first()!!
+                    .videoUser
+            assertThat(stored.positionMillis).isEqualTo(900_000)
+            assertThat(stored.playedPercentage).isWithin(0.01).of(30.0)
+        }
+
+    @Test
     fun `watched shows at once, clears the resume point and goes to the server`() =
         runTest(dispatcher) {
             storeEpisode()

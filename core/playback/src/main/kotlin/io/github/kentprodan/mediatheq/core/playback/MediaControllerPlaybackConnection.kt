@@ -157,9 +157,13 @@ internal class MediaControllerPlaybackConnection
         override fun reloadVideo() {
             command { controller ->
                 val item = controller.currentMediaItem?.takeIf { it.isVideo() } ?: return@command
+                val index = controller.currentMediaItemIndex
                 val position = controller.currentPosition.milliseconds
                 val playing = controller.playWhenReady
-                controller.setMediaItem(item.withVideoStart(position), position.inWholeMilliseconds)
+                // In place: a new queue dropped the next episode and, for a moment, the player screen's video, which
+                // closed the screen (#453, Quality in the player).
+                controller.replaceMediaItem(index, item.withVideoStart(position))
+                controller.seekTo(index, position.inWholeMilliseconds)
                 controller.prepare()
                 controller.playWhenReady = playing
             }
