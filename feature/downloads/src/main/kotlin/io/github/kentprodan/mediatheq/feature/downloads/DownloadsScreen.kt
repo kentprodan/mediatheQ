@@ -2,6 +2,7 @@ package io.github.kentprodan.mediatheq.feature.downloads
 
 import android.text.format.Formatter
 import androidx.annotation.StringRes
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -76,12 +77,16 @@ import kotlin.time.Duration
 internal fun DownloadsRoute(
     onOpenAlbum: (MediaId) -> Unit,
     onOpenPlaylist: (MediaId) -> Unit,
+    onOpenMovie: (MediaId) -> Unit,
+    onOpenSeries: (MediaId) -> Unit,
     onBack: (() -> Unit)?,
     viewModel: DownloadsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableStateOf(DownloadsTab.Files) }
-    DownloadsScreen(state, viewModel::onAction, tab, { tab = it }, onOpenAlbum, onOpenPlaylist, onBack)
+    DownloadsScreen(state, viewModel::onAction, tab, {
+        tab = it
+    }, onOpenAlbum, onOpenPlaylist, onOpenMovie, onOpenSeries, onBack)
 }
 
 /**
@@ -96,6 +101,8 @@ internal fun DownloadsScreen(
     onTab: (DownloadsTab) -> Unit = {},
     onOpenAlbum: (MediaId) -> Unit = {},
     onOpenPlaylist: (MediaId) -> Unit = {},
+    onOpenMovie: (MediaId) -> Unit = {},
+    onOpenSeries: (MediaId) -> Unit = {},
     /** Set when Downloads opens over another page instead of being a navigation tab (#122). */
     onBack: (() -> Unit)? = null,
 ) {
@@ -130,8 +137,20 @@ internal fun DownloadsScreen(
 
                 is DownloadsUiState.Content -> {
                     when (tab) {
-                        DownloadsTab.Files -> FilesTab(state, onAction, onOpenAlbum, onOpenPlaylist)
-                        DownloadsTab.Queue -> QueueTab(state, onAction)
+                        DownloadsTab.Files -> {
+                            FilesTab(
+                                state,
+                                onAction,
+                                onOpenAlbum,
+                                onOpenPlaylist,
+                                onOpenMovie,
+                                onOpenSeries,
+                            )
+                        }
+
+                        DownloadsTab.Queue -> {
+                            QueueTab(state, onAction)
+                        }
                     }
                     state.cleanup?.let { CleanupDialog(it, onAction) }
                 }
@@ -153,6 +172,8 @@ private fun FilesTab(
     onAction: (DownloadsAction) -> Unit,
     onOpenAlbum: (MediaId) -> Unit,
     onOpenPlaylist: (MediaId) -> Unit,
+    onOpenMovie: (MediaId) -> Unit,
+    onOpenSeries: (MediaId) -> Unit,
 ) {
     if (!state.hasFiles && state.unavailableOn == null) {
         Column {
@@ -233,6 +254,8 @@ private fun FilesTab(
                 VideoCollectionRow(
                     movie.title,
                     Formatter.formatShortFileSize(LocalContext.current, movie.bytes),
+                    // An episode gone from the library lists here too: only a movie's own download has a page.
+                    onOpen = { onOpenMovie(movie.id) }.takeIf { DownloadOrigin.Movie(movie.id) in movie.origins },
                 ) {
                     // A movie's own download; a video listed here with no season (gone from the library) by its id.
                     onAction(
@@ -257,6 +280,7 @@ private fun FilesTab(
                         season.episodes.size,
                         size,
                     ),
+                    onOpen = season.seriesId?.let { id -> { onOpenSeries(id) } },
                 ) {
                     // The season's own download; episodes downloaded on their own keep theirs.
                     onAction(
@@ -383,9 +407,11 @@ internal fun CleanupBody(preview: CleanupPreview) {
 private fun VideoCollectionRow(
     title: String,
     details: String,
+    onOpen: (() -> Unit)?,
     onRemove: () -> Unit,
 ) {
     ListItem(
+        modifier = if (onOpen != null) Modifier.clickable(onClick = onOpen) else Modifier,
         headlineContent = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         supportingContent = { Text(details) },
         leadingContent = { Icon(MqIcons.Movie, contentDescription = null) },

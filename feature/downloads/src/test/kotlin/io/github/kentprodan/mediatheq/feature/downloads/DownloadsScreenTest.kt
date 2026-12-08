@@ -67,6 +67,8 @@ class DownloadsScreenTest {
         paused: Boolean = false,
         cleanup: CleanupPreview? = null,
         videoQueue: List<VideoDownload> = emptyList(),
+        movies: List<VideoDownload> = emptyList(),
+        seasons: List<DownloadedSeason> = emptyList(),
     ) {
         val state =
             DownloadsUiState.Content(
@@ -79,6 +81,8 @@ class DownloadsScreenTest {
                 hasFiles = true,
                 cleanup = cleanup,
                 videoQueue = videoQueue,
+                movies = movies,
+                seasons = seasons,
             )
         composeRule.setContent {
             MediatheqTheme {
@@ -90,6 +94,8 @@ class DownloadsScreenTest {
                     onTab = { current = it },
                     onOpenAlbum = { opened += "album ${it.itemId}" },
                     onOpenPlaylist = { opened += "playlist ${it.itemId}" },
+                    onOpenMovie = { opened += "movie ${it.itemId}" },
+                    onOpenSeries = { opened += "series ${it.itemId}" },
                 )
             }
         }
@@ -172,6 +178,29 @@ class DownloadsScreenTest {
         composeRule.onNodeWithText("Download again").performClick()
 
         assertThat(actions).containsExactly(DownloadsAction.Retry(failed))
+    }
+
+    @Test
+    fun `tapping a movie or a season opens its page`() {
+        val episode = VideoDownload(id("e1"), "Pilot", DownloadState.Completed, 10)
+        show(
+            movies =
+                listOf(
+                    VideoDownload(
+                        id("m1"),
+                        "Film",
+                        DownloadState.Completed,
+                        100,
+                        setOf(DownloadOrigin.Movie(id("m1"))),
+                    ),
+                ),
+            seasons = listOf(DownloadedSeason(id("se1"), "Show", 1, listOf(episode), 10, true, seriesId = id("sh1"))),
+        )
+
+        composeRule.onNodeWithText("Film").performClick()
+        composeRule.onNodeWithText("Show", substring = true).performClick()
+
+        assertThat(opened).containsExactly("movie m1", "series sh1").inOrder()
     }
 
     @Test
