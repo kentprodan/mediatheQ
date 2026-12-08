@@ -671,6 +671,7 @@
     <string name="settings_video_hide_overviews_summary">No spoilers: an episode\'s overview shows once it is watched</string>
     <string name="settings_video_audio_language">Audio language</string>
     <string name="settings_video_phone_language">Phone language</string>
+    <string name="settings_video_file_default">The file\'s default</string>
     <string name="settings_video_subtitles">Subtitles</string>
     <string name="settings_video_subtitles_off">Off</string>
     <string name="settings_video_subtitles_forced">Forced only</string>

@@ -25,10 +25,10 @@ data class VideoPreferences(
     val unmeteredQuality: VideoQuality = VideoQuality.Original,
     /** Mobile data. */
     val meteredQuality: VideoQuality = VideoQuality.P480,
-    /** ISO 639 code; `null` = the phone's language. */
+    /** ISO 639 code; `null` = the track the file marks as default (owner 2026-12-08: not the TV's language). */
     val audioLanguage: String? = null,
     val subtitleMode: SubtitleMode = SubtitleMode.ForcedOnly,
-    /** For [SubtitleMode.Language]; `null` = the audio language. */
+    /** For [SubtitleMode.Language]; `null` = the audio language, else the phone's. */
     val subtitleLanguage: String? = null,
     /** ASS / SSA keep their styling, converted into the picture by the server. */
     val burnInStyled: Boolean = false,
@@ -67,11 +67,12 @@ data class VideoPreferences(
 
     fun quality(metered: Boolean): VideoQuality = if (metered) meteredQuality else unmeteredQuality
 
-    /** The track defaults for items without a choice; [phoneLanguage] stands in for an unset audio language. */
-    fun trackDefaults(phoneLanguage: String): TrackDefaults {
-        val audio = audioLanguage ?: phoneLanguage
-        return TrackDefaults(audio, subtitleMode, subtitleLanguage ?: audio)
-    }
+    /**
+     * The track defaults for items without a choice: an unset audio language leaves the file's default track;
+     * [phoneLanguage] stands in only for an unset subtitle language with no audio language either.
+     */
+    fun trackDefaults(phoneLanguage: String): TrackDefaults =
+        TrackDefaults(audioLanguage, subtitleMode, subtitleLanguage ?: audioLanguage ?: phoneLanguage)
 }
 
 /** When a watched video download made by hand goes (#413, owner decision). */
