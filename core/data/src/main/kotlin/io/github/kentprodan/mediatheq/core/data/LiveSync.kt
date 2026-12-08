@@ -40,7 +40,8 @@ import kotlin.time.Duration.Companion.seconds
  * Keeps Room in step with the server's live events (jellyfin skill, section 9): user data changes are written at once,
  * library changes start a full sync, and each connection sends the favorite and rating changes waiting for the server. Listens while signed in, online, and the app is in the foreground or playing; a dropped
  * connection comes back after 1, 2, 4 ... 60 s (with jitter), and a 401 signs out instead.
- * shortcut: events missed while not listening wait for the next full sync; sync on reconnect if that shows up.
+ * The first connection of each listen (app start, back to the foreground, back online) catches up with the changes
+ * missed meanwhile; a reconnect after a dropped socket does not.
  */
 @Singleton
 class LiveSync
@@ -100,6 +101,7 @@ class LiveSync
 
         private suspend fun listen(server: SignedInServer) {
             var failures = 0
+            var caughtUp = false
             while (true) {
                 var closedWith: MqError = MqError.Network
                 coroutineScope {
@@ -117,6 +119,10 @@ class LiveSync
                                 // Each connection is a new session on the server: it learns again that we take commands.
                                 scope.launch {
                                     accountStore.signedInServer()?.let { playbackSource?.reportCapabilities(it) }
+                                }
+                                if (!caughtUp) {
+                                    caughtUp = true
+                                    scope.launch { librarySync.catchUp() }
                                 }
                                 stable =
                                     launch {
