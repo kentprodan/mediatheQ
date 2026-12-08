@@ -37,6 +37,7 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import kotlin.random.Random
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -115,8 +116,15 @@ class LiveSyncTest {
         runTest(dispatcher) {
             accountStore.save(StoredAccount("http://nas:8096", server, "Home", "user-1", "Ana", accessToken = "token"))
             database.syncDao().stageTracks(listOf(TrackStaging(TrackEntity("s", "t1", "Pe-o margine", "Pe-o margine"))))
-            database.syncDao().swap(1, "s", "user-1")
+            // Synced just now: connecting does not catch up, which would swap in the fake's empty library.
+            database.syncDao().swap(TestClock().now().toEpochMilliseconds(), "s", "user-1")
         }
+
+    /** The library's last sync an hour before now. */
+    private suspend fun syncedAnHourAgo() {
+        database.syncDao().stageTracks(listOf(TrackStaging(TrackEntity("s", "t1", "Pe-o margine", "Pe-o margine"))))
+        database.syncDao().swap((TestClock().now() - 1.hours).toEpochMilliseconds(), "s", "user-1")
+    }
 
     @Test
     fun `connects while signed in and in the foreground`() =
@@ -369,5 +377,39 @@ class LiveSyncTest {
 
             assertThat(syncs()).isEqualTo(2)
             liveSync.setForeground(false)
+        }
+
+    @Test
+    fun `back in the foreground the first connection catches up once, a dropped socket does not again`() =
+        runTest(dispatcher) {
+            syncedAnHourAgo()
+            val liveSync = liveSync()
+            runCurrent()
+            liveSync.setForeground(false)
+            runCurrent()
+            liveSync.setForeground(true)
+            runCurrent()
+
+            events.send(LiveEvent.Connected)
+            runCurrent()
+            assertThat(syncs()).isEqualTo(1)
+
+            events.send(LiveEvent.Closed(MqError.Network))
+            advanceTimeBy(1_100.milliseconds)
+            events.send(LiveEvent.Connected)
+            runCurrent()
+            assertThat(syncs()).isEqualTo(1)
+        }
+
+    @Test
+    fun `a sync younger than 15 minutes is not repeated on connecting`() =
+        runTest(dispatcher) {
+            liveSync()
+            runCurrent()
+
+            events.send(LiveEvent.Connected)
+            runCurrent()
+
+            assertThat(syncs()).isEqualTo(0)
         }
 }

@@ -61,6 +61,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
 /**
@@ -112,6 +113,15 @@ class DefaultLibrarySyncRepository
         internal suspend fun syncAfterChange(): MqResult<Unit> {
             lock.withLock { running }?.join()
             return sync()
+        }
+
+        /**
+         * Catches up with what changed while the app was not listening (a TV process lives for weeks): a full sync unless
+         * the last one is younger than [CATCH_UP_AFTER], so a quick return to the app costs nothing.
+         */
+        internal suspend fun catchUp() {
+            val last = lastSyncedAt()
+            if (last == null || clock.now() - last > CATCH_UP_AFTER) sync()
         }
 
         /** Follows the account for the app's lifetime; call once from the Application. */
@@ -643,6 +653,7 @@ class DefaultLibrarySyncRepository
 
             const val PAGE_SIZE = 500
             val SYNC_INTERVAL = 24.hours
+            val CATCH_UP_AFTER = 15.minutes
             val RESUME_WINDOW = 1.hours
         }
     }
