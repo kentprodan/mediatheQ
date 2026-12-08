@@ -188,6 +188,7 @@ private fun MovieContent(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(0.dp),
                 aspectRatio = 16 / 9f,
+                fallback = MqIcons.Movie,
             )
         }
         item(key = "header") {

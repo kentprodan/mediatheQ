@@ -122,6 +122,7 @@ private fun SeriesContent(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(0.dp),
                 aspectRatio = 16 / 9f,
+                fallback = MqIcons.Tv,
             )
         }
         item(key = "header") {
