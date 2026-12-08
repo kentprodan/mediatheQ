@@ -103,7 +103,9 @@ internal class DolbyVisionExtractorsFactory(
 
     private fun wrap(create: (ExtractorsFactory) -> Array<Extractor>): Array<Extractor> {
         val compat = compat()
-        return create(BitstreamTransformingExtractorsFactory(compat.strategy, base))
+        // Without libdovi for this ABI (an x86 emulator) the rewrite would crash the player's thread: play as it is.
+        val factory = if (doviLoads) BitstreamTransformingExtractorsFactory(compat.strategy, base) else base
+        return create(factory)
             .map { AdvertisingExtractor(it, compat) }
             .toTypedArray()
     }
@@ -127,3 +129,6 @@ internal class DolbyVisionExtractorsFactory(
         }
     }
 }
+
+/** Whether libdovi is built for this device's ABI; read once. */
+private val doviLoads: Boolean by lazy { runCatching { System.loadLibrary("dovi_android") }.isSuccess }

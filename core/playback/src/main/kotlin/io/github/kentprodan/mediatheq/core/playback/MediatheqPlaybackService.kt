@@ -899,9 +899,10 @@ class MediatheqPlaybackService : MediaLibraryService() {
         )
         // A video's chosen subtitle on, or text off (#274).
         val textSelector = VideoTextSelector(player, streamResolver).also(player::addListener)
-        // A new track choice (#678): in place for a direct play, else the stream is asked again.
+        // A new track choice (#678): in place for a direct play, else the stream is asked again. On Main: the player
+        // throws on any other thread, and the choice was lost.
         trackJob =
-            applicationScope.launch {
+            applicationScope.launch(Dispatchers.Main) {
                 trackRequests.changes.collect {
                     val item = player.currentMediaItem?.takeIf { it.isVideo() } ?: return@collect
                     val id = item.localConfiguration?.uri?.videoId() ?: return@collect
