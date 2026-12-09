@@ -592,7 +592,7 @@ class DefaultUserDataRepositoryTest {
             .videoUser.positionMillis
 
     @Test
-    fun `a paused video shows its new resume point at once, a paused track writes nothing (#453)`() =
+    fun `a video shows its new resume point at each report, playing too, a track writes nothing (#453)`() =
         runTest(dispatcher) {
             val syncDao = database.syncDao()
             syncDao.stageVideos(
@@ -601,9 +601,10 @@ class DefaultUserDataRepositoryTest {
             syncDao.swap(2, "s", "user-1")
             val userData = repository()
             val playback = DefaultPlaybackRepository(FakePlaybackSource(), accountStore, session, userData)
-            val paused = PlaybackReport(FakePlaybackSource.fakeStream(episode), 900.seconds, isPaused = true)
+            // Playing, not paused: an app closed before the next pause still resumes here (owner 2026-12-09).
+            val playing = PlaybackReport(FakePlaybackSource.fakeStream(episode), 900.seconds, isPaused = false)
 
-            playback.reportProgress(paused)
+            playback.reportProgress(playing)
             playback.reportProgress(PlaybackReport(FakePlaybackSource.fakeStream(track), 30.seconds, isPaused = true))
 
             val stored =
