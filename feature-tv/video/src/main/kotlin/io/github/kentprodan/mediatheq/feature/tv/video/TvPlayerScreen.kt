@@ -40,6 +40,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -77,12 +78,14 @@ import io.github.kentprodan.mediatheq.core.data.VideoTracks
 import io.github.kentprodan.mediatheq.core.designsystem.tv.MqTvIcons
 import io.github.kentprodan.mediatheq.core.designsystem.tv.component.MqTvButton
 import io.github.kentprodan.mediatheq.core.designsystem.tv.component.MqTvCard
+import io.github.kentprodan.mediatheq.core.designsystem.tv.component.MqTvCardStyle
 import io.github.kentprodan.mediatheq.core.designsystem.tv.component.MqTvControl
 import io.github.kentprodan.mediatheq.core.designsystem.tv.component.MqTvListItem
 import io.github.kentprodan.mediatheq.core.designsystem.tv.component.MqTvMenu
 import io.github.kentprodan.mediatheq.core.designsystem.tv.component.MqTvMenuEntry
 import io.github.kentprodan.mediatheq.core.designsystem.tv.component.MqTvMessage
 import io.github.kentprodan.mediatheq.core.designsystem.tv.component.MqTvSidePanel
+import io.github.kentprodan.mediatheq.core.designsystem.tv.component.cardWidth
 import io.github.kentprodan.mediatheq.core.model.Chapter
 import io.github.kentprodan.mediatheq.core.model.MediaSegment
 import io.github.kentprodan.mediatheq.core.model.MediaStreamInfo
@@ -515,7 +518,13 @@ private fun Bar(
             .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.8f)))),
     ) {
         Column(Modifier.align(Alignment.BottomStart).padding(EDGE), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(titleOf(state.video), style = MaterialTheme.typography.headlineSmall, color = Color.White)
+            // Hidden (its room kept) while scrubbing: the frame above the point would cover it.
+            Text(
+                titleOf(state.video),
+                Modifier.alpha(if (scrub == null) 1f else 0f),
+                style = MaterialTheme.typography.headlineSmall,
+                color = Color.White,
+            )
             Scrubber(position, state.duration, chapters.map { it.start }, trickplay, scrub, onScrub, seekSteps) {
                 onAction(TvPlayerAction.SeekTo(it))
             }
@@ -646,8 +655,8 @@ private fun Scrubber(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
+            // The frame only: the time shows at the line's start (owner 2026-12-09).
             trickplay?.let { MqTvTrickplayPreview(it, at) }
-            Text(formatDuration(at), style = MaterialTheme.typography.titleMedium, color = Color.White)
         }
     }
 }
@@ -955,11 +964,12 @@ private fun ChaptersOverlay(
                                 onChoose(chapter.start)
                                 onDismiss()
                             },
-                            Modifier
-                                .width(CHAPTER_WIDTH)
-                                .then(if (i == current) Modifier.focusRequester(focus) else Modifier),
+                            if (i == current) Modifier.focusRequester(focus) else Modifier,
                             subtitle = formatDuration(chapter.start),
                             imageAspectRatio = 16f / 9f,
+                            // Four across, the text over the frame (owner 2026-12-09).
+                            style = MqTvCardStyle.Compact,
+                            width = cardWidth(4),
                         ) {
                             chapter.imageUrl?.let {
                                 coil3.compose.AsyncImage(
@@ -981,7 +991,6 @@ private fun ChaptersOverlay(
     }
 }
 
-private val CHAPTER_WIDTH = 268.dp
 private val SCRUB_GAP = 16.dp
 private val SCRUB_IDLE = 8.seconds
 
