@@ -22,6 +22,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, qualifiers = "w960dp-h540dp-land-television-xhdpi")
@@ -61,6 +62,23 @@ class TvPlayerBarTest {
 
         // Two presses of 30 s from 10:00.
         assertThat(actions.filterIsInstance<TvPlayerAction.SeekTo>().single().position).isEqualTo(11.minutes)
+    }
+
+    @Test
+    fun `with the bar hidden Left and Right only move the scrub point, Select seeks and Back drops it`() {
+        show()
+        press(Key.DirectionRight)
+        press(Key.DirectionLeft)
+
+        assertThat(composeRule.onAllNodesWithText("10:20").fetchSemanticsNodes()).isNotEmpty()
+        assertThat(actions.filterIsInstance<TvPlayerAction.SeekTo>()).isEmpty()
+
+        press(Key.DirectionCenter)
+
+        // 30 s on, 10 s back from 10:00.
+        assertThat(
+            actions.filterIsInstance<TvPlayerAction.SeekTo>().single().position,
+        ).isEqualTo(10.minutes + 20.seconds)
     }
 
     @Test
