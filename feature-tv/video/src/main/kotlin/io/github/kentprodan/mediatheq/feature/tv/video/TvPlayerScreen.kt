@@ -15,6 +15,7 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -39,9 +40,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -54,13 +57,14 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.Icon
@@ -74,18 +78,21 @@ import io.github.kentprodan.mediatheq.core.data.VideoTracks
 import io.github.kentprodan.mediatheq.core.designsystem.tv.MqTvIcons
 import io.github.kentprodan.mediatheq.core.designsystem.tv.component.MqTvButton
 import io.github.kentprodan.mediatheq.core.designsystem.tv.component.MqTvCard
+import io.github.kentprodan.mediatheq.core.designsystem.tv.component.MqTvCardStyle
 import io.github.kentprodan.mediatheq.core.designsystem.tv.component.MqTvControl
 import io.github.kentprodan.mediatheq.core.designsystem.tv.component.MqTvListItem
 import io.github.kentprodan.mediatheq.core.designsystem.tv.component.MqTvMenu
 import io.github.kentprodan.mediatheq.core.designsystem.tv.component.MqTvMenuEntry
 import io.github.kentprodan.mediatheq.core.designsystem.tv.component.MqTvMessage
 import io.github.kentprodan.mediatheq.core.designsystem.tv.component.MqTvSidePanel
+import io.github.kentprodan.mediatheq.core.designsystem.tv.component.cardWidth
 import io.github.kentprodan.mediatheq.core.model.Chapter
 import io.github.kentprodan.mediatheq.core.model.MediaSegment
 import io.github.kentprodan.mediatheq.core.model.MediaStreamInfo
 import io.github.kentprodan.mediatheq.core.model.PlayerExtras
 import io.github.kentprodan.mediatheq.core.model.SegmentType
 import io.github.kentprodan.mediatheq.core.model.StreamType
+import io.github.kentprodan.mediatheq.core.model.TrickplayInfo
 import io.github.kentprodan.mediatheq.core.model.Video
 import io.github.kentprodan.mediatheq.core.model.VideoKind
 import io.github.kentprodan.mediatheq.core.model.VideoQuality
@@ -99,6 +106,7 @@ import kotlinx.coroutines.delay
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import kotlin.math.roundToInt
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -112,7 +120,8 @@ fun TvPlayerRoute(
         hiltViewModel<TvPlayerViewModel, TvPlayerViewModel.Factory>(key = key.toString()) { it.create(key) }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val player by viewModel.videoPlayer.collectAsStateWithLifecycle()
-    val position by viewModel.position.collectAsStateWithLifecycle()
+    // Read where it is shown only: ticking 10 times a second, it would recompose the whole player.
+    val position = viewModel.position.collectAsStateWithLifecycle()
     val nextIn by viewModel.nextIn.collectAsStateWithLifecycle()
     val style by viewModel.subtitleStyle.collectAsStateWithLifecycle()
     val quality by viewModel.quality.collectAsStateWithLifecycle()
@@ -121,6 +130,7 @@ fun TvPlayerRoute(
     val displayMatch by viewModel.displayMatch.collectAsStateWithLifecycle()
     val format by viewModel.videoFormat.collectAsStateWithLifecycle()
     val subtitleDelay by viewModel.subtitleDelay.collectAsStateWithLifecycle()
+    val seekSteps by viewModel.seekSteps.collectAsStateWithLifecycle()
     val secondLanguage by viewModel.secondarySubtitleLanguage.collectAsStateWithLifecycle()
     val secondCues by viewModel.secondarySubtitleCues.collectAsStateWithLifecycle()
     val showDetails by viewModel.showDetails.collectAsStateWithLifecycle()
@@ -150,7 +160,7 @@ fun TvPlayerRoute(
     LaunchedEffect(state) { if (state == TvPlayerUiState.Ended) onBack() }
     TvPlayerScreen(
         state,
-        position,
+        { position.value },
         nextIn,
         viewModel::onAction,
         quality = quality,
@@ -158,6 +168,7 @@ fun TvPlayerRoute(
         skip = skip,
         subtitleDelay = subtitleDelay,
         secondLanguage = secondLanguage,
+        seekSteps = seekSteps,
         showDetails = showDetails,
         details = { TvPlaybackDetails(details, videoPlayback, player, it) },
         onLeave = {
@@ -179,7 +190,7 @@ fun TvPlayerRoute(
 @Composable
 fun TvPlayerScreen(
     state: TvPlayerUiState,
-    position: Duration,
+    position: () -> Duration,
     nextIn: Int?,
     onAction: (TvPlayerAction) -> Unit,
     onLeave: () -> Unit,
@@ -191,6 +202,8 @@ fun TvPlayerScreen(
     subtitleDelay: Duration = Duration.ZERO,
     /** The second subtitle track's language (#635), `null` for none. */
     secondLanguage: String? = null,
+    /** How far Left / Right move the scrub point a press (Settings). */
+    seekSteps: SeekSteps = SeekSteps(),
     /** The playback details over the picture (#670), toggled from the bar (#678); they show with the bar only. */
     showDetails: Boolean = false,
     details: @Composable (Modifier) -> Unit = {},
@@ -201,21 +214,37 @@ fun TvPlayerScreen(
     var menu by remember { mutableStateOf<PlayerMenu?>(null) }
     var bar by remember { mutableStateOf(false) }
     var keys by remember { mutableIntStateOf(0) }
-    var seeking by remember { mutableIntStateOf(0) }
+    // The scrub point (owner 2026-12-09): Left / Right move it with its trickplay frame, Select seeks, Back drops it.
+    var scrub by remember { mutableStateOf<Duration?>(null) }
     val root = remember { FocusRequester() }
     BackHandler {
-        if (bar) bar = false else onLeave()
+        when {
+            // Changed one's mind: one Back drops the point and the bar with it (owner 2026-12-09).
+            scrub != null -> {
+                scrub = null
+                bar = false
+            }
+
+            bar -> {
+                bar = false
+            }
+
+            else -> {
+                onLeave()
+            }
+        }
+    }
+    // A scrub point left alone goes without seeking; the video plays on from where it is.
+    LaunchedEffect(scrub, keys) {
+        if (scrub != null) {
+            delay(SCRUB_IDLE)
+            scrub = null
+        }
     }
     LaunchedEffect(bar, keys, menu) {
         if (bar && menu == null) {
             delay(BAR_TIME)
             bar = false
-        }
-    }
-    LaunchedEffect(seeking) {
-        if (seeking > 0) {
-            delay(SEEK_TIME)
-            seeking = 0
         }
     }
     // Back on the picture when the bar or the next-episode card goes, so the D-pad seeks again.
@@ -249,21 +278,46 @@ fun TvPlayerScreen(
                 }
                 // A key on the screensaver only wakes the player (the count above closes it).
                 if (saver) return@onPreviewKeyEvent true
+                // Back over the chapters or a scrub point closes it at once: left to the focus system, the first Back
+                // only moved the focus out of the row (owner 2026-12-09: Back needed twice).
+                if (event.key == Key.Back && (scrub != null || menu == PlayerMenu.Chapters)) {
+                    if (event.type == KeyEventType.KeyUp) {
+                        if (menu == PlayerMenu.Chapters) {
+                            menu = null
+                        } else {
+                            scrub = null
+                            bar = false
+                        }
+                    }
+                    return@onPreviewKeyEvent true
+                }
                 // The bar's buttons and the next-episode card take their own keys.
                 if (bar || nextIn != null) return@onPreviewKeyEvent false
+                val down = event.type == KeyEventType.KeyDown
+                val duration = (state as? TvPlayerUiState.Playing)?.duration ?: Duration.ZERO
+                if (scrub != null && (event.key == Key.DirectionCenter || event.key == Key.Enter)) {
+                    if (!down) {
+                        scrub?.let { onAction(TvPlayerAction.SeekTo(it)) }
+                        scrub = null
+                    }
+                    return@onPreviewKeyEvent true
+                }
                 // Select on the Skip button while it shows (left and right still seek).
                 if (skip != null && (event.key == Key.DirectionCenter || event.key == Key.Enter)) {
                     if (event.type == KeyEventType.KeyDown) onAction(TvPlayerAction.SkipSegment)
                     return@onPreviewKeyEvent true
                 }
-                val down = event.type == KeyEventType.KeyDown
                 when (event.key) {
                     Key.DirectionLeft, Key.DirectionRight -> {
-                        if (down) {
-                            onAction(
-                                TvPlayerAction.Seek(event.key == Key.DirectionRight, event.nativeKeyEvent.eventTime),
-                            )
-                            seeking++
+                        if (down && duration > Duration.ZERO) {
+                            scrub =
+                                videoSeekTarget(
+                                    scrub ?: position(),
+                                    duration,
+                                    forward = event.key == Key.DirectionRight,
+                                    repeat = event.nativeKeyEvent.repeatCount,
+                                    steps = seekSteps,
+                                )
                         }
                         true
                     }
@@ -296,13 +350,35 @@ fun TvPlayerScreen(
                 if (!state.isPlaying && !state.isBuffering && !bar) PauseInfo(state.video)
                 // Any key (counted above) brings the paused player back.
                 if (saver && !bar) PauseScreensaver(state.video)
-                if (bar) {
+                if (menu == PlayerMenu.Chapters) {
+                    ChaptersOverlay(extras.chapters, position, onChoose = { onAction(TvPlayerAction.SeekTo(it)) }) {
+                        menu = null
+                    }
+                } else if (bar) {
                     if (showDetails) details(Modifier.align(Alignment.TopStart).padding(24.dp))
-                    Bar(state, position, onAction, extras.chapters, showDetails, onMenu = { menu = it })
-                } else if (seeking > 0) {
-                    Column(Modifier.align(Alignment.BottomCenter).padding(EDGE)) {
-                        extras.trickplay?.let { MqTvTrickplayPreview(it, position, Modifier.padding(bottom = 12.dp)) }
-                        Progress(position, state.duration, extras.chapters.map { it.start })
+                    Bar(
+                        state,
+                        position,
+                        onAction,
+                        extras.chapters,
+                        extras.trickplay,
+                        scrub,
+                        { scrub = it },
+                        seekSteps,
+                        showDetails,
+                        onMenu = { menu = it },
+                    )
+                } else if (scrub != null) {
+                    Box(Modifier.align(Alignment.BottomCenter).padding(EDGE)) {
+                        Scrubber(
+                            position,
+                            state.duration,
+                            extras.chapters.map { it.start },
+                            extras.trickplay,
+                            scrub,
+                            { scrub = it },
+                            seekSteps,
+                        ) { onAction(TvPlayerAction.SeekTo(it)) }
                     }
                 }
                 skip?.takeIf { !bar }?.let { segment -> SkipButton(segment, Modifier.align(Alignment.BottomEnd)) }
@@ -328,11 +404,8 @@ fun TvPlayerScreen(
         }
 
         PlayerMenu.Chapters -> {
-            ChaptersDialog(
-                extras.chapters,
-                position,
-                onChoose = { onAction(TvPlayerAction.SeekTo(it)) },
-            ) { menu = null }
+            // Over the picture, inside the player (above).
+            Unit
         }
 
         PlayerMenu.Audio -> {
@@ -441,9 +514,13 @@ private fun PauseInfo(video: Video) {
 @Composable
 private fun Bar(
     state: TvPlayerUiState.Playing,
-    position: Duration,
+    position: () -> Duration,
     onAction: (TvPlayerAction) -> Unit,
     chapters: List<Chapter>,
+    trickplay: TrickplayInfo?,
+    scrub: Duration?,
+    onScrub: (Duration?) -> Unit,
+    seekSteps: SeekSteps,
     showDetails: Boolean,
     onMenu: (PlayerMenu) -> Unit,
 ) {
@@ -454,28 +531,28 @@ private fun Bar(
             .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.8f)))),
     ) {
         Column(Modifier.align(Alignment.BottomStart).padding(EDGE), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(titleOf(state.video), style = MaterialTheme.typography.headlineSmall, color = Color.White)
-            Progress(position, state.duration, chapters.map { it.start })
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            // Hidden (its room kept) while scrubbing: the frame above the point would cover it.
+            Text(
+                titleOf(state.video),
+                Modifier.alpha(if (scrub == null) 1f else 0f),
+                style = MaterialTheme.typography.headlineSmall,
+                color = Color.White,
+            )
+            Scrubber(position, state.duration, chapters.map { it.start }, trickplay, scrub, onScrub, seekSteps) {
+                onAction(TvPlayerAction.SeekTo(it))
+            }
+            Row(
+                Modifier.widthIn(max = 1600.dp).fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 MqTvButton(
                     stringResource(if (state.isPlaying) R.string.tv_player_pause else R.string.tv_player_play),
                     { onAction(TvPlayerAction.TogglePlayPause) },
                     Modifier.focusRequester(first),
                     icon = if (state.isPlaying) MqTvIcons.Pause else MqTvIcons.Play,
                 )
-                MqTvButton(
-                    stringResource(R.string.tv_player_back_10),
-                    { onAction(TvPlayerAction.Seek(forward = false)) },
-                )
-                MqTvButton(
-                    stringResource(R.string.tv_player_forward_30),
-                    { onAction(TvPlayerAction.Seek(forward = true)) },
-                )
-                if (chapters.isNotEmpty()) {
-                    MqTvButton(stringResource(R.string.tv_player_chapters), { onMenu(PlayerMenu.Chapters) })
-                }
-                MqTvButton(stringResource(R.string.tv_player_quality), { onMenu(PlayerMenu.Quality) })
-                MqTvButton(stringResource(R.string.tv_player_zoom), { onMenu(PlayerMenu.Zoom) })
+                // Next beside Play (owner 2026-12-09).
                 if (state.hasNext) {
                     MqTvButton(
                         stringResource(R.string.tv_player_next),
@@ -483,6 +560,15 @@ private fun Bar(
                         icon = MqTvIcons.SkipNext,
                     )
                 }
+                // Seeking is on the progress line now (owner 2026-12-09); the rest sits on the right.
+                Spacer(Modifier.weight(1f))
+                if (chapters.isNotEmpty()) {
+                    BarIcon(MqTvIcons.Chapters, stringResource(R.string.tv_player_chapters)) {
+                        onMenu(PlayerMenu.Chapters)
+                    }
+                }
+                BarIcon(MqTvIcons.Quality, stringResource(R.string.tv_player_quality)) { onMenu(PlayerMenu.Quality) }
+                BarIcon(MqTvIcons.Zoom, stringResource(R.string.tv_player_zoom)) { onMenu(PlayerMenu.Zoom) }
                 val streams = state.tracks?.streams.orEmpty()
                 if (streams.count { it.type == StreamType.Audio } > 1) {
                     BarIcon(MqTvIcons.Audio, stringResource(R.string.tv_player_audio)) { onMenu(PlayerMenu.Audio) }
@@ -507,16 +593,103 @@ private fun Bar(
     LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
 }
 
+/**
+ * The bar's progress line, focusable (owner 2026-12-09, as YouTube and Jellyfin's own TV app): Left / Right move a scrub
+ * point (held, faster) with its trickplay frame and time above it; only Select seeks there (owner 2026-12-09). The
+ * player keeps the point ([target]) with the bar hidden too, and Back drops it.
+ */
+@Composable
+private fun Scrubber(
+    position: () -> Duration,
+    duration: Duration,
+    marks: List<Duration>,
+    trickplay: TrickplayInfo?,
+    target: Duration?,
+    onTarget: (Duration?) -> Unit,
+    steps: SeekSteps,
+    onSeekTo: (Duration) -> Unit,
+) {
+    var focused by remember { mutableStateOf(false) }
+    val canScrub = duration > Duration.ZERO
+    Progress(
+        { target ?: position() },
+        duration,
+        marks,
+        Modifier
+            .onFocusChanged { focused = it.isFocused }
+            .onPreviewKeyEvent { event ->
+                if (!canScrub) return@onPreviewKeyEvent false
+                val down = event.type == KeyEventType.KeyDown
+                when (event.key) {
+                    Key.DirectionLeft, Key.DirectionRight -> {
+                        if (down) {
+                            // The same steps as with the bar hidden (Settings), growing when held.
+                            onTarget(
+                                videoSeekTarget(
+                                    target ?: position(),
+                                    duration,
+                                    forward = event.key == Key.DirectionRight,
+                                    repeat = event.nativeKeyEvent.repeatCount,
+                                    steps = steps,
+                                ),
+                            )
+                        }
+                        true
+                    }
+
+                    Key.DirectionCenter, Key.Enter -> {
+                        if (!down) {
+                            target?.let(onSeekTo)
+                            onTarget(null)
+                        }
+                        true
+                    }
+
+                    else -> {
+                        false
+                    }
+                }
+            }.focusable(),
+        focused = focused || target != null,
+    ) { fraction ->
+        val at = target ?: return@Progress
+        Column(
+            Modifier.layout { measurable, constraints ->
+                // Above the scrub point, kept on screen; it takes no room, so the bar does not move.
+                val bubble = measurable.measure(Constraints())
+                val x = (constraints.maxWidth * fraction - bubble.width / 2f).roundToInt()
+                layout(0, 0) {
+                    bubble.place(
+                        x.coerceIn(0, (constraints.maxWidth - bubble.width).coerceAtLeast(0)),
+                        -bubble.height - SCRUB_GAP.roundToPx(),
+                    )
+                }
+            },
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            // The frame only: the time shows at the line's start (owner 2026-12-09).
+            trickplay?.let { MqTvTrickplayPreview(it, at) }
+        }
+    }
+}
+
 /** The bar's line: elapsed, the bar, the total and when it ends ("ends at 22:41"). */
 @Composable
 private fun Progress(
-    position: Duration,
+    position: () -> Duration,
     duration: Duration,
     /** Chapter starts, marked on the bar (#430). */
     marks: List<Duration> = emptyList(),
+    modifier: Modifier = Modifier,
+    /** Focused (the bar's scrubber): thicker, with a knob at the point. */
+    focused: Boolean = false,
+    /** Drawn over the bar, given the point's place on it (0..1). */
+    overlay: @Composable (Float) -> Unit = {},
 ) {
-    val fraction = if (duration > Duration.ZERO) (position / duration).toFloat().coerceIn(0f, 1f) else 0f
-    val left = (duration - position).coerceAtLeast(Duration.ZERO)
+    val now = position()
+    val fraction = if (duration > Duration.ZERO) (now / duration).toFloat().coerceIn(0f, 1f) else 0f
+    val left = (duration - now).coerceAtLeast(Duration.ZERO)
     val endsAt =
         LocalTime
             .now()
@@ -526,7 +699,7 @@ private fun Progress(
     val bar = MaterialTheme.colorScheme.primary
     Column(Modifier.widthIn(max = 1600.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Box(
-            Modifier.fillMaxWidth().height(6.dp).drawBehind {
+            modifier.fillMaxWidth().height(if (focused) 10.dp else 6.dp).drawBehind {
                 drawRect(track)
                 drawRect(bar, size = Size(size.width * fraction, size.height))
                 if (duration > Duration.ZERO) {
@@ -539,10 +712,11 @@ private fun Progress(
                         )
                     }
                 }
+                if (focused) drawCircle(Color.White, size.height * KNOB, Offset(size.width * fraction, size.height / 2))
             },
-        )
+        ) { overlay(fraction) }
         Row {
-            Text(formatDuration(position), style = MaterialTheme.typography.labelLarge, color = Color.White)
+            Text(formatDuration(now), style = MaterialTheme.typography.labelLarge, color = Color.White)
             Spacer(Modifier.weight(1f))
             Text(
                 stringResource(R.string.tv_player_ends_at, formatDuration(duration), endsAt),
@@ -582,11 +756,12 @@ private fun BarIcon(
     selected: Boolean = false,
     onClick: () -> Unit,
 ) {
-    IconButton(onClick, Modifier.size(52.dp)) {
+    // 40 dp like the bar's text buttons, one height across the row (owner 2026-12-09).
+    IconButton(onClick, Modifier.size(40.dp)) {
         Icon(
             icon,
             contentDescription = label,
-            Modifier.size(28.dp),
+            Modifier.size(22.dp),
             tint = if (selected) MaterialTheme.colorScheme.primary else Color.Unspecified,
         )
     }
@@ -761,52 +936,61 @@ private fun SkipButton(
     }
 }
 
-/** The chapters with their pictures (#430); the one playing is focused first. */
+/**
+ * The chapters over the bottom of the picture (#430, owner 2026-12-09: in the app's design, not a dialog): a row of
+ * their frames under a dark fade, the one playing focused first; Back closes it.
+ */
 @Composable
-private fun ChaptersDialog(
+private fun ChaptersOverlay(
     chapters: List<Chapter>,
-    position: Duration,
+    position: () -> Duration,
     onChoose: (Duration) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val current = chapters.indexOfLast { it.start <= position }.coerceAtLeast(0)
+    // Where it opened: the focus starts there and does not follow playback.
+    val current = remember { chapters.indexOfLast { it.start <= position() }.coerceAtLeast(0) }
     val focus = remember { FocusRequester() }
-    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
-        Surface(shape = MaterialTheme.shapes.large) {
-            Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Text(stringResource(R.string.tv_player_chapters), style = MaterialTheme.typography.titleLarge)
-                FirstPlace {
-                    LazyRow(
-                        horizontalArrangement = Arrangement.spacedBy(16.dp),
-                        state = rememberLazyListState(current),
-                    ) {
-                        itemsIndexed(chapters, key = { _, c -> c.index }) { i, chapter ->
-                            MqTvCard(
-                                chapter.name ?: stringResource(R.string.tv_player_chapter, chapter.index + 1),
-                                {
-                                    onChoose(chapter.start)
-                                    onDismiss()
-                                },
-                                Modifier.width(CHAPTER_WIDTH).then(
-                                    if (i ==
-                                        current
-                                    ) {
-                                        Modifier.focusRequester(focus)
-                                    } else {
-                                        Modifier
-                                    },
-                                ),
-                                subtitle = formatDuration(chapter.start),
-                                imageAspectRatio = 16f / 9f,
-                            ) {
-                                chapter.imageUrl?.let {
-                                    coil3.compose.AsyncImage(
-                                        it,
-                                        null,
-                                        Modifier.fillMaxSize(),
-                                        contentScale = ContentScale.Crop,
-                                    )
-                                }
+    BackHandler(onBack = onDismiss)
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(Brush.verticalGradient(0.35f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.9f))),
+    ) {
+        Column(Modifier.align(Alignment.BottomStart).padding(vertical = EDGE)) {
+            Text(
+                stringResource(R.string.tv_player_chapters),
+                Modifier.padding(horizontal = EDGE).semantics { heading() },
+                style = MaterialTheme.typography.headlineSmall,
+                color = Color.White,
+            )
+            FirstPlace {
+                LazyRow(
+                    Modifier.padding(top = 16.dp),
+                    state = rememberLazyListState(current),
+                    contentPadding = PaddingValues(horizontal = EDGE),
+                    horizontalArrangement = Arrangement.spacedBy(20.dp),
+                ) {
+                    itemsIndexed(chapters, key = { _, c -> c.index }) { i, chapter ->
+                        MqTvCard(
+                            chapter.name ?: stringResource(R.string.tv_player_chapter, chapter.index + 1),
+                            {
+                                onChoose(chapter.start)
+                                onDismiss()
+                            },
+                            if (i == current) Modifier.focusRequester(focus) else Modifier,
+                            subtitle = formatDuration(chapter.start),
+                            imageAspectRatio = 16f / 9f,
+                            // Four across, the text over the frame (owner 2026-12-09).
+                            style = MqTvCardStyle.Compact,
+                            width = cardWidth(4),
+                        ) {
+                            chapter.imageUrl?.let {
+                                coil3.compose.AsyncImage(
+                                    it,
+                                    null,
+                                    Modifier.fillMaxSize(),
+                                    contentScale = ContentScale.Crop,
+                                )
                             }
                         }
                     }
@@ -820,7 +1004,11 @@ private fun ChaptersDialog(
     }
 }
 
-private val CHAPTER_WIDTH = 200.dp
+private val SCRUB_GAP = 16.dp
+private val SCRUB_IDLE = 8.seconds
+
+/** The scrubber's knob radius, in bar heights. */
+private const val KNOB = 1.1f
 private const val MARK_WIDTH = 3f
 
 /** Fit shows the whole picture, Fill crops it to the screen, Stretch fills it out of shape. */
@@ -853,7 +1041,6 @@ private val CLOCK_TICK = 15.seconds
 private const val DRIFT_MS = 30_000
 private const val DRIFT_SCALE = 1.1f
 private val BAR_TIME = 5.seconds
-private val SEEK_TIME = 2.seconds
 
 /**
  * Switches the TV to the video's frame rate (and resolution) while the player shows (#384) and back to the TV's own

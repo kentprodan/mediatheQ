@@ -44,7 +44,15 @@ private val darkFrame: @Composable () -> Unit = { Box(Modifier.fillMaxSize().bac
 
 @Composable
 private fun Player(state: VideoPlayerUiState) =
-    MediatheqTheme { VideoPlayerScreen(state, position = 41.minutes, onAction = {}, onBack = {}, surface = darkFrame) }
+    MediatheqTheme {
+        VideoPlayerScreen(
+            state,
+            position = { 41.minutes },
+            onAction = {},
+            onBack = {},
+            surface = darkFrame,
+        )
+    }
 
 /** The player held sideways, controls shown while it plays. */
 @PreviewTest
@@ -90,7 +98,7 @@ fun VideoPlayerNextEpisodeScreenshot() =
     MediatheqTheme {
         VideoPlayerScreen(
             playing.copy(controlsShown = false),
-            position = 97.minutes,
+            position = { 97.minutes },
             onAction = {},
             onBack = {},
             nextIn = 8,
@@ -117,7 +125,7 @@ fun VideoPlayerNotesScreenshot() =
                     ),
                 dolbyVisionUnavailable = true,
             ),
-            position = 12.minutes,
+            position = { 12.minutes },
             onAction = {},
             onBack = {},
             surface = darkFrame,
@@ -130,7 +138,7 @@ fun VideoPlayerNotesScreenshot() =
 @Composable
 fun VideoPlayerSkipIntroScreenshot() =
     MediatheqTheme {
-        VideoPlayerScreen(playing, position = 1.minutes, onAction = {
+        VideoPlayerScreen(playing, position = { 1.minutes }, onAction = {
         }, onBack = {}, skip = SegmentType.Intro, surface = darkFrame)
     }
 
@@ -142,7 +150,7 @@ fun VideoPlayerSkippedScreenshot() =
     MediatheqTheme {
         VideoPlayerScreen(
             playing.copy(controlsShown = false),
-            position = 41.minutes,
+            position = { 41.minutes },
             onAction = {},
             onBack = {},
             skip = SegmentType.Outro,
@@ -167,7 +175,7 @@ fun VideoPlayerChaptersScreenshot() =
     MediatheqTheme {
         VideoPlayerScreen(
             playing,
-            position = 20.minutes,
+            position = { 20.minutes },
             onAction = {},
             onBack = {},
             extras = PlayerExtras(chapters),

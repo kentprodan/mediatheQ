@@ -40,8 +40,8 @@ class DefaultPlaybackRepository
         override suspend fun reportProgress(report: PlaybackReport) =
             withReportServer { playbackSource.reportProgress(it, report) }.also {
                 if (it is MqResult.Success) userData.onPlaybackReported(report.stream.itemId, stopped = false)
-                // Also offline: the page shows where it was left.
-                if (report.isPaused) userData.recordVideoPause(report.stream.itemId, report.position)
+                // Also offline: the page shows where it was left, also after the app is closed mid-play.
+                userData.recordVideoProgress(report.stream.itemId, report.position)
             }
 
         override suspend fun reportStopped(

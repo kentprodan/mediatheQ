@@ -73,9 +73,10 @@ import kotlin.time.Duration
 @Composable
 fun TvNowPlayingRoute(viewModel: TvNowPlayingViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val position by viewModel.position.collectAsStateWithLifecycle()
+    // Read where it is shown only: ticking 10 times a second, it would recompose the whole screen (queue, cover).
+    val position = viewModel.position.collectAsStateWithLifecycle()
     val lyrics by viewModel.lyrics.collectAsStateWithLifecycle()
-    TvNowPlayingScreen(state, position, viewModel::onAction, lyrics = lyrics)
+    TvNowPlayingScreen(state, { position.value }, viewModel::onAction, lyrics = lyrics)
 }
 
 /**
@@ -87,7 +88,7 @@ fun TvNowPlayingRoute(viewModel: TvNowPlayingViewModel = hiltViewModel()) {
 @Composable
 fun TvNowPlayingScreen(
     state: TvNowPlayingUiState,
-    position: Duration,
+    position: () -> Duration,
     onAction: (TvNowPlayingAction) -> Unit,
     modifier: Modifier = Modifier,
     lyrics: TvLyricsUiState = TvLyricsUiState.Loading,
@@ -160,7 +161,7 @@ private fun KeepScreenOn(on: Boolean) {
 @Composable
 private fun Player(
     state: TvNowPlayingUiState.Playing,
-    position: Duration,
+    position: () -> Duration,
     onAction: (TvNowPlayingAction) -> Unit,
     modifier: Modifier,
     lyrics: LyricsControl,
@@ -237,11 +238,12 @@ private fun Player(
 @Composable
 private fun Progress(
     state: TvNowPlayingUiState.Playing,
-    position: Duration,
+    position: () -> Duration,
     onAction: (TvNowPlayingAction) -> Unit,
 ) {
+    val now = position()
     val label = stringResource(R.string.tv_np_progress)
-    val fraction = if (state.duration.isPositive()) (position / state.duration).toFloat().coerceIn(0f, 1f) else 0f
+    val fraction = if (state.duration.isPositive()) (now / state.duration).toFloat().coerceIn(0f, 1f) else 0f
     Surface(
         onClick = {},
         modifier =
@@ -249,7 +251,7 @@ private fun Progress(
                 .fillMaxWidth()
                 .semantics {
                     contentDescription = label
-                    stateDescription = "${formatDuration(position)} / ${formatDuration(state.duration)}"
+                    stateDescription = "${formatDuration(now)} / ${formatDuration(state.duration)}"
                 }.onPreviewKeyEvent { event ->
                     // Not seekable (a live transcode): Left and Right move focus as anywhere else.
                     if (!state.isSeekable) return@onPreviewKeyEvent false
@@ -282,7 +284,7 @@ private fun Progress(
                 Box(Modifier.fillMaxWidth(fraction).height(6.dp).background(MaterialTheme.colorScheme.primary))
             }
             Row {
-                Text(formatDuration(position), style = MaterialTheme.typography.labelMedium)
+                Text(formatDuration(now), style = MaterialTheme.typography.labelMedium)
                 Spacer(Modifier.weight(1f))
                 if (state.isBuffering) {
                     Text(stringResource(R.string.tv_np_buffering), style = MaterialTheme.typography.labelMedium)

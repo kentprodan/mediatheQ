@@ -7,7 +7,6 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
-import io.github.kentprodan.mediatheq.core.common.HeldKey
 import io.github.kentprodan.mediatheq.core.common.MqError
 import io.github.kentprodan.mediatheq.core.data.DisplayMatch
 import io.github.kentprodan.mediatheq.core.data.SegmentAction
@@ -89,6 +88,12 @@ class TvPlayerViewModel
         /** The player asks whether anyone still watches; playback is paused until the answer. */
         val stillWatching: StateFlow<Boolean> = asking
 
+        /** The scrub point's steps from Settings (owner 2026-12-09). */
+        val seekSteps: StateFlow<SeekSteps> =
+            preferences.preferences
+                .map { SeekSteps(it.seekForward, it.seekBack) }
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SeekSteps())
+
         /** How subtitles look (TV Settings, #429). */
         val subtitleStyle: StateFlow<SubtitleStyle> =
             preferences.preferences
@@ -156,9 +161,6 @@ class TvPlayerViewModel
 
         val position: StateFlow<Duration> = playback.position
 
-        // A held Left or Right (#353): told by timing, per video; repeats step on from the last target.
-        private val held = HeldKey()
-        private var heldTarget: Duration? = null
         val videoPlayer = playback.videoPlayer
 
         /** The view drawing styled ASS subtitles over the picture (#635). */
@@ -201,8 +203,19 @@ class TvPlayerViewModel
         /** The playing video's chapters and seek previews (#430); none while loading, offline or without. */
         val extras: StateFlow<PlayerExtras> =
             videoId
-                .mapLatest { videos.playerExtras(it) }
-                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PlayerExtras())
+                .mapLatest { id ->
+                    videos.playerExtras(id).also { extras ->
+                        // shortcut: android Log to see the server's trickplay layout (owner 2026-12-09: the frame does
+                        // not change); remove once the preview is fixed.
+                        extras.trickplay?.let {
+                            android.util.Log.i(
+                                "MqTrickplay",
+                                "${it.width}x${it.height} tiles ${it.tileWidth}x${it.tileHeight} " +
+                                    "count ${it.thumbnailCount} every ${it.interval} images ${it.tileUrls.size}",
+                            )
+                        }
+                    }
+                }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PlayerExtras())
 
         /** The segment whose Skip button shows now (#430, the phone's rule): never automatic unless set so. */
         val skipButton: StateFlow<MediaSegment?> get() = button
@@ -290,16 +303,6 @@ class TvPlayerViewModel
             when (action) {
                 TvPlayerAction.TogglePlayPause -> {
                     playback.togglePlayPause()
-                }
-
-                is TvPlayerAction.Seek -> {
-                    val duration = playing?.duration ?: return
-                    val repeat = action.atMs?.let { held.press(action.forward, it, playing.video.id) ?: return } ?: 0
-                    if (repeat == 0) heldTarget = null
-                    // A held key steps on from its last target: the position lags a round trip behind.
-                    val target = videoSeekTarget(heldTarget ?: position.value, duration, action.forward, repeat)
-                    heldTarget = target
-                    playback.seekTo(target)
                 }
 
                 is TvPlayerAction.ChooseAudio -> {
@@ -465,15 +468,6 @@ sealed interface TvPlayerUiState {
 
 sealed interface TvPlayerAction {
     data object TogglePlayPause : TvPlayerAction
-
-    /**
-     * Left or Right, a key-down at [atMs] (uptime); held keys are told by timing ([HeldKey], #353). Without a time
-     * (the bar's -10 s / +30 s buttons) it is a press of its own.
-     */
-    data class Seek(
-        val forward: Boolean,
-        val atMs: Long? = null,
-    ) : TvPlayerAction
 
     data class ChooseAudio(
         val index: Int,

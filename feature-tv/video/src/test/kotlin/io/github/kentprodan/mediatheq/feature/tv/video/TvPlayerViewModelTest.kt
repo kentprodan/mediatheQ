@@ -76,17 +76,10 @@ class TvPlayerViewModelTest {
     private fun test(block: suspend TestScope.() -> Unit) = runTest(mainDispatcherRule.testDispatcher) { block() }
 
     @Test
-    fun `resume starts 10 s before the saved point, seeks go through the session`() =
+    fun `resume starts 10 s before the saved point`() =
         test {
-            val viewModel = viewModel(startMs = 30.minutes.inWholeMilliseconds)
+            viewModel(startMs = 30.minutes.inWholeMilliseconds)
             assertThat(playback.videoCalls.single().second).isEqualTo(30.minutes - 10.seconds)
-
-            playback.state.value = playing()
-            playback.position.value = 30.minutes
-            runCurrent()
-            viewModel.onAction(TvPlayerAction.Seek(forward = true))
-
-            assertThat(playback.commands).contains("seekTo ${30.minutes + 30.seconds}")
         }
 
     @Test
@@ -172,40 +165,6 @@ class TvPlayerViewModelTest {
             assertThat(
                 playback.commands.takeLast(2),
             ).containsExactly("seekTo ${20.minutes}", "togglePlayPause").inOrder()
-        }
-
-    @Test
-    fun `each click on the bar's +30 s button seeks (#353)`() =
-        test {
-            val viewModel = viewModel()
-            playback.state.value = playing()
-            playback.position.value = 30.minutes
-            runCurrent()
-
-            viewModel.onAction(TvPlayerAction.Seek(forward = true))
-            playback.position.value = 30.minutes + 30.seconds
-            viewModel.onAction(TvPlayerAction.Seek(forward = true))
-
-            assertThat(playback.commands.filter { it.startsWith("seekTo") })
-                .containsExactly("seekTo ${30.minutes + 30.seconds}", "seekTo ${31.minutes}")
-                .inOrder()
-        }
-
-    @Test
-    fun `a held key steps on from its last target, also when the remote sends separate presses (#353)`() =
-        test {
-            val viewModel = viewModel()
-            playback.state.value = playing()
-            playback.position.value = 30.minutes
-            runCurrent()
-
-            // Key-downs 50 ms apart, the position not caught up yet.
-            (0..3).forEach { viewModel.onAction(TvPlayerAction.Seek(forward = true, atMs = 1_000L + it * 50L)) }
-
-            // + 30 s on the press, then twice the step 150 ms later from the first target.
-            assertThat(playback.commands.filter { it.startsWith("seekTo") })
-                .containsExactly("seekTo ${30.minutes + 30.seconds}", "seekTo ${31.minutes + 30.seconds}")
-                .inOrder()
         }
 
     @Test

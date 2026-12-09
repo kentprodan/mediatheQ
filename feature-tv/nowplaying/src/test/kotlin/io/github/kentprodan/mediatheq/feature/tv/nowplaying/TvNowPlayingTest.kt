@@ -208,7 +208,7 @@ class TvNowPlayingTest {
         val playing =
             TvNowPlayingUiState.Playing(title = "Strobe", artist = "deadmau5", isPlaying = true, duration = 10.minutes)
         composeRule.setContent {
-            MediatheqTvTheme { TvNowPlayingScreen(playing, 6.seconds, {}, lyrics = TvLyricsUiState.Content(plain)) }
+            MediatheqTvTheme { TvNowPlayingScreen(playing, { 6.seconds }, {}, lyrics = TvLyricsUiState.Content(plain)) }
         }
         composeRule.onNodeWithText("second line").assertDoesNotExist()
 
@@ -227,7 +227,7 @@ class TvNowPlayingTest {
         val playing = TvNowPlayingUiState.Playing(title = "Strobe", artist = "deadmau5", duration = 10.minutes)
         var lyrics by mutableStateOf<TvLyricsUiState>(TvLyricsUiState.Content(plain))
         composeRule.setContent {
-            MediatheqTvTheme { TvNowPlayingScreen(playing, 0.seconds, {}, lyrics = lyrics, lyricsOpen = true) }
+            MediatheqTvTheme { TvNowPlayingScreen(playing, { 0.seconds }, {}, lyrics = lyrics, lyricsOpen = true) }
         }
         composeRule.onNodeWithText("first line").requestFocus()
 
@@ -261,7 +261,7 @@ class TvNowPlayingTest {
     fun `without lyrics the button is off and the hint says why`() {
         val playing = TvNowPlayingUiState.Playing(title = "Strobe", artist = "deadmau5", duration = 10.minutes)
         composeRule.setContent {
-            MediatheqTvTheme { TvNowPlayingScreen(playing, 0.seconds, {}, lyrics = TvLyricsUiState.None) }
+            MediatheqTvTheme { TvNowPlayingScreen(playing, { 0.seconds }, {}, lyrics = TvLyricsUiState.None) }
         }
 
         composeRule.onNodeWithContentDescription("Lyrics").assertIsNotEnabled()
@@ -316,7 +316,7 @@ class TvNowPlayingTest {
                 queue = queue,
                 currentEntryId = "e1",
             )
-        composeRule.setContent { MediatheqTvTheme { TvNowPlayingScreen(state, 1.minutes, { actions += it }) } }
+        composeRule.setContent { MediatheqTvTheme { TvNowPlayingScreen(state, { 1.minutes }, { actions += it }) } }
         composeRule.mainClock.advanceTimeBy(1_000)
         composeRule.onNodeWithContentDescription("Pause").assertIsFocused()
 
@@ -345,7 +345,7 @@ class TvNowPlayingTest {
         )
         composeRule.setContent {
             MediatheqTvTheme {
-                TvNowPlayingScreen(state, 1.minutes, { action ->
+                TvNowPlayingScreen(state, { 1.minutes }, { action ->
                     if (action is TvNowPlayingAction.Remove) {
                         state = state.copy(queue = state.queue.filterNot { it.entryId == action.entryId })
                     }
@@ -398,7 +398,7 @@ class TvNowPlayingTest {
                 queue = queue,
                 currentEntryId = "e1",
             )
-        composeRule.setContent { MediatheqTvTheme { TvNowPlayingScreen(state, 1.minutes, { actions += it }) } }
+        composeRule.setContent { MediatheqTvTheme { TvNowPlayingScreen(state, { 1.minutes }, { actions += it }) } }
         composeRule.mainClock.advanceTimeBy(1_000)
 
         composeRule.onNodeWithContentDescription("Position").performSemanticsAction(SemanticsActions.RequestFocus)
@@ -411,7 +411,7 @@ class TvNowPlayingTest {
     @Test
     fun `the screen stays on while music plays, not when paused`() {
         var state by mutableStateOf(TvNowPlayingUiState.Playing("Strobe", "deadmau5", isPlaying = true))
-        composeRule.setContent { MediatheqTvTheme { TvNowPlayingScreen(state, 1.minutes, {}) } }
+        composeRule.setContent { MediatheqTvTheme { TvNowPlayingScreen(state, { 1.minutes }, {}) } }
         val view =
             composeRule.activity.window.decorView
                 .findViewById<android.view.View>(android.R.id.content)
