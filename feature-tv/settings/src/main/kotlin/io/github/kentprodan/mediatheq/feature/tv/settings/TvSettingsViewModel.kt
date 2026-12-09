@@ -67,6 +67,8 @@ class TvSettingsViewModel
                     appMode = mode.takeIf { appMode.videoAvailable },
                     subtitleStyle = video.subtitleStyle,
                     displayMatch = video.displayMatch,
+                    seekForward = video.seekForward,
+                    seekBack = video.seekBack,
                     simpleTransitions = plain.simpleTransitions,
                     carousel = plain.tvCarousel,
                     // What Home mixes (#575): the chosen sections the mode has, else the default.
@@ -161,6 +163,14 @@ class TvSettingsViewModel
                     viewModelScope.launch {
                         val navigation = repo.preferences.first().navigation
                         repo.setNavigation(navigation.copy(simpleTransitions = !navigation.simpleTransitions))
+                    }
+                }
+
+                is TvSettingsAction.SetSeekStep -> {
+                    viewModelScope.launch {
+                        videoPreferences.update {
+                            if (action.forward) it.copy(seekForward = action.step) else it.copy(seekBack = action.step)
+                        }
                     }
                 }
 

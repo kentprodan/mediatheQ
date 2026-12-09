@@ -13,6 +13,7 @@ import io.github.kentprodan.mediatheq.core.testing.InMemoryPreferencesDataStore
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
+import kotlin.time.Duration.Companion.seconds
 
 class DefaultVideoPreferencesRepositoryTest {
     private val store = AudioPreferencesStore(InMemoryPreferencesDataStore())
@@ -58,6 +59,8 @@ class DefaultVideoPreferencesRepositoryTest {
                     skipIntro = SkipMode.Auto,
                     skipCredits = SkipMode.Off,
                     skipRecapPreview = SkipMode.Auto,
+                    seekForward = 30.seconds,
+                    seekBack = 15.seconds,
                 )
 
             repository.update { changed }
@@ -81,7 +84,14 @@ class DefaultVideoPreferencesRepositoryTest {
     @Test
     fun `unknown stored values fall back to the defaults`() =
         runTest {
-            store.setVideo(StoredVideoPreferences(unmeteredQuality = "P8K", subtitleMode = "Sometimes"))
+            store.setVideo(
+                StoredVideoPreferences(
+                    unmeteredQuality = "P8K",
+                    subtitleMode = "Sometimes",
+                    seekForwardSeconds = 7,
+                    seekBackSeconds = -5,
+                ),
+            )
 
             assertThat(repository.preferences.first()).isEqualTo(VideoPreferences())
         }

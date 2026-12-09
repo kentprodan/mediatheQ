@@ -55,13 +55,15 @@ class TvPlayerBarTest {
         press(Key.DirectionRight)
 
         // The scrub point's time shows above the line before anything seeks.
-        assertThat(composeRule.onAllNodesWithText("11:00").fetchSemanticsNodes()).isNotEmpty()
+        assertThat(composeRule.onAllNodesWithText("10:20").fetchSemanticsNodes()).isNotEmpty()
         assertThat(actions.filterIsInstance<TvPlayerAction.SeekTo>()).isEmpty()
 
         press(Key.DirectionCenter)
 
-        // Two presses of 30 s from 10:00.
-        assertThat(actions.filterIsInstance<TvPlayerAction.SeekTo>().single().position).isEqualTo(11.minutes)
+        // Two presses of 10 s (the default step) from 10:00.
+        assertThat(
+            actions.filterIsInstance<TvPlayerAction.SeekTo>().single().position,
+        ).isEqualTo(10.minutes + 20.seconds)
     }
 
     @Test
@@ -70,15 +72,15 @@ class TvPlayerBarTest {
         press(Key.DirectionRight)
         press(Key.DirectionLeft)
 
-        assertThat(composeRule.onAllNodesWithText("10:20").fetchSemanticsNodes()).isNotEmpty()
+        assertThat(composeRule.onAllNodesWithText("10:05").fetchSemanticsNodes()).isNotEmpty()
         assertThat(actions.filterIsInstance<TvPlayerAction.SeekTo>()).isEmpty()
 
         press(Key.DirectionCenter)
 
-        // 30 s on, 10 s back from 10:00.
+        // 10 s on, 5 s back from 10:00 (the default steps).
         assertThat(
             actions.filterIsInstance<TvPlayerAction.SeekTo>().single().position,
-        ).isEqualTo(10.minutes + 20.seconds)
+        ).isEqualTo(10.minutes + 5.seconds)
     }
 
     @Test

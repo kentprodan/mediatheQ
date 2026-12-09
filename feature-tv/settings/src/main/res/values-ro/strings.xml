@@ -151,4 +151,9 @@
     <string name="tv_settings_movie_pages">Paginile filmelor</string>
     <string name="tv_settings_series_pages">Paginile serialelor</string>
     <string name="tv_settings_artist_pages">Paginile artiștilor</string>
+    <string name="tv_settings_seeking">Derulare</string>
+    <string name="tv_settings_seek_forward">Pas înainte</string>
+    <string name="tv_settings_seek_back">Pas înapoi</string>
+    <string name="tv_settings_seconds">%1$d s</string>
+    <string name="tv_settings_seconds_default">%1$d s (Implicit)</string>
 </resources>

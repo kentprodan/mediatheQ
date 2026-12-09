@@ -127,6 +127,7 @@ fun TvPlayerRoute(
     val displayMatch by viewModel.displayMatch.collectAsStateWithLifecycle()
     val format by viewModel.videoFormat.collectAsStateWithLifecycle()
     val subtitleDelay by viewModel.subtitleDelay.collectAsStateWithLifecycle()
+    val seekSteps by viewModel.seekSteps.collectAsStateWithLifecycle()
     val secondLanguage by viewModel.secondarySubtitleLanguage.collectAsStateWithLifecycle()
     val secondCues by viewModel.secondarySubtitleCues.collectAsStateWithLifecycle()
     val showDetails by viewModel.showDetails.collectAsStateWithLifecycle()
@@ -164,6 +165,7 @@ fun TvPlayerRoute(
         skip = skip,
         subtitleDelay = subtitleDelay,
         secondLanguage = secondLanguage,
+        seekSteps = seekSteps,
         showDetails = showDetails,
         details = { TvPlaybackDetails(details, videoPlayback, player, it) },
         onLeave = {
@@ -197,6 +199,8 @@ fun TvPlayerScreen(
     subtitleDelay: Duration = Duration.ZERO,
     /** The second subtitle track's language (#635), `null` for none. */
     secondLanguage: String? = null,
+    /** How far Left / Right move the scrub point a press (Settings). */
+    seekSteps: SeekSteps = SeekSteps(),
     /** The playback details over the picture (#670), toggled from the bar (#678); they show with the bar only. */
     showDetails: Boolean = false,
     details: @Composable (Modifier) -> Unit = {},
@@ -279,6 +283,7 @@ fun TvPlayerScreen(
                                     duration,
                                     forward = event.key == Key.DirectionRight,
                                     repeat = event.nativeKeyEvent.repeatCount,
+                                    steps = seekSteps,
                                 )
                         }
                         true
@@ -326,6 +331,7 @@ fun TvPlayerScreen(
                         extras.trickplay,
                         scrub,
                         { scrub = it },
+                        seekSteps,
                         showDetails,
                         onMenu = { menu = it },
                     )
@@ -338,6 +344,7 @@ fun TvPlayerScreen(
                             extras.trickplay,
                             scrub,
                             { scrub = it },
+                            seekSteps,
                         ) { onAction(TvPlayerAction.SeekTo(it)) }
                     }
                 }
@@ -480,6 +487,7 @@ private fun Bar(
     trickplay: TrickplayInfo?,
     scrub: Duration?,
     onScrub: (Duration?) -> Unit,
+    seekSteps: SeekSteps,
     showDetails: Boolean,
     onMenu: (PlayerMenu) -> Unit,
 ) {
@@ -491,10 +499,14 @@ private fun Bar(
     ) {
         Column(Modifier.align(Alignment.BottomStart).padding(EDGE), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(titleOf(state.video), style = MaterialTheme.typography.headlineSmall, color = Color.White)
-            Scrubber(position, state.duration, chapters.map { it.start }, trickplay, scrub, onScrub) {
+            Scrubber(position, state.duration, chapters.map { it.start }, trickplay, scrub, onScrub, seekSteps) {
                 onAction(TvPlayerAction.SeekTo(it))
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier.widthIn(max = 1600.dp).fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 MqTvButton(
                     stringResource(if (state.isPlaying) R.string.tv_player_pause else R.string.tv_player_play),
                     { onAction(TvPlayerAction.TogglePlayPause) },
@@ -509,14 +521,8 @@ private fun Bar(
                         icon = MqTvIcons.SkipNext,
                     )
                 }
-                MqTvButton(
-                    stringResource(R.string.tv_player_back_10),
-                    { onAction(TvPlayerAction.Seek(forward = false)) },
-                )
-                MqTvButton(
-                    stringResource(R.string.tv_player_forward_30),
-                    { onAction(TvPlayerAction.Seek(forward = true)) },
-                )
+                // Seeking is on the progress line now (owner 2026-12-09); the rest sits on the right.
+                Spacer(Modifier.weight(1f))
                 if (chapters.isNotEmpty()) {
                     BarIcon(MqTvIcons.Chapters, stringResource(R.string.tv_player_chapters)) {
                         onMenu(PlayerMenu.Chapters)
@@ -561,6 +567,7 @@ private fun Scrubber(
     trickplay: TrickplayInfo?,
     target: Duration?,
     onTarget: (Duration?) -> Unit,
+    steps: SeekSteps,
     onSeekTo: (Duration) -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
@@ -577,13 +584,14 @@ private fun Scrubber(
                 when (event.key) {
                     Key.DirectionLeft, Key.DirectionRight -> {
                         if (down) {
-                            // The same steps as seeking with the bar hidden: 10 s back, 30 s on, growing when held.
+                            // The same steps as with the bar hidden (Settings), growing when held.
                             onTarget(
                                 videoSeekTarget(
                                     target ?: position(),
                                     duration,
                                     forward = event.key == Key.DirectionRight,
                                     repeat = event.nativeKeyEvent.repeatCount,
+                                    steps = steps,
                                 ),
                             )
                         }
