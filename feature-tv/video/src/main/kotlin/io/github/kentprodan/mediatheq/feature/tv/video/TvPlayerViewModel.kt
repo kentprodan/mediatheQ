@@ -203,8 +203,19 @@ class TvPlayerViewModel
         /** The playing video's chapters and seek previews (#430); none while loading, offline or without. */
         val extras: StateFlow<PlayerExtras> =
             videoId
-                .mapLatest { videos.playerExtras(it) }
-                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PlayerExtras())
+                .mapLatest { id ->
+                    videos.playerExtras(id).also { extras ->
+                        // shortcut: android Log to see the server's trickplay layout (owner 2026-12-09: the frame does
+                        // not change); remove once the preview is fixed.
+                        extras.trickplay?.let {
+                            android.util.Log.i(
+                                "MqTrickplay",
+                                "${it.width}x${it.height} tiles ${it.tileWidth}x${it.tileHeight} " +
+                                    "count ${it.thumbnailCount} every ${it.interval} images ${it.tileUrls.size}",
+                            )
+                        }
+                    }
+                }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PlayerExtras())
 
         /** The segment whose Skip button shows now (#430, the phone's rule): never automatic unless set so. */
         val skipButton: StateFlow<MediaSegment?> get() = button

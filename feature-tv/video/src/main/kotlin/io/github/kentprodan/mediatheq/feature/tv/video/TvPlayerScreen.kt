@@ -216,9 +216,26 @@ fun TvPlayerScreen(
     val root = remember { FocusRequester() }
     BackHandler {
         when {
-            scrub != null -> scrub = null
-            bar -> bar = false
-            else -> onLeave()
+            // Changed one's mind: one Back drops the point and the bar with it (owner 2026-12-09).
+            scrub != null -> {
+                scrub = null
+                bar = false
+            }
+
+            bar -> {
+                bar = false
+            }
+
+            else -> {
+                onLeave()
+            }
+        }
+    }
+    // A scrub point left alone goes without seeking; the video plays on from where it is.
+    LaunchedEffect(scrub, keys) {
+        if (scrub != null) {
+            delay(SCRUB_IDLE)
+            scrub = null
         }
     }
     LaunchedEffect(bar, keys, menu) {
@@ -717,11 +734,12 @@ private fun BarIcon(
     selected: Boolean = false,
     onClick: () -> Unit,
 ) {
-    IconButton(onClick, Modifier.size(52.dp)) {
+    // 40 dp like the bar's text buttons, one height across the row (owner 2026-12-09).
+    IconButton(onClick, Modifier.size(40.dp)) {
         Icon(
             icon,
             contentDescription = label,
-            Modifier.size(28.dp),
+            Modifier.size(22.dp),
             tint = if (selected) MaterialTheme.colorScheme.primary else Color.Unspecified,
         )
     }
@@ -965,6 +983,7 @@ private fun ChaptersOverlay(
 
 private val CHAPTER_WIDTH = 268.dp
 private val SCRUB_GAP = 16.dp
+private val SCRUB_IDLE = 8.seconds
 
 /** The scrubber's knob radius, in bar heights. */
 private const val KNOB = 1.1f
