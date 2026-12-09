@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
@@ -81,6 +82,19 @@ class TvPlayerBarTest {
         assertThat(
             actions.filterIsInstance<TvPlayerAction.SeekTo>().single().position,
         ).isEqualTo(10.minutes + 5.seconds)
+    }
+
+    @Test
+    fun `one Back drops the scrub point and the bar, nothing seeks`() {
+        show()
+        press(Key.DirectionCenter)
+        press(Key.DirectionUp)
+        press(Key.DirectionRight)
+        press(Key.Back)
+
+        assertThat(composeRule.onAllNodesWithText("10:10").fetchSemanticsNodes()).isEmpty()
+        assertThat(composeRule.onAllNodesWithContentDescription("Zoom").fetchSemanticsNodes()).isEmpty()
+        assertThat(actions.filterIsInstance<TvPlayerAction.SeekTo>()).isEmpty()
     }
 
     @Test

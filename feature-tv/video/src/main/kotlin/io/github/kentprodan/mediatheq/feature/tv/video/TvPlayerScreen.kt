@@ -278,6 +278,19 @@ fun TvPlayerScreen(
                 }
                 // A key on the screensaver only wakes the player (the count above closes it).
                 if (saver) return@onPreviewKeyEvent true
+                // Back over the chapters or a scrub point closes it at once: left to the focus system, the first Back
+                // only moved the focus out of the row (owner 2026-12-09: Back needed twice).
+                if (event.key == Key.Back && (scrub != null || menu == PlayerMenu.Chapters)) {
+                    if (event.type == KeyEventType.KeyUp) {
+                        if (menu == PlayerMenu.Chapters) {
+                            menu = null
+                        } else {
+                            scrub = null
+                            bar = false
+                        }
+                    }
+                    return@onPreviewKeyEvent true
+                }
                 // The bar's buttons and the next-episode card take their own keys.
                 if (bar || nextIn != null) return@onPreviewKeyEvent false
                 val down = event.type == KeyEventType.KeyDown
