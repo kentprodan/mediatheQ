@@ -66,6 +66,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.Icon
 import androidx.tv.material3.IconButton
@@ -119,6 +121,8 @@ fun TvPlayerRoute(
 ) {
     val viewModel =
         hiltViewModel<TvPlayerViewModel, TvPlayerViewModel.Factory>(key = key.toString()) { it.create(key) }
+    // Home or another app on top: the video pauses, like on Back (nothing plays a picture nobody sees).
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.onAction(TvPlayerAction.Leave) }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val player by viewModel.videoPlayer.collectAsStateWithLifecycle()
     // Read where it is shown only: ticking 10 times a second, it would recompose the whole player.
