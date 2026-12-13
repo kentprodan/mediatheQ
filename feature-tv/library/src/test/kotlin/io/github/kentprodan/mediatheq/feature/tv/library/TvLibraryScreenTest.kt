@@ -49,7 +49,7 @@ class TvLibraryScreenTest {
         when (tab) {
             TvLibraryTab.Albums -> TvLibraryUiState(LibraryFilter.Albums, content = albums)
             TvLibraryTab.Artists -> TvLibraryUiState(LibraryFilter.Artists, content = artists)
-            else -> TvLibraryUiState(tab.filter, content = TvLibraryContent.Empty)
+            else -> TvLibraryUiState(tab.filter ?: LibraryFilter.Albums, content = TvLibraryContent.Empty)
         }
 
     private fun press(key: Key) = composeRule.onRoot().performKeyInput { pressKey(key) }

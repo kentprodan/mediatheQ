@@ -74,10 +74,14 @@ fun TvSettingsRoute(
     onOpenParental: () -> Unit = {},
     onSwitchProfile: () -> Unit = {},
     viewModel: TvSettingsViewModel = hiltViewModel(),
-    homeRows: TvHomeRowsViewModel = hiltViewModel(),
+    homeRows: TvHomeRowsViewModel =
+        hiltViewModel<TvHomeRowsViewModel, TvHomeRowsViewModel.Factory>(key = "home") { it.create(false) },
+    musicHomeRows: TvHomeRowsViewModel =
+        hiltViewModel<TvHomeRowsViewModel, TvHomeRowsViewModel.Factory>(key = "music") { it.create(true) },
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val rows by homeRows.state.collectAsStateWithLifecycle()
+    val musicRows by musicHomeRows.state.collectAsStateWithLifecycle()
     TvSettingsScreen(
         state,
         versionName,
@@ -87,6 +91,8 @@ fun TvSettingsRoute(
         onSwitchProfile,
         rows,
         homeRows::onAction,
+        musicRows,
+        musicHomeRows::onAction,
     )
 }
 
@@ -161,6 +167,8 @@ fun TvSettingsScreen(
     onSwitchProfile: () -> Unit = {},
     homeRows: TvHomeRowsState? = null,
     onHomeRowsAction: (TvHomeRowsAction) -> Unit = {},
+    musicHomeRows: TvHomeRowsState? = null,
+    onMusicHomeRowsAction: (TvHomeRowsAction) -> Unit = {},
 ) = TvSettingsScreen(
     state,
     versionName,
@@ -171,6 +179,8 @@ fun TvSettingsScreen(
     homeRows,
     onHomeRowsAction,
     start = listOf(SettingsLevel(SettingsPage.Root)),
+    musicHomeRows = musicHomeRows,
+    onMusicHomeRowsAction = onMusicHomeRowsAction,
 )
 
 /** Settings opened at the levels [start] (the screenshots of the deeper levels). */
@@ -185,6 +195,8 @@ internal fun TvSettingsScreen(
     homeRows: TvHomeRowsState?,
     onHomeRowsAction: (TvHomeRowsAction) -> Unit,
     start: List<SettingsLevel>,
+    musicHomeRows: TvHomeRowsState? = null,
+    onMusicHomeRowsAction: (TvHomeRowsAction) -> Unit = {},
 ) {
     Surface(Modifier.fillMaxSize()) {
         if (state !is TvSettingsUiState.Content) return@Surface
@@ -217,6 +229,8 @@ internal fun TvSettingsScreen(
                 onOpenCaptions = { openCaptionSettings(context) },
                 homeRows,
                 onHomeRowsAction,
+                musicHomeRows,
+                onMusicHomeRowsAction,
                 lifted,
             ) { lifted = it }
         AnimatedContent(
@@ -364,15 +378,39 @@ private class Pages(
     val onOpenParental: () -> Unit,
     val onSwitchProfile: () -> Unit,
     val onOpenCaptions: () -> Unit,
-    val homeRows: TvHomeRowsState?,
-    val onHomeRowsAction: (TvHomeRowsAction) -> Unit,
+    private val mainHomeRows: TvHomeRowsState?,
+    private val onMainHomeRowsAction: (TvHomeRowsAction) -> Unit,
+    private val musicHomeRows: TvHomeRowsState?,
+    private val onMusicHomeRowsAction: (TvHomeRowsAction) -> Unit,
     val lifted: String?,
     val lift: (String?) -> Unit,
 ) {
     @Composable
     fun of(level: SettingsLevel): Level {
         val page = level.page
-        val arg = level.arg
+        // The Music page's Home (#622) reuses Home's levels, its own ones marked in the argument.
+        val musicHome = level.arg?.startsWith(MUSIC_HOME) == true
+        val arg =
+            if (musicHome) {
+                level.arg
+                    .removePrefix(MUSIC_HOME)
+                    .removePrefix("/")
+                    .ifEmpty { null }
+            } else {
+                level.arg
+            }
+        val homeRows = if (musicHome) musicHomeRows else mainHomeRows
+        val onHomeRowsAction = if (musicHome) onMusicHomeRowsAction else onMainHomeRowsAction
+        val carousel = if (musicHome) state.musicCarousel else state.carousel
+        val carouselPicked = if (musicHome) state.musicCarouselPicked else state.carouselPicked
+        val carouselSources = if (musicHome) state.musicCarouselSources else state.carouselSources
+
+        fun scoped(page: SettingsPage) = SettingsLevel(page, MUSIC_HOME.takeIf { musicHome })
+
+        fun scoped(
+            page: SettingsPage,
+            id: String,
+        ) = SettingsLevel(page, if (musicHome) "$MUSIC_HOME/$id" else id)
         val b = LevelBuilder(open)
         val rows = homeRows?.rows.orEmpty()
         val video = state.appMode?.video == true
@@ -550,7 +588,7 @@ private class Pages(
 
                 SettingsPage.ScreenHome -> {
                     // Home without music (#621) once the TV has both.
-                    if (state.appMode == AppMode.Both) {
+                    if (state.appMode == AppMode.Both && !musicHome) {
                         b.opens(
                             SettingsPage.HomeContent,
                             stringResource(R.string.tv_settings_home_content),
@@ -564,16 +602,16 @@ private class Pages(
                         )
                     }
                     b.opens(
-                        SettingsPage.Carousel,
+                        scoped(SettingsPage.Carousel),
                         stringResource(R.string.tv_settings_carousel),
-                        stringResource(state.carousel.label),
+                        stringResource(carousel.label),
                     )
                     b.opens(
-                        SettingsPage.HomeRows,
+                        scoped(SettingsPage.HomeRows),
                         stringResource(R.string.tv_settings_home_rows),
                         stringResource(R.string.tv_settings_home_rows_detail),
                     )
-                    stringResource(R.string.tv_settings_home)
+                    stringResource(if (musicHome) R.string.tv_settings_music_home else R.string.tv_settings_home)
                 }
 
                 SettingsPage.HomeContent -> {
@@ -594,13 +632,13 @@ private class Pages(
 
                 SettingsPage.HomeRows -> {
                     b.opens(
-                        SettingsPage.RowOrder,
+                        scoped(SettingsPage.RowOrder),
                         stringResource(R.string.tv_settings_reorder),
                         stringResource(R.string.tv_settings_reorder_detail),
                         MqTvIcons.DragHandle,
                     )
                     rows.forEach { row ->
-                        b.opens(SettingsLevel(SettingsPage.Row, row.id), rowTitle(row), rowSummary(row))
+                        b.opens(scoped(SettingsPage.Row, row.id), rowTitle(row), rowSummary(row))
                     }
                     homeRows?.genres?.takeIf { it.isNotEmpty() }?.let { genres ->
                         b.opens(
@@ -663,13 +701,13 @@ private class Pages(
                             )
                         }
                         b.opens(
-                            SettingsLevel(SettingsPage.RowDesign, row.id),
+                            scoped(SettingsPage.RowDesign, row.id),
                             stringResource(R.string.tv_settings_carousel_design),
                             designLabel(row.cardStyle ?: row.defaultStyle, row.defaultStyle),
                         )
                         if (row.sizable) {
                             b.opens(
-                                SettingsLevel(SettingsPage.RowSize, row.id),
+                                scoped(SettingsPage.RowSize, row.id),
                                 stringResource(R.string.tv_settings_row_size),
                                 perScreenLabel(row.perScreen ?: row.defaultPerScreen, row.defaultPerScreen),
                             )
@@ -729,16 +767,19 @@ private class Pages(
 
                 SettingsPage.Carousel -> {
                     b.opens(
-                        SettingsPage.CarouselDesign,
+                        scoped(SettingsPage.CarouselDesign),
                         stringResource(R.string.tv_settings_carousel_design),
-                        stringResource(state.carousel.label),
+                        stringResource(carousel.label),
                     )
-                    if (state.carousel != TvCarousel.Off) {
+                    if (carousel != TvCarousel.Off) {
                         b.opens(
-                            SettingsPage.CarouselSources,
+                            scoped(SettingsPage.CarouselSources),
                             stringResource(R.string.tv_settings_carousel_source),
-                            state.carouselPicked.map { stringResource(it.title) }.joinToString(),
+                            carouselPicked.map { stringResource(it.title) }.joinToString(),
                         )
+                    }
+                    // Music has nothing watched to leave out.
+                    if (carousel != TvCarousel.Off && !musicHome) {
                         b.row(
                             SettingEntry(
                                 "carouselSkipWatched",
@@ -754,8 +795,8 @@ private class Pages(
 
                 SettingsPage.CarouselDesign -> {
                     TvCarousel.entries.forEach {
-                        b.pick(it.name, stringResource(it.label), it == state.carousel, stringResource(it.detail)) {
-                            onAction(TvSettingsAction.SetCarousel(it))
+                        b.pick(it.name, stringResource(it.label), it == carousel, stringResource(it.detail)) {
+                            onAction(TvSettingsAction.SetCarousel(it, musicHome))
                         }
                     }
                     stringResource(R.string.tv_settings_carousel_design)
@@ -763,14 +804,14 @@ private class Pages(
 
                 SettingsPage.CarouselSources -> {
                     // Several at once (#575): checkboxes, the level stays open while they change.
-                    state.carouselSources.forEach { source ->
+                    carouselSources.forEach { source ->
                         b.row(
                             SettingEntry(
                                 source.name,
                                 stringResource(source.title),
                                 control = MqTvControl.Checkbox,
-                                checked = source in state.carouselPicked,
-                                onClick = { onAction(TvSettingsAction.ToggleCarouselSource(source)) },
+                                checked = source in carouselPicked,
+                                onClick = { onAction(TvSettingsAction.ToggleCarouselSource(source, musicHome)) },
                             ),
                         )
                     }
@@ -778,6 +819,13 @@ private class Pages(
                 }
 
                 SettingsPage.ScreenMovies, SettingsPage.ScreenSeries, SettingsPage.ScreenMusic -> {
+                    if (page == SettingsPage.ScreenMusic) {
+                        b.opens(
+                            SettingsLevel(SettingsPage.ScreenHome, MUSIC_HOME),
+                            stringResource(R.string.tv_settings_music_home),
+                            stringResource(R.string.tv_settings_music_home_detail),
+                        )
+                    }
                     // The detail page's own level (#621), where its later settings go too.
                     val target = page.titlePage
                     b.opens(
@@ -1308,3 +1356,6 @@ private fun openCaptionSettings(context: Context) {
     runCatching { context.startActivity(Intent(Settings.ACTION_CAPTIONING_SETTINGS)) }
         .onFailure { runCatching { context.startActivity(Intent(Settings.ACTION_SETTINGS)) } }
 }
+
+/** The argument of the Music page's Home levels (#622), before a row's id. */
+private const val MUSIC_HOME = "music"

@@ -124,7 +124,12 @@ data class TvHomeNavigation(
 @Composable
 fun TvHomeRoute(
     navigation: TvHomeNavigation,
-    viewModel: TvHomeViewModel = hiltViewModel(),
+    /** The Music page's Home (#622). */
+    music: Boolean = false,
+    viewModel: TvHomeViewModel =
+        hiltViewModel<TvHomeViewModel, TvHomeViewModel.Factory>(key = if (music) "music" else "home") {
+            it.create(music)
+        },
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     TvHomeScreen(state, viewModel::onAction, navigation)

@@ -102,6 +102,8 @@ data class NavigationPreferences(
     val tvGenreCardsPerScreen: Map<String, Int> = emptyMap(),
     /** TV (#621): Home shows the music rows too; off, Home keeps to movies and series (with video only). */
     val tvHomeMusic: Boolean = true,
+    /** TV (#622): the Music page's Home, set on its own. */
+    val tvMusicHome: TvHomeLayout = TvHomeLayout(),
 ) {
     companion object {
         const val MAX_ENTRIES = 6

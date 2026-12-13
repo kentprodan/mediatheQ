@@ -3,6 +3,7 @@ package io.github.kentprodan.mediatheq.feature.tv.settings
 import com.google.common.truth.Truth.assertThat
 import io.github.kentprodan.mediatheq.core.data.TvCardStyle
 import io.github.kentprodan.mediatheq.core.data.genreCounts
+import io.github.kentprodan.mediatheq.core.data.tvRowId
 import io.github.kentprodan.mediatheq.core.model.AppMode
 import io.github.kentprodan.mediatheq.core.model.HomeSection.ContinueWatching
 import io.github.kentprodan.mediatheq.core.model.HomeSection.FavoriteAlbums
@@ -61,6 +62,42 @@ class TvHomeRowsTest {
 
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
+
+    @Test
+    fun `Music Home lists music rows only and keeps its own settings apart from Home (#622)`() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            val preferences = FakeLibraryPreferencesRepository()
+            val viewModel =
+                TvHomeRowsViewModel(preferences, FakeAppModeRepository(initial = AppMode.Both), music = true)
+            backgroundScope.launch { viewModel.state.collect() }
+            runCurrent()
+            val rows = viewModel.state.value!!.rows
+            assertThat(rows.map { it.section }).contains(FavoriteAlbums)
+            assertThat(rows.map { it.section }).doesNotContain(ContinueWatching)
+
+            viewModel.onAction(TvHomeRowsAction.Toggle(tvRowId(FavoriteAlbums)))
+            viewModel.onAction(TvHomeRowsAction.ToggleImmersive(FavoriteAlbums))
+            viewModel.onAction(TvHomeRowsAction.SetCardStyle(tvRowId(Shortcuts), TvCardStyle.Classic))
+            viewModel.onAction(TvHomeRowsAction.Move(tvRowId(FavoriteAlbums), up = true))
+            runCurrent()
+
+            val prefs = preferences.preferences.value
+            val layout = prefs.navigation.tvMusicHome
+            val wasShown = FavoriteAlbums !in prefs.home.hidden
+            assertThat(FavoriteAlbums in layout.hidden.orEmpty()).isEqualTo(wasShown)
+            assertThat(layout.immersiveRows).containsExactly(FavoriteAlbums)
+            assertThat(layout.cardStyles).containsExactly(Shortcuts, TvCardStyle.Classic)
+            assertThat(layout.rowOrder).isNotEmpty()
+            // Home itself is untouched.
+            assertThat(prefs.navigation.tvImmersiveRows).isEmpty()
+            assertThat(prefs.navigation.tvCardStyles).isEmpty()
+            assertThat(prefs.navigation.tvRowOrder).isEmpty()
+            assertThat(prefs.home.hidden).isEqualTo(
+                io.github.kentprodan.mediatheq.core.data
+                    .HomePreferences()
+                    .hidden,
+            )
+        }
 
     @Test
     fun `a row is made immersive and back from its menu, and the list shows it (#521)`() =

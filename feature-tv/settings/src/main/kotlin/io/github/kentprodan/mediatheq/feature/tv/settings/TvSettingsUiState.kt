@@ -72,7 +72,13 @@ sealed interface TvSettingsUiState {
         val posterAccent: Boolean = false,
         /** Screens -> Home -> Home shows (#621): music too, or movies and series only. */
         val homeMusic: Boolean = true,
-    ) : TvSettingsUiState
+        /** Screens -> Music -> Music Home's carousel (#622): its style and the music sections it mixes. */
+        val musicCarousel: TvCarousel = TvCarousel.Card,
+        val musicCarouselPicked: List<HomeSection> = emptyList(),
+    ) : TvSettingsUiState {
+        /** The music sections Music Home's carousel can show (#622). */
+        val musicCarouselSources: List<HomeSection> get() = carouselSources(AppMode.Music)
+    }
 }
 
 sealed interface TvSettingsAction {
@@ -90,11 +96,15 @@ sealed interface TvSettingsAction {
     /** Settings -> Home -> Carousel (#521): Off, Card or Immersive. */
     data class SetCarousel(
         val carousel: TvCarousel,
+        /** The Music page's Home (#622). */
+        val music: Boolean = false,
     ) : TvSettingsAction
 
     /** Turns a carousel section on or off (#575); the last one stays on. */
     data class ToggleCarouselSource(
         val source: HomeSection,
+        /** The Music page's Home (#622). */
+        val music: Boolean = false,
     ) : TvSettingsAction
 
     data object ToggleCarouselSkipWatched : TvSettingsAction

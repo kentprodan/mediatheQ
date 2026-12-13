@@ -2,6 +2,9 @@ package io.github.kentprodan.mediatheq.feature.tv.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.kentprodan.mediatheq.core.common.DefaultDispatcher
 import io.github.kentprodan.mediatheq.core.data.AppModeRepository
@@ -49,7 +52,6 @@ import kotlinx.coroutines.flow.scan
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import javax.inject.Inject
 import kotlin.time.Clock
 
 /**
@@ -57,9 +59,9 @@ import kotlin.time.Clock
  * rows. No download sections and no offline mode on TV 1.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-@HiltViewModel
+@HiltViewModel(assistedFactory = TvHomeViewModel.Factory::class)
 class TvHomeViewModel
-    @Inject
+    @AssistedInject
     constructor(
         private val library: LibraryRepository,
         private val sync: LibrarySyncRepository,
@@ -73,8 +75,15 @@ class TvHomeViewModel
         private val videos: VideoRepository? = null,
         private val appMode: AppModeRepository? = null,
         private val userData: UserDataRepository? = null,
+        /** The Music page's Home (#622): music only, laid out by its own settings. */
+        @Assisted private val music: Boolean = false,
     ) : ViewModel() {
-        private val mode = appMode?.mode ?: flowOf(AppMode.Music)
+        @AssistedFactory
+        interface Factory {
+            fun create(music: Boolean): TvHomeViewModel
+        }
+
+        private val mode = if (music) flowOf(AppMode.Music) else appMode?.mode ?: flowOf(AppMode.Music)
 
         /** What Home shows (#621): the mode, without music when Settings -> Home keeps to movies and series. */
         private val homeMode =
@@ -108,12 +117,14 @@ class TvHomeViewModel
                 combine(library.homeLibrary(), homeVideos) { music, video -> music.copy(videos = video) },
                 preferences.preferences
                     .map {
-                        it.home to
-                            Triple(
-                                it.navigation.tvCarousel,
-                                it.navigation.tvCarouselSources,
-                                it.navigation.tvCarouselSkipWatched,
-                            )
+                        val nav = it.navigation
+                        if (music) {
+                            val layout = nav.tvMusicHome
+                            it.home.copy(hidden = layout.hidden ?: it.home.hidden) to
+                                Triple(layout.carousel, layout.carouselSources, true)
+                        } else {
+                            it.home to Triple(nav.tvCarousel, nav.tvCarouselSources, nav.tvCarouselSkipWatched)
+                        }
                     }.distinctUntilChanged(),
                 shuffle.seed,
                 homeMode,
@@ -193,15 +204,28 @@ class TvHomeViewModel
             preferences.preferences
                 .map {
                     val nav = it.navigation
-                    Looks(
-                        nav.tvCarousel,
-                        nav.tvCardStyles,
-                        nav.tvImmersiveRows,
-                        nav.tvCardsPerScreen,
-                        nav.tvRowOrder,
-                        nav.tvGenreCardStyles,
-                        nav.tvGenreCardsPerScreen,
-                    )
+                    val layout = nav.tvMusicHome
+                    if (music) {
+                        Looks(
+                            layout.carousel,
+                            layout.cardStyles,
+                            layout.immersiveRows,
+                            layout.cardsPerScreen,
+                            layout.rowOrder,
+                            emptyMap(),
+                            emptyMap(),
+                        )
+                    } else {
+                        Looks(
+                            nav.tvCarousel,
+                            nav.tvCardStyles,
+                            nav.tvImmersiveRows,
+                            nav.tvCardsPerScreen,
+                            nav.tvRowOrder,
+                            nav.tvGenreCardStyles,
+                            nav.tvGenreCardsPerScreen,
+                        )
+                    }
                 }.distinctUntilChanged()
 
         /** The status, and whether a full sync ever completed (then an empty library is really empty). */

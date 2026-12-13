@@ -109,7 +109,9 @@
     <string name="tv_settings_series">Seriale</string>
     <string name="tv_settings_series_detail">Titlul și logo-ul pe paginile serialelor</string>
     <string name="tv_settings_music">Muzică</string>
-    <string name="tv_settings_music_detail">Titlul și logo-ul pe paginile artiștilor</string>
+    <string name="tv_settings_music_detail">Acasă la Muzică, titlul și logo-ul pe paginile artiștilor</string>
+    <string name="tv_settings_music_home">Acasă la Muzică</string>
+    <string name="tv_settings_music_home_detail">Tabul Acasă din Muzică: carusel și rânduri</string>
     <string name="tv_settings_carousel_design">Design</string>
     <string name="tv_settings_carousel_off_detail">Fără carusel: Acasă începe direct cu rândurile</string>
     <string name="tv_settings_carousel_card_detail">Titluri recomandate într-un card mare și rotunjit, sus pe Acasă, unul după altul</string>

@@ -10,6 +10,7 @@ import io.github.kentprodan.mediatheq.core.data.Mix
 import io.github.kentprodan.mediatheq.core.data.PlaylistItem
 import io.github.kentprodan.mediatheq.core.data.SyncStatus
 import io.github.kentprodan.mediatheq.core.data.SyncStep
+import io.github.kentprodan.mediatheq.core.data.TvCardStyle
 import io.github.kentprodan.mediatheq.core.data.TvCarousel
 import io.github.kentprodan.mediatheq.core.data.genreRows
 import io.github.kentprodan.mediatheq.core.model.Album
@@ -165,6 +166,54 @@ class TvHomeViewModelTest {
             val episodes = rows.single { it.section == HomeSection.RecentlyAddedEpisodes }
             assertThat((episodes.items as HomeItems.Videos).videos.map { it.id }).containsExactly(id("e3"))
             assertThat(episodes.newEpisodes).containsExactly(show, 3)
+        }
+
+    @Test
+    fun `Music Home shows music rows only, laid out by its own settings (#622)`() =
+        test {
+            library.albums.value = listOf(alpha, beta)
+            library.tracks.value = tracks
+            val videos = FakeVideoRepository()
+            videos.movies.value = listOf(Video(id("m"), VideoKind.Movie, "M", dateAdded = day(3)))
+            preferences.setHomeHidden(emptySet())
+            preferences.setNavigation(
+                preferences.preferences.value.navigation.copy(
+                    tvMusicHome =
+                        io.github.kentprodan.mediatheq.core.data.TvHomeLayout(
+                            hidden = setOf(HomeSection.Shortcuts),
+                            rowOrder = listOf(HomeSection.FavoriteAlbums.name),
+                            carousel = io.github.kentprodan.mediatheq.core.data.TvCarousel.Off,
+                            cardStyles = mapOf(HomeSection.FavoriteAlbums to TvCardStyle.Classic),
+                        ),
+                ),
+            )
+            sync.status.value = SyncStatus.Idle(day(10))
+            val viewModel =
+                TvHomeViewModel(
+                    library,
+                    sync,
+                    playback,
+                    TrackTaps(playback, preferences),
+                    playlists,
+                    preferences,
+                    HomeShuffle(1),
+                    TestClock(day(20)),
+                    mainDispatcherRule.testDispatcher,
+                    videos,
+                    FakeAppModeRepository(AppMode.Both),
+                    userData,
+                    music = true,
+                )
+            backgroundScope.launch { viewModel.uiState.collect() }
+            runCurrent()
+
+            val content = viewModel.uiState.value as TvHomeUiState.Content
+            assertThat(content.rows.map { it.section }).doesNotContain(HomeSection.Shortcuts)
+            assertThat(content.rows.none { it.items is HomeItems.Videos }).isTrue()
+            assertThat(content.rows.map { it.section }).contains(HomeSection.FavoriteAlbums)
+            assertThat(content.rowOrder).containsExactly(HomeSection.FavoriteAlbums.name)
+            assertThat(content.cardStyles).containsExactly(HomeSection.FavoriteAlbums, TvCardStyle.Classic)
+            assertThat(content.featured).isEmpty()
         }
 
     @Test
