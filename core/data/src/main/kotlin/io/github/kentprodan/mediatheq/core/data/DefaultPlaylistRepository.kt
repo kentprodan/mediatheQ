@@ -435,7 +435,7 @@ class DefaultPlaylistRepository
         }
 
         /**
-         * The phone's version wins: every server entry goes, then the phone's tracks in order and its name. Computed
+         * The phone's version wins: the phone's tracks in order, then every earlier server entry goes, and its name. Computed
          * from the base and the edits, never from the server, so running it again after a half done one is right.
          */
         private suspend fun replace(
@@ -453,11 +453,13 @@ class DefaultPlaylistRepository
                     ?.distinct()
                     .orEmpty()
             val tracks = phone.trackIds.map { MediaId(server.serverId, it) }
-            if (entries.isNotEmpty()) {
-                withServer { editor.remove(it, id, entries) }.let { if (it is MqResult.Failure) return it }
-            }
+            // Added before the old entries go: cut off half way, the server keeps extra tracks, never an empty list
+            // that the next question would show as the server's change (a Skip or Merge then would lose them).
             if (tracks.isNotEmpty()) {
                 withServer { editor.add(it, id, tracks) }.let { if (it is MqResult.Failure) return it }
+            }
+            if (entries.isNotEmpty()) {
+                withServer { editor.remove(it, id, entries) }.let { if (it is MqResult.Failure) return it }
             }
             if (serverNow?.first?.name == phone.name) return MqResult.Success(Unit)
             return withServer { editor.rename(it, id, phone.name) }
