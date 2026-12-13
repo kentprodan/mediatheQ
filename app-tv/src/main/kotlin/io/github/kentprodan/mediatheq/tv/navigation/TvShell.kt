@@ -150,10 +150,11 @@ internal fun TvShellRoute(
             onPageOpened()
         }
     }
-    // The launcher's Now Playing card (#240).
+    // The launcher's Now Playing card (#240): a video goes back to its player, never to the music's Now playing.
     LaunchedEffect(openPlayer) {
         if (openPlayer) {
-            TvNavigator.navigate(backStack, NowPlayingKey)
+            val video = player.item?.takeIf { it.isVideo }
+            if (video != null) openRemoteVideo(backStack, video.id) else TvNavigator.navigate(backStack, NowPlayingKey)
             onPlayerOpened()
         }
     }
@@ -469,7 +470,8 @@ private fun Island(
             (destinations - (top + bottom).toSet() - TvDestination.NowPlaying).forEach { entry(it) }
             if (bottom.isNotEmpty()) Spacer(Modifier.height(12.dp))
             bottom.forEach { entry(it) }
-            player.item?.let { item ->
+            // Music only: a movie or an episode is never shown here.
+            player.item?.takeUnless { it.isVideo }?.let { item ->
                 // Set apart from Settings: what plays, not another entry.
                 Spacer(Modifier.height(12.dp))
                 val playState = stringResource(if (player.isPlaying) R.string.tv_playing else R.string.tv_paused)
