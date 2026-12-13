@@ -19,6 +19,7 @@ import androidx.compose.ui.test.performKeyPress
 import androidx.compose.ui.test.pressKey
 import com.google.common.truth.Truth.assertThat
 import io.github.kentprodan.mediatheq.core.data.HomeItems
+import io.github.kentprodan.mediatheq.core.data.TvCardStyle
 import io.github.kentprodan.mediatheq.core.data.TvCarousel
 import io.github.kentprodan.mediatheq.core.designsystem.tv.MediatheqTvTheme
 import io.github.kentprodan.mediatheq.core.designsystem.tv.component.MqTvButton
@@ -27,6 +28,8 @@ import io.github.kentprodan.mediatheq.core.model.Artist
 import io.github.kentprodan.mediatheq.core.model.HomeSection
 import io.github.kentprodan.mediatheq.core.model.MediaId
 import io.github.kentprodan.mediatheq.core.model.ServerId
+import io.github.kentprodan.mediatheq.core.model.Video
+import io.github.kentprodan.mediatheq.core.model.VideoKind
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -82,6 +85,36 @@ class TvHomeScreenTest {
 
         press(listOf(Key.DirectionCenter))
         assertThat(opened).containsExactly(id("al2"))
+    }
+
+    @Test
+    fun `wide rows of different card sizes keep the card left on each trip down and back up`() {
+        fun videos(prefix: String) = (1..12).map { Video(id("$prefix$it"), VideoKind.Movie, "$prefix $it") }
+        show(
+            TvHomeUiState.Content(
+                listOf(
+                    TvHomeRow(HomeSection.ContinueWatching, HomeItems.Videos(videos("Resume"), wide = true)),
+                    TvHomeRow(HomeSection.NextUp, HomeItems.Videos(videos("Next"), wide = true)),
+                ),
+                cardStyles =
+                    mapOf(
+                        HomeSection.ContinueWatching to TvCardStyle.Compact,
+                        HomeSection.NextUp to TvCardStyle.Compact,
+                    ),
+                cardsPerScreen = mapOf(HomeSection.ContinueWatching to 3, HomeSection.NextUp to 4),
+            ),
+        )
+        press(listOf(Key.DirectionRight, Key.DirectionRight))
+        composeRule.mainClock.advanceTimeBy(1_000)
+        composeRule.onNodeWithText("Resume 3").assertIsFocused()
+
+        repeat(3) {
+            press(listOf(Key.DirectionDown))
+            composeRule.mainClock.advanceTimeBy(1_000)
+            press(listOf(Key.DirectionUp))
+            composeRule.mainClock.advanceTimeBy(1_000)
+            composeRule.onNodeWithText("Resume 3").assertIsFocused()
+        }
     }
 
     @Test

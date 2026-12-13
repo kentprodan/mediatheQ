@@ -43,7 +43,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.focusRestorer
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -237,9 +237,11 @@ private fun Rows(
     val sectionRow: @Composable (TvHomeRow) -> Unit = { row ->
         val title = stringResource(row.section.title)
         if (row.section in immersive) {
-            ImmersiveRow(row.section.name, title, focused, hero) { with(cards) { row(row) } }
+            ImmersiveRow(row.section.name, title, focused, hero, focus) { with(cards) { row(row) } }
         } else {
-            CardRow(title, Modifier.rowFocus(focused, row.section.name)) { with(cards) { row(row) } }
+            CardRow(title, focus, row.section.name, Modifier.rowFocus(focused, row.section.name)) {
+                with(cards) { row(row) }
+            }
         }
     }
     val list = rememberLazyListState()
@@ -282,7 +284,12 @@ private fun Rows(
                     }
 
                     is GenreRow -> {
-                        CardRow(row.genre, Modifier.rowFocus(focused, "genre/${row.genre}")) {
+                        CardRow(
+                            row.genre,
+                            focus,
+                            "genre/${row.genre}",
+                            Modifier.rowFocus(focused, "genre/${row.genre}"),
+                        ) {
                             with(cards) { genre(row) }
                         }
                     }
@@ -309,6 +316,9 @@ private fun Rows(
 @Composable
 private fun CardRow(
     title: String,
+    focus: FocusMemory,
+    /** The row's focus keys up to their last '/': the card it left is focused again when focus comes back. */
+    group: String,
     modifier: Modifier = Modifier,
     content: LazyListScope.() -> Unit,
 ) {
@@ -318,7 +328,7 @@ private fun CardRow(
         // Focus coming back into a row lands on the card it left (the column position is kept).
         FirstPlace(EDGE) {
             LazyRow(
-                Modifier.fillMaxWidth().focusRestorer(),
+                Modifier.fillMaxWidth().focusProperties { onEnter = { focus.restoreIn(group) } },
                 contentPadding = PaddingValues(horizontal = EDGE, vertical = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(20.dp),
                 content = content,
@@ -869,6 +879,7 @@ private fun ImmersiveRow(
     title: String,
     focused: HeroFocus,
     hero: State<Pair<String?, HeroInfo?>>,
+    focus: FocusMemory,
     content: LazyListScope.() -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
@@ -902,7 +913,7 @@ private fun ImmersiveRow(
             AnimatedVisibility(info != null, enter = reveal, exit = ExitTransition.None) {
                 shown.value?.let { Details(it, Modifier.padding(start = EDGE, bottom = 16.dp)) }
             }
-            CardRow(title, content = content)
+            CardRow(title, focus, key, content = content)
         }
     }
 }
