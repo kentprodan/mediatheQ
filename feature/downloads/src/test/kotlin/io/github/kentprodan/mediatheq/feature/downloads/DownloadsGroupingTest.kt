@@ -210,6 +210,7 @@ class DownloadsGroupingTest {
                     VideoKind.Episode,
                     "Pilot",
                     seriesName = "Show",
+                    seriesId = id("sh1"),
                     seasonId = season,
                     seasonNumber = 1,
                     episodeNumber = 1,
@@ -219,6 +220,7 @@ class DownloadsGroupingTest {
                     VideoKind.Episode,
                     "Two",
                     seriesName = "Show",
+                    seriesId = id("sh1"),
                     seasonId = season,
                     seasonNumber = 1,
                     episodeNumber = 2,
@@ -237,6 +239,7 @@ class DownloadsGroupingTest {
         assertThat(only.episodes).containsExactly(e1, e2).inOrder()
         assertThat(only.bytes).isEqualTo(30)
         assertThat(only.whole).isTrue()
+        assertThat(only.seriesId).isEqualTo(id("sh1"))
         assertThat(queue).containsExactly(running)
     }
 }

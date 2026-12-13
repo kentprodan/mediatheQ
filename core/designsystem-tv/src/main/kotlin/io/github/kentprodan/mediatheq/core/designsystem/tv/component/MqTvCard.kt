@@ -48,15 +48,15 @@ enum class MqTvCardStyle {
 
     val wide: Boolean get() = this == WideStandard || this == WideClassic
 
-    /** The guideline width: five cards per screen, or three for the wide variants (20 dp apart). */
+    /** The guideline width: six cards per screen, or three for the wide variants (20 dp apart). */
     val width: Dp get() = if (wide) WIDE_CARD_WIDTH else CARD_WIDTH
 }
 
 /**
  * The guideline's card width when [count] cards fit across the screen, 20 dp apart with the next one peeking (#604):
- * 1 = 844 dp, 2 = 412, 3 = 268, 4 = 196, 5 = 124.
+ * 1 = 844 dp, 2 = 412, 3 = 268, 4 = 196, 6 = 124 (the guideline's own; any other count gets it too).
  */
-fun cardWidth(count: Int): Dp = CARD_WIDTHS[count.coerceIn(1, CARD_WIDTHS.size) - 1]
+fun cardWidth(count: Int): Dp = CARD_WIDTHS[count] ?: CARD_WIDTH
 
 /**
  * A card in [style] with [image] at [imageAspectRatio], its [title], an optional [subtitle] and, on the wide variants,
@@ -243,10 +243,10 @@ private fun focusBorder(): CardBorder =
         focusedBorder = Border(BorderStroke(FOCUS_BORDER, Color.White), shape = MaterialTheme.shapes.medium),
     )
 
-// Guideline widths (#507): 124 dp for five cards per screen, 268 dp for three.
+// Guideline widths (#507): 124 dp for six cards per screen, 268 dp for three.
 private val CARD_WIDTH = 124.dp
 private val WIDE_CARD_WIDTH = 268.dp
-private val CARD_WIDTHS = listOf(844.dp, 412.dp, 268.dp, 196.dp, 124.dp)
+private val CARD_WIDTHS = mapOf(1 to 844.dp, 2 to 412.dp, 3 to 268.dp, 4 to 196.dp)
 private const val FOCUSED_SCALE = 1.05f
 
 // The guideline's content block spacing (#603).

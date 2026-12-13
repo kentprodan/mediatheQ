@@ -165,8 +165,11 @@ fun validTransparency(percent: Int): Int {
 /** The guideline's TV card variants (#518), chosen per Home row. */
 enum class TvCardStyle { Standard, Classic, Compact, WideStandard, WideClassic }
 
-/** The guideline's card layouts (#604): one to five cards across the screen. */
-val CARDS_PER_SCREEN = 1..5
+/**
+ * The guideline's card layouts (#604): how many cards fill the row. The guideline's smallest card (124 dp) fits six,
+ * not five: it was labelled 5, so a stored 5 is dropped and that row takes the default, the same width.
+ */
+val CARDS_PER_SCREEN = listOf(1, 2, 3, 4, 6)
 
 /** TV Home's featured carousel (#521, Google TV guidelines): off, an inset card, or immersive (full width). */
 enum class TvCarousel { Off, Card, Immersive }

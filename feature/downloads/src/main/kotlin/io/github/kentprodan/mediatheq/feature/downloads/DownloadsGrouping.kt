@@ -160,6 +160,7 @@ internal fun videoDownloadsContent(
                     episodes.sortedBy { info[it.id]?.episodeNumber ?: Int.MAX_VALUE },
                     episodes.sumOf { it.bytes },
                     whole = episodes.any { DownloadOrigin.Season(seasonId) in it.origins },
+                    seriesId = first?.seriesId,
                 )
             }.sortedWith(compareBy({ it.title.lowercase() }, { it.seasonNumber }))
     return Triple(movies, seasons, queue)

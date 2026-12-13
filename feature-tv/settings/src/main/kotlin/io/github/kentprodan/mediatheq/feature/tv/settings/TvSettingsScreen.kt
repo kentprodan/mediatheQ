@@ -226,11 +226,13 @@ internal fun TvSettingsScreen(
         ) { keys ->
             val page = keys.last()
             val content = pages.of(SettingsLevel.of(page))
-            // The current value on a level that picks one, else the row focused last here, else the first.
+            // The current value on a level that picks one, else the row focused last here, else Cancel on a question
+            // (Sign out must not be one Select away), else the first.
             val initial =
                 remember {
                     content.rows.firstOrNull { it.control == MqTvControl.Radio && it.checked }?.key
                         ?: focused[page]?.takeIf { key -> content.rows.any { it.key == key } }
+                        ?: content.rows.firstOrNull { it.key == "cancel" }?.key
                         ?: content.rows.firstOrNull { it.enabled }?.key
                 }
             val panel = MaterialTheme.colorScheme.surfaceVariant.takeIf { content.children.isEmpty() }
