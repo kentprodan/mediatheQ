@@ -5,9 +5,9 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * Where a D-pad seek in a video lands (#429): [back] or [forward] a press (Settings, owner 2026-12-09). Held, the step grows every
- * [REPEATS_PER_STEP] repeats (remotes repeat at different rates), up to a ceiling that grows with the runtime: x2 under
- * 30 min, x4 under 90, x6 under 150, x10 beyond (Wholphin's idea). Kept inside the video.
+ * Where a D-pad seek in a video lands (#429): [steps] back or forward a press (Settings, owner 2026-12-09). Held, the
+ * step grows every [REPEATS_PER_STEP] repeats (remotes repeat at different rates), up to a ceiling that grows with the
+ * runtime: x2 under 30 min, x4 under 90, x6 under 150, x10 beyond (Wholphin's idea). Kept inside the video.
  */
 fun videoSeekTarget(
     position: Duration,

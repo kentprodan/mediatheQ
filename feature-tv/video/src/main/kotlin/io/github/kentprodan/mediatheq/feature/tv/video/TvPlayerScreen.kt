@@ -72,6 +72,7 @@ import androidx.tv.material3.IconButton
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
+import io.github.kentprodan.mediatheq.core.common.HeldKey
 import io.github.kentprodan.mediatheq.core.common.formatDuration
 import io.github.kentprodan.mediatheq.core.data.DisplayMatch
 import io.github.kentprodan.mediatheq.core.data.VideoTracks
@@ -182,10 +183,10 @@ fun TvPlayerRoute(
 }
 
 /**
- * The TV video player (#429). Hidden controls: Left and Right seek at once (held, faster), Select or Up or Down shows
- * the bar, Play/Pause toggles. The bar (title, progress with the end time, Play/Pause, -10 s, +30 s, Audio & subtitles,
- * Next episode) hides 5 s after the last key. Paused, the title and overview show over a dimmed picture. Back hides
- * the bar first, then leaves (the position is saved by the session).
+ * The TV video player (#429). Hidden controls: Left and Right move a scrub point (held, faster) that only Select seeks
+ * to, Select or Up or Down shows the bar, Play/Pause toggles. The bar (title, the scrub line with the end time,
+ * Play/Pause, Next, chapters, audio & subtitles, quality, zoom) hides 5 s after the last key. Paused, the title and
+ * overview show over a dimmed picture. Back drops the point and hides the bar first, then leaves.
  */
 @Composable
 fun TvPlayerScreen(
@@ -216,6 +217,26 @@ fun TvPlayerScreen(
     var keys by remember { mutableIntStateOf(0) }
     // The scrub point (owner 2026-12-09): Left / Right move it with its trickplay frame, Select seeks, Back drops it.
     var scrub by remember { mutableStateOf<Duration?>(null) }
+    val playingId = (state as? TvPlayerUiState.Playing)?.video?.id
+    // Another video (Next, auto-advance) plays in the same screen: an old point would seek it.
+    LaunchedEffect(playingId) { scrub = null }
+    // A held Left or Right (#353), told by timing: the Streamer sends a held key as presses with repeatCount 0.
+    val held = remember { HeldKey() }
+
+    fun step(
+        forward: Boolean,
+        atMs: Long,
+    ) {
+        val duration = (state as? TvPlayerUiState.Playing)?.duration ?: return
+        if (duration <= Duration.ZERO) return
+        val repeat = held.press(forward, atMs, playingId) ?: return
+        scrub = videoSeekTarget(scrub ?: position(), duration, forward, repeat, seekSteps)
+    }
+
+    fun seekToScrub() {
+        scrub?.let { onAction(TvPlayerAction.SeekTo(it)) }
+        scrub = null
+    }
     val root = remember { FocusRequester() }
     BackHandler {
         when {
@@ -247,7 +268,7 @@ fun TvPlayerScreen(
             bar = false
         }
     }
-    // Back on the picture when the bar or the next-episode card goes, so the D-pad seeks again.
+    // Back on the picture when the bar or the next-episode card goes, so the D-pad scrubs again.
     LaunchedEffect(bar, nextIn == null) { if (!bar && nextIn == null) runCatching { root.requestFocus() } }
     // A movie never meets the screensaver; paused, the screen may sleep.
     // Paused (#435): after a few minutes the movie's own screensaver; the screen may sleep only after a long pause.
@@ -278,9 +299,9 @@ fun TvPlayerScreen(
                 }
                 // A key on the screensaver only wakes the player (the count above closes it).
                 if (saver) return@onPreviewKeyEvent true
-                // Back over the chapters or a scrub point closes it at once: left to the focus system, the first Back
-                // only moved the focus out of the row (owner 2026-12-09: Back needed twice).
-                if (event.key == Key.Back && (scrub != null || menu == PlayerMenu.Chapters)) {
+                // Back over the chapters, a scrub point or the bar closes it at once: left to the focus system, the
+                // first Back only moved the focus out of the row or off the button (owner 2026-12-09: Back needed twice).
+                if (event.key == Key.Back && (scrub != null || menu == PlayerMenu.Chapters || (bar && menu == null))) {
                     if (event.type == KeyEventType.KeyUp) {
                         if (menu == PlayerMenu.Chapters) {
                             menu = null
@@ -291,34 +312,22 @@ fun TvPlayerScreen(
                     }
                     return@onPreviewKeyEvent true
                 }
-                // The bar's buttons and the next-episode card take their own keys.
-                if (bar || nextIn != null) return@onPreviewKeyEvent false
+                // The bar's buttons and the next-episode card take their own keys; not the card while a point waits,
+                // or the Select meant to seek would start the next episode.
+                if (bar || (nextIn != null && scrub == null)) return@onPreviewKeyEvent false
                 val down = event.type == KeyEventType.KeyDown
-                val duration = (state as? TvPlayerUiState.Playing)?.duration ?: Duration.ZERO
                 if (scrub != null && (event.key == Key.DirectionCenter || event.key == Key.Enter)) {
-                    if (!down) {
-                        scrub?.let { onAction(TvPlayerAction.SeekTo(it)) }
-                        scrub = null
-                    }
+                    if (!down) seekToScrub()
                     return@onPreviewKeyEvent true
                 }
-                // Select on the Skip button while it shows (left and right still seek).
+                // Select on the Skip button while it shows (left and right move the scrub point).
                 if (skip != null && (event.key == Key.DirectionCenter || event.key == Key.Enter)) {
                     if (event.type == KeyEventType.KeyDown) onAction(TvPlayerAction.SkipSegment)
                     return@onPreviewKeyEvent true
                 }
                 when (event.key) {
                     Key.DirectionLeft, Key.DirectionRight -> {
-                        if (down && duration > Duration.ZERO) {
-                            scrub =
-                                videoSeekTarget(
-                                    scrub ?: position(),
-                                    duration,
-                                    forward = event.key == Key.DirectionRight,
-                                    repeat = event.nativeKeyEvent.repeatCount,
-                                    steps = seekSteps,
-                                )
-                        }
+                        if (down) step(event.key == Key.DirectionRight, event.nativeKeyEvent.eventTime)
                         true
                     }
 
@@ -351,7 +360,10 @@ fun TvPlayerScreen(
                 // Any key (counted above) brings the paused player back.
                 if (saver && !bar) PauseScreensaver(state.video)
                 if (menu == PlayerMenu.Chapters) {
-                    ChaptersOverlay(extras.chapters, position, onChoose = { onAction(TvPlayerAction.SeekTo(it)) }) {
+                    ChaptersOverlay(extras.chapters, position, onChoose = {
+                        scrub = null
+                        onAction(TvPlayerAction.SeekTo(it))
+                    }) {
                         menu = null
                     }
                 } else if (bar) {
@@ -363,8 +375,8 @@ fun TvPlayerScreen(
                         extras.chapters,
                         extras.trickplay,
                         scrub,
-                        { scrub = it },
-                        seekSteps,
+                        ::step,
+                        ::seekToScrub,
                         showDetails,
                         onMenu = { menu = it },
                     )
@@ -376,9 +388,9 @@ fun TvPlayerScreen(
                             extras.chapters.map { it.start },
                             extras.trickplay,
                             scrub,
-                            { scrub = it },
-                            seekSteps,
-                        ) { onAction(TvPlayerAction.SeekTo(it)) }
+                            ::step,
+                            ::seekToScrub,
+                        )
                     }
                 }
                 skip?.takeIf { !bar }?.let { segment -> SkipButton(segment, Modifier.align(Alignment.BottomEnd)) }
@@ -519,12 +531,13 @@ private fun Bar(
     chapters: List<Chapter>,
     trickplay: TrickplayInfo?,
     scrub: Duration?,
-    onScrub: (Duration?) -> Unit,
-    seekSteps: SeekSteps,
+    onStep: (forward: Boolean, atMs: Long) -> Unit,
+    onSelect: () -> Unit,
     showDetails: Boolean,
     onMenu: (PlayerMenu) -> Unit,
 ) {
     val first = remember { FocusRequester() }
+    val line = remember { FocusRequester() }
     Box(
         Modifier
             .fillMaxSize()
@@ -538,9 +551,16 @@ private fun Bar(
                 style = MaterialTheme.typography.headlineSmall,
                 color = Color.White,
             )
-            Scrubber(position, state.duration, chapters.map { it.start }, trickplay, scrub, onScrub, seekSteps) {
-                onAction(TvPlayerAction.SeekTo(it))
-            }
+            Scrubber(
+                position,
+                state.duration,
+                chapters.map { it.start },
+                trickplay,
+                scrub,
+                onStep,
+                onSelect,
+                Modifier.focusRequester(line),
+            )
             Row(
                 Modifier.widthIn(max = 1600.dp).fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -590,12 +610,13 @@ private fun Bar(
             }
         }
     }
-    LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
+    // A point already waiting: the line takes the keys, so Select seeks there rather than pausing.
+    LaunchedEffect(Unit) { runCatching { (if (scrub != null) line else first).requestFocus() } }
 }
 
 /**
  * The bar's progress line, focusable (owner 2026-12-09, as YouTube and Jellyfin's own TV app): Left / Right move a scrub
- * point (held, faster) with its trickplay frame and time above it; only Select seeks there (owner 2026-12-09). The
+ * point (held, faster) with its trickplay frame above it, the time at the line's start; only Select seeks there. The
  * player keeps the point ([target]) with the bar hidden too, and Back drops it.
  */
 @Composable
@@ -605,9 +626,9 @@ private fun Scrubber(
     marks: List<Duration>,
     trickplay: TrickplayInfo?,
     target: Duration?,
-    onTarget: (Duration?) -> Unit,
-    steps: SeekSteps,
-    onSeekTo: (Duration) -> Unit,
+    onStep: (forward: Boolean, atMs: Long) -> Unit,
+    onSelect: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     var focused by remember { mutableStateOf(false) }
     val canScrub = duration > Duration.ZERO
@@ -615,33 +636,20 @@ private fun Scrubber(
         { target ?: position() },
         duration,
         marks,
-        Modifier
+        modifier
             .onFocusChanged { focused = it.isFocused }
             .onPreviewKeyEvent { event ->
                 if (!canScrub) return@onPreviewKeyEvent false
                 val down = event.type == KeyEventType.KeyDown
                 when (event.key) {
+                    // The same steps as with the bar hidden (Settings), growing when held; on the player's live point.
                     Key.DirectionLeft, Key.DirectionRight -> {
-                        if (down) {
-                            // The same steps as with the bar hidden (Settings), growing when held.
-                            onTarget(
-                                videoSeekTarget(
-                                    target ?: position(),
-                                    duration,
-                                    forward = event.key == Key.DirectionRight,
-                                    repeat = event.nativeKeyEvent.repeatCount,
-                                    steps = steps,
-                                ),
-                            )
-                        }
+                        if (down) onStep(event.key == Key.DirectionRight, event.nativeKeyEvent.eventTime)
                         true
                     }
 
                     Key.DirectionCenter, Key.Enter -> {
-                        if (!down) {
-                            target?.let(onSeekTo)
-                            onTarget(null)
-                        }
+                        if (!down) onSelect()
                         true
                     }
 
@@ -963,7 +971,7 @@ private fun ChaptersOverlay(
                 style = MaterialTheme.typography.headlineSmall,
                 color = Color.White,
             )
-            FirstPlace {
+            FirstPlace(EDGE) {
                 LazyRow(
                     Modifier.padding(top = 16.dp),
                     state = rememberLazyListState(current),
