@@ -96,8 +96,6 @@
     <string name="tv_series_confirm_cancel">Anulează</string>
     <string name="tv_player_play">Redă</string>
     <string name="tv_player_pause">Pauză</string>
-    <string name="tv_player_back_10">−10 s</string>
-    <string name="tv_player_forward_30">+30 s</string>
     <string name="tv_player_next">Episodul următor</string>
     <string name="tv_player_ends_at">%1$s · se termină la %2$s</string>
     <string name="tv_player_next_in">Episodul următor în %d s</string>

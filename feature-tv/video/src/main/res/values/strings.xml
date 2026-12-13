@@ -98,8 +98,6 @@
     <string name="tv_series_confirm_cancel">Cancel</string>
     <string name="tv_player_play">Play</string>
     <string name="tv_player_pause">Pause</string>
-    <string name="tv_player_back_10">−10 s</string>
-    <string name="tv_player_forward_30">+30 s</string>
     <string name="tv_player_next">Next episode</string>
     <!-- 1:57:12 · ends at 22:41 -->
     <string name="tv_player_ends_at">%1$s · ends at %2$s</string>

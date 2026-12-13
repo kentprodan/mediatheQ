@@ -7,6 +7,7 @@ import io.github.kentprodan.mediatheq.core.common.MqResult
 import io.github.kentprodan.mediatheq.core.database.entity.SeasonEntity
 import io.github.kentprodan.mediatheq.core.database.entity.SeasonStaging
 import io.github.kentprodan.mediatheq.core.database.entity.SeriesStaging
+import io.github.kentprodan.mediatheq.core.database.entity.UserDataColumns
 import io.github.kentprodan.mediatheq.core.database.entity.VideoStaging
 import io.github.kentprodan.mediatheq.core.database.entity.VideoStreamStaging
 import io.github.kentprodan.mediatheq.core.database.entity.VideoUserColumns
@@ -322,6 +323,20 @@ class DefaultVideoRepositoryTest {
             assertThat(extras.trickplay!!.tileUrls.first()).startsWith("http://nas:8096/")
             assertThat(extras.trickplay!!.headers).isNotEmpty()
             assertThat(extras.chapters.single().imageUrl).isNotNull()
+        }
+
+    @Test
+    fun `a watched movie started again is in Continue watching`() =
+        runTest {
+            val again =
+                movie.toEntity().copy(
+                    userData = UserDataColumns(played = true, playCount = 8),
+                    videoUser = VideoUserColumns(positionMillis = 720_000),
+                )
+            database.syncDao().stageVideos(listOf(VideoStaging(again)))
+            database.syncDao().swap(1, "s", "user-1")
+
+            assertThat(repository.continueWatching(20).first().map { it.id }).containsExactly(movie.id)
         }
 
     @Test

@@ -180,6 +180,8 @@ class WatchNextPublisher
             const val WATCH_NEXT_FILE = "watch_next"
             const val LIMIT = 10
             const val POSTER_WIDTH = 640
-            val QUIET = 5.seconds
+
+            // Longer than a video's 10 s progress reports (each moves its resume point), so playing rewrites nothing.
+            val QUIET = 15.seconds
         }
     }

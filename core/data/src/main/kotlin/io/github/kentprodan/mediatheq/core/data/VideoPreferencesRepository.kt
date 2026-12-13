@@ -17,6 +17,7 @@ import javax.inject.Singleton
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 /** Settings -> Playback -> Video (#276, ADR 0050). */
@@ -56,6 +57,9 @@ data class VideoPreferences(
     val watchedRemovalSince: Instant? = null,
     /** TV (#384): the display follows the video's frame rate (and resolution) while it plays. */
     val displayMatch: DisplayMatch = DisplayMatch.System,
+    /** How far Right / Left move the player's scrub point a press (owner 2026-12-09); held, the step grows. */
+    val seekForward: Duration = 10.seconds,
+    val seekBack: Duration = 5.seconds,
 ) {
     /** The setting for a segment of [type]. */
     fun skipFor(type: SegmentType): SkipMode =
@@ -155,6 +159,8 @@ internal fun StoredVideoPreferences.toPreferences(): VideoPreferences {
         watchedRemoval = enumOrNull<WatchedRemoval>(watchedRemoval) ?: defaults.watchedRemoval,
         watchedRemovalSince = watchedRemovalSince?.let(Instant::fromEpochMilliseconds),
         displayMatch = enumOrNull<DisplayMatch>(displayMatch) ?: defaults.displayMatch,
+        seekForward = seekForwardSeconds?.takeIf { it in SEEK_STEPS }?.seconds ?: defaults.seekForward,
+        seekBack = seekBackSeconds?.takeIf { it in SEEK_STEPS }?.seconds ?: defaults.seekBack,
         subtitleStyle =
             SubtitleStyle(
                 enumOrNull<SubtitleStyle.Size>(subtitleSize) ?: SubtitleStyle.Size.System,
@@ -188,8 +194,13 @@ internal fun VideoPreferences.toStored(): StoredVideoPreferences {
         watchedRemoval = watchedRemoval.unlessDefault(defaults.watchedRemoval)?.name,
         watchedRemovalSince = watchedRemovalSince?.toEpochMilliseconds(),
         displayMatch = displayMatch.unlessDefault(defaults.displayMatch)?.name,
+        seekForwardSeconds = seekForward.unlessDefault(defaults.seekForward)?.inWholeSeconds?.toInt(),
+        seekBackSeconds = seekBack.unlessDefault(defaults.seekBack)?.inWholeSeconds?.toInt(),
         subtitleSize = subtitleStyle.size.unlessDefault(SubtitleStyle.Size.System)?.name,
         subtitleBackground = subtitleStyle.background.unlessDefault(SubtitleStyle.Background.System)?.name,
         subtitleColor = subtitleStyle.color.unlessDefault(SubtitleStyle.Color.System)?.name,
     )
 }
+
+/** The seek steps Settings offers, in seconds (owner 2026-12-09). */
+val SEEK_STEPS = listOf(5, 10, 15, 20, 30, 60)

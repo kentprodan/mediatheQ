@@ -143,11 +143,13 @@ class VideoPagesViewModelTest {
         }
 
     @Test
-    fun `a watched movie has no resume point`() =
+    fun `a watched movie has no resume point, one started again resumes where it was left`() =
         test {
-            videos.movies.value = listOf(movie.copy(userData = UserData(played = true, playbackPosition = 41.minutes)))
-
+            videos.movies.value = listOf(movie.copy(userData = UserData(played = true)))
             assertThat((movieViewModel().uiState.value as MovieUiState.Content).resumeAt).isNull()
+
+            videos.movies.value = listOf(movie.copy(userData = UserData(played = true, playbackPosition = 41.minutes)))
+            assertThat((movieViewModel().uiState.value as MovieUiState.Content).resumeAt).isEqualTo(41.minutes)
         }
 
     @Test

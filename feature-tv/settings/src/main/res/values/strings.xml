@@ -152,4 +152,9 @@
     <string name="tv_settings_movie_pages">Movie pages</string>
     <string name="tv_settings_series_pages">Series pages</string>
     <string name="tv_settings_artist_pages">Artist pages</string>
+    <string name="tv_settings_seeking">Seeking</string>
+    <string name="tv_settings_seek_forward">Step forward</string>
+    <string name="tv_settings_seek_back">Step back</string>
+    <string name="tv_settings_seconds">%1$d s</string>
+    <string name="tv_settings_seconds_default">%1$d s (Default)</string>
 </resources>

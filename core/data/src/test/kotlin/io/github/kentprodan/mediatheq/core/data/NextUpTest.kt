@@ -50,7 +50,9 @@ class NextUpTest {
 
         assertThat(nextUp(listOf(episode(1, true), halfway, episode(3)))).isEqualTo(halfway)
         assertThat(halfway.resumePosition()).isEqualTo(12.minutes)
-        assertThat(episode(2, played = true, position = 12.minutes).resumePosition()).isEqualTo(Duration.ZERO)
+        // Watched before and started again: Jellyfin keeps it played and stores where it was left, so it resumes there.
+        assertThat(episode(2, played = true, position = 12.minutes).resumePosition()).isEqualTo(12.minutes)
+        assertThat(episode(2, played = true).resumePosition()).isEqualTo(Duration.ZERO)
     }
 
     private fun inSeries(

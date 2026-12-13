@@ -80,7 +80,8 @@ internal fun VideoPlayerRoute(
         ),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val position by viewModel.position.collectAsStateWithLifecycle()
+    // Read by the shown controls only: ticking 10 times a second, it would recompose the whole player.
+    val position = viewModel.position.collectAsStateWithLifecycle()
     val player by viewModel.player.collectAsStateWithLifecycle()
     val nextIn by viewModel.nextIn.collectAsStateWithLifecycle()
     val skip by viewModel.skipButton.collectAsStateWithLifecycle()
@@ -112,7 +113,7 @@ internal fun VideoPlayerRoute(
     LaunchedEffect(state) { if (state == VideoPlayerUiState.Ended) onBack() }
     VideoPlayerScreen(
         state,
-        position,
+        { position.value },
         viewModel::onAction,
         leave,
         nextIn = nextIn,
@@ -156,7 +157,7 @@ private fun FullScreenVideo(wide: Boolean) {
 @Composable
 fun VideoPlayerScreen(
     state: VideoPlayerUiState,
-    position: Duration,
+    position: () -> Duration,
     onAction: (VideoPlayerAction) -> Unit,
     onBack: () -> Unit,
     /** Seconds until the next episode, during the countdown (#275); `null` hides the card. */
@@ -225,7 +226,7 @@ fun VideoPlayerScreen(
                         subtitle = state.subtitle,
                         isPlaying = state.isPlaying,
                         isBuffering = state.isBuffering,
-                        position = position,
+                        position = position(),
                         duration = state.duration,
                         isSeekable = state.isSeekable,
                         onPlayPause = { onAction(VideoPlayerAction.TogglePlayPause) },

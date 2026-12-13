@@ -117,11 +117,12 @@ class DefaultUserDataRepository
             }
 
         /**
-         * A video paused at [position] (#453): its page and rows show the new resume point at once. The server keeps it
+         * A video reported at [position], paused or playing (#453): its page and rows show the new resume point at once,
+         * and an app closed mid-play (an update, a crash) resumes there, not where it was last paused (owner 2026-12-09). The server keeps it
          * from the progress report but announces no user data change for it, so it would wait for the next full sync.
          * Not for a watched video, nor for a track (no video row: nothing is written).
          */
-        internal suspend fun recordVideoPause(
+        internal suspend fun recordVideoProgress(
             id: MediaId,
             position: Duration,
         ) = stateLock.withLock {

@@ -149,10 +149,10 @@ interface VideoDao {
         downloaded: List<String>,
     ): Flow<List<VideoEntity>>
 
-    /** Movies and episodes left halfway, the last played first (Continue watching, #275). */
+    /** Movies and episodes left halfway, watched before or not, the last played first (Continue watching, #275). */
     @Query(
         """
-        SELECT * FROM video WHERE position_ms > 0 AND NOT played AND (:all OR id IN (:downloaded))
+        SELECT * FROM video WHERE position_ms > 0 AND (:all OR id IN (:downloaded))
         ORDER BY last_played_at IS NULL, last_played_at DESC, id LIMIT :limit
         """,
     )

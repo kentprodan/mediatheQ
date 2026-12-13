@@ -22,6 +22,9 @@ class FocusMemory internal constructor(
 ) {
     internal val requesters = mutableMapOf<String, FocusRequester>()
 
+    // The last item of each group (a key up to its last '/', e.g. a Home row), for [restoreIn].
+    private val lastInGroup = mutableMapOf<String, String>()
+
     /**
      * Focuses the item focused last, else the one with [first] (if given); call once when the screen opens. `false`
      * when there was nothing to focus, so the screen can focus something else (Search's field, #244).
@@ -37,8 +40,18 @@ class FocusMemory internal constructor(
         runCatching { requesters[key]?.requestFocus() }
     }
 
+    /**
+     * Focuses the item of [group] focused last, if it is still there: focus coming back into a row lands on the card it
+     * left. `focusRestorer()` missed it on the Streamer's Home (each trip down and up landed one card further right).
+     */
+    fun restoreIn(group: String): Boolean {
+        val requester = lastInGroup[group]?.let(requesters::get) ?: return false
+        return runCatching { requester.requestFocus() }.getOrDefault(false)
+    }
+
     internal fun focused(key: String) {
         last.value = key
+        lastInGroup[key.substringBeforeLast('/')] = key
     }
 }
 

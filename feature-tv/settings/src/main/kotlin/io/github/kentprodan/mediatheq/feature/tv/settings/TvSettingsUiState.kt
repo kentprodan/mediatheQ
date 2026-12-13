@@ -40,6 +40,15 @@ sealed interface TvSettingsUiState {
         /** How the display follows a video (#384). */
         val displayMatch: io.github.kentprodan.mediatheq.core.data.DisplayMatch =
             io.github.kentprodan.mediatheq.core.data.DisplayMatch.System,
+        /** The video player's seek steps (owner 2026-12-09). */
+        val seekForward: kotlin.time.Duration =
+            io.github.kentprodan.mediatheq.core.data
+                .VideoPreferences()
+                .seekForward,
+        val seekBack: kotlin.time.Duration =
+            io.github.kentprodan.mediatheq.core.data
+                .VideoPreferences()
+                .seekBack,
         /** Transitions between pages (#444): Simple when on. */
         val simpleTransitions: Boolean = false,
         /**
@@ -109,6 +118,11 @@ sealed interface TvSettingsAction {
 
     /** Display -> Accent from the poster (#517). */
     data object TogglePosterAccent : TvSettingsAction
+
+    data class SetSeekStep(
+        val forward: Boolean,
+        val step: kotlin.time.Duration,
+    ) : TvSettingsAction
 
     data class SetDisplayMatch(
         val match: io.github.kentprodan.mediatheq.core.data.DisplayMatch,

@@ -46,6 +46,9 @@ fun nextEpisode(
     return episodes.drop(index + 1).firstOrNull { it.seasonNumber != 0 }
 }
 
-/** Where to start [video]: its resume point when it was left halfway, else from the start. */
-fun Video.resumePosition(): Duration =
-    userData.playbackPosition.takeIf { !userData.played && it > Duration.ZERO } ?: Duration.ZERO
+/**
+ * Where to start [video]: its resume point when it was left halfway, else from the start. A watched video started again
+ * keeps its played flag on Jellyfin and gets a resume point too, so played alone does not hide it (the server clears the
+ * point itself when a video is marked watched or played to the end).
+ */
+fun Video.resumePosition(): Duration = userData.playbackPosition.takeIf { it > Duration.ZERO } ?: Duration.ZERO

@@ -46,11 +46,13 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import io.github.kentprodan.mediatheq.core.common.MqError
 import io.github.kentprodan.mediatheq.core.data.CARDS_PER_SCREEN
+import io.github.kentprodan.mediatheq.core.data.SEEK_STEPS
 import io.github.kentprodan.mediatheq.core.data.StreamingQuality
 import io.github.kentprodan.mediatheq.core.data.SyncStatus
 import io.github.kentprodan.mediatheq.core.data.SyncStep
 import io.github.kentprodan.mediatheq.core.data.TvCardStyle
 import io.github.kentprodan.mediatheq.core.data.TvCarousel
+import io.github.kentprodan.mediatheq.core.data.VideoPreferences
 import io.github.kentprodan.mediatheq.core.designsystem.tv.MqTvIcons
 import io.github.kentprodan.mediatheq.core.designsystem.tv.component.MqTvCardStyle
 import io.github.kentprodan.mediatheq.core.designsystem.tv.component.MqTvControl
@@ -63,6 +65,7 @@ import io.github.kentprodan.mediatheq.core.model.TvTitleStyle
 import io.github.kentprodan.mediatheq.core.model.Video
 import io.github.kentprodan.mediatheq.core.ui.tv.MqTvPosterCard
 import io.github.kentprodan.mediatheq.core.ui.tv.title
+import kotlin.time.Duration.Companion.seconds
 
 @Composable
 fun TvSettingsRoute(
@@ -99,6 +102,8 @@ internal enum class SettingsPage {
     About,
     Quality,
     DisplayMatch,
+    SeekForward,
+    SeekBack,
     SubtitleSize,
     SubtitleBackground,
     SubtitleColor,
@@ -434,6 +439,17 @@ private class Pages(
                         SettingsPage.DisplayMatch,
                         stringResource(R.string.tv_settings_display_match),
                         stringResource(state.displayMatch.label),
+                    )
+                    b.section = stringResource(R.string.tv_settings_seeking)
+                    b.opens(
+                        SettingsPage.SeekForward,
+                        stringResource(R.string.tv_settings_seek_forward),
+                        seekLabel(state.seekForward, VideoPreferences().seekForward),
+                    )
+                    b.opens(
+                        SettingsPage.SeekBack,
+                        stringResource(R.string.tv_settings_seek_back),
+                        seekLabel(state.seekBack, VideoPreferences().seekBack),
                     )
                     b.section = stringResource(R.string.tv_settings_subtitles)
                     val style = state.subtitleStyle
@@ -884,6 +900,18 @@ private class Pages(
                     stringResource(R.string.tv_settings_quality)
                 }
 
+                SettingsPage.SeekForward, SettingsPage.SeekBack -> {
+                    val forward = page == SettingsPage.SeekForward
+                    val current = if (forward) state.seekForward else state.seekBack
+                    val default = if (forward) VideoPreferences().seekForward else VideoPreferences().seekBack
+                    SEEK_STEPS.map { it.seconds }.forEach { step ->
+                        b.pick(step.toString(), seekLabel(step, default), step == current) {
+                            onAction(TvSettingsAction.SetSeekStep(forward, step))
+                        }
+                    }
+                    stringResource(if (forward) R.string.tv_settings_seek_forward else R.string.tv_settings_seek_back)
+                }
+
                 SettingsPage.DisplayMatch -> {
                     io.github.kentprodan.mediatheq.core.data.DisplayMatch.entries.forEach {
                         b.pick(it.name, stringResource(it.label), it == state.displayMatch) {
@@ -1204,6 +1232,17 @@ private fun rowSummary(row: TvHomeRow): String =
         row.perScreen?.takeIf { row.sizable }?.let { stringResource(R.string.tv_settings_per_screen, it) },
         stringResource(R.string.tv_settings_immersive_row).takeIf { row.immersive },
     ).joinToString(" · ")
+
+/** "10 s", the default marked. */
+@Composable
+private fun seekLabel(
+    step: kotlin.time.Duration,
+    default: kotlin.time.Duration,
+): String =
+    stringResource(
+        if (step == default) R.string.tv_settings_seconds_default else R.string.tv_settings_seconds,
+        step.inWholeSeconds.toInt(),
+    )
 
 @Composable
 private fun perScreenLabel(

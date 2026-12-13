@@ -350,6 +350,22 @@ class TvShellTest {
     }
 
     @Test
+    fun `a movie or an episode has no pill, it is for music only`() {
+        val movie = NowPlayingItem(MediaId(ServerId("s"), "m"), "Arrival", "", isVideo = true)
+        composeRule.setContent {
+            MediatheqTvTheme {
+                TvShell(backStack, PlayerUiModel(item = movie)) { _ ->
+                    entry(HomeKey) { MqTvButton("First album", {}) }
+                }
+            }
+        }
+        composeRule.onNodeWithText("First album").performSemanticsAction(SemanticsActions.RequestFocus)
+        composeRule.onRoot().performKeyInput { pressKey(Key.DirectionLeft) }
+
+        composeRule.onNodeWithText("Arrival").assertDoesNotExist()
+    }
+
+    @Test
     fun `a detail page has the whole screen, without the tabs (#515)`() {
         show()
         composeRule.onNodeWithContentDescription("Search").assertExists()

@@ -46,4 +46,9 @@ object MqTvIcons {
     val Sync: ImageVector @Composable get() = ImageVector.vectorResource(R.drawable.tv_ic_sync)
     val Info: ImageVector @Composable get() = ImageVector.vectorResource(R.drawable.tv_ic_info)
     val DragHandle: ImageVector @Composable get() = ImageVector.vectorResource(R.drawable.tv_ic_drag_handle)
+
+    /** The video player's bar (owner 2026-12-09). */
+    val Chapters: ImageVector @Composable get() = ImageVector.vectorResource(R.drawable.tv_ic_list)
+    val Quality: ImageVector @Composable get() = ImageVector.vectorResource(R.drawable.tv_ic_high_quality)
+    val Zoom: ImageVector @Composable get() = ImageVector.vectorResource(R.drawable.tv_ic_aspect_ratio)
 }
