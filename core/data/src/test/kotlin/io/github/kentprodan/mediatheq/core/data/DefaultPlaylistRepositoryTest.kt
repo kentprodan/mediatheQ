@@ -268,7 +268,7 @@ class DefaultPlaylistRepositoryTest {
 
             repository.resolve(playlistId, PlaylistResolution.Replace)
 
-            assertThat(editor.calls).containsExactly("remove:p1:e-t2", "add:p1:t1,hidden,t2,t3,t4").inOrder()
+            assertThat(editor.calls).containsExactly("add:p1:t1,hidden,t2,t3,t4", "remove:p1:e-t2").inOrder()
             assertThat(dao.pendingEdits("s", "user-1")).isEmpty()
             assertThat(repository.conflicts.value).isEmpty()
         }
@@ -282,16 +282,38 @@ class DefaultPlaylistRepositoryTest {
             val failed = repository.resolve(playlistId, PlaylistResolution.Replace)
 
             assertThat(failed).isEqualTo(MqResult.Failure(MqError.Network))
+            // Nothing of the server's went: a Skip or Merge answered next would otherwise lose its tracks.
+            assertThat(editor.calls).containsExactly("add:p1:t1,hidden,t2,t3,t4")
             assertThat(repository.conflicts.value).hasSize(1)
             assertThat(dao.pendingEdits("s", "user-1")).hasSize(1)
-            // The server now has nothing of it; the phone's version is still the target.
-            source.entries = mapOf(playlistId to emptyList())
             editor.failureFor = { null }
             editor.calls.clear()
 
             repository.resolve(playlistId, PlaylistResolution.Replace)
 
-            assertThat(editor.calls).containsExactly("add:p1:t1,hidden,t2,t3,t4")
+            assertThat(editor.calls).containsExactly("add:p1:t1,hidden,t2,t3,t4", "remove:p1:e-t2").inOrder()
+            assertThat(repository.conflicts.value).isEmpty()
+        }
+
+    @Test
+    fun `a replace cut off after the add removes the server's old entries and ours from the half done one (#417)`() =
+        runTest(dispatcher) {
+            val repository = conflicted()
+            editor.failureFor = { if (it.startsWith("remove")) MqError.Network else null }
+
+            repository.resolve(playlistId, PlaylistResolution.Replace)
+
+            // The server has its own entry and the phone's tracks added once.
+            source.entries =
+                mapOf(playlistId to listOf(PlaylistEntry("e-t2", id("t2")), PlaylistEntry("e-x", id("t1"))))
+            editor.failureFor = { null }
+            editor.calls.clear()
+
+            repository.resolve(playlistId, PlaylistResolution.Replace)
+
+            assertThat(editor.calls)
+                .containsExactly("add:p1:t1,hidden,t2,t3,t4", "remove:p1:e-t2,e-x")
+                .inOrder()
             assertThat(repository.conflicts.value).isEmpty()
         }
 
