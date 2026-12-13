@@ -68,6 +68,7 @@ internal fun LibraryHeader(
     onAction: (LibraryAction) -> Unit,
     onNewPlaylist: () -> Unit,
     onNewSmartPlaylist: () -> Unit,
+    onSmartPresets: () -> Unit,
     onBack: (() -> Unit)?,
     onSelect: (() -> Unit)?,
 ) {
@@ -88,7 +89,7 @@ internal fun LibraryHeader(
                 overflow = TextOverflow.Ellipsis,
             )
             if (state.filter == LibraryFilter.Playlists && state.sectionPage == null) {
-                NewPlaylistMenu(onNewPlaylist, onNewSmartPlaylist)
+                NewPlaylistMenu(onNewPlaylist, onNewSmartPlaylist, onSmartPresets)
             }
             BarTools(state, onAction, onSelect)
         }
@@ -428,11 +429,12 @@ internal val LibrarySort.label: Int
             LibrarySort.TrackCount -> R.string.library_sort_track_count
         }
 
-/** "+" offers a playlist or a smart playlist (#696). */
+/** "+" offers a playlist, a smart playlist (#696) or the smart playlist presets (#697). */
 @Composable
 private fun NewPlaylistMenu(
     onNewPlaylist: () -> Unit,
     onNewSmartPlaylist: () -> Unit,
+    onSmartPresets: () -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
     Box {
@@ -455,6 +457,14 @@ private fun NewPlaylistMenu(
                     onNewSmartPlaylist()
                 },
                 leadingIcon = { Icon(MqIcons.Tune, contentDescription = null) },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.library_smart_presets)) },
+                onClick = {
+                    open = false
+                    onSmartPresets()
+                },
+                leadingIcon = { Icon(MqIcons.Checklist, contentDescription = null) },
             )
         }
     }

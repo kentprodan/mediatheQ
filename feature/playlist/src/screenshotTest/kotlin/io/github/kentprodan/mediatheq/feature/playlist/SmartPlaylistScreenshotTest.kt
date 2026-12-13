@@ -2,6 +2,7 @@ package io.github.kentprodan.mediatheq.feature.playlist
 
 import androidx.compose.runtime.Composable
 import com.android.tools.screenshot.PreviewTest
+import io.github.kentprodan.mediatheq.core.data.SmartPreset
 import io.github.kentprodan.mediatheq.core.designsystem.preview.MqPreviews
 import io.github.kentprodan.mediatheq.core.designsystem.theme.MediatheqTheme
 import io.github.kentprodan.mediatheq.core.model.MediaId
@@ -73,5 +74,22 @@ fun SmartPlaylistEditorNewScreenshot() =
             SmartEditorUiState(SmartPlaylist(name = "")),
             onAction = {},
             onClose = {},
+        )
+    }
+
+/** The onboarding step (#697): all checked, one added already (checked and disabled), Add and Skip. */
+@PreviewTest
+@MqPreviews
+@Composable
+fun SmartPresetsOnboardingScreenshot() =
+    MediatheqTheme {
+        SmartPresetsScreen(
+            SmartPresetsUiState(
+                SmartPreset.entries.map {
+                    SmartPresetsUiState.Row(it, present = it == SmartPreset.Favorites, checked = true)
+                },
+            ),
+            onAction = {},
+            onBack = null,
         )
     }

@@ -105,6 +105,7 @@ internal fun LibraryRoute(
     onAddToPlaylist: (List<MediaId>) -> Unit,
     filter: LibraryFilter,
     onNewSmartPlaylist: () -> Unit = {},
+    onSmartPresets: () -> Unit = {},
     onOpenSmartPlaylist: (Long) -> Unit = {},
     /** Back from a list opened inside a tab (from the hub); `null` for a list that is a navigation entry. */
     onBack: (() -> Unit)? = null,
@@ -134,6 +135,7 @@ internal fun LibraryRoute(
         onOpenPlaylist,
         onNewPlaylist = onNewPlaylist,
         onNewSmartPlaylist = onNewSmartPlaylist,
+        onSmartPresets = onSmartPresets,
         onOpenSmartPlaylist = onOpenSmartPlaylist,
         onOpenDownloads = onOpenDownloads,
         onAddToPlaylist = onAddToPlaylist,
@@ -155,6 +157,7 @@ fun LibraryScreen(
     modifier: Modifier = Modifier,
     onNewPlaylist: () -> Unit = {},
     onNewSmartPlaylist: () -> Unit = {},
+    onSmartPresets: () -> Unit = {},
     onOpenSmartPlaylist: (Long) -> Unit = {},
     onOpenDownloads: () -> Unit = {},
     onAddToPlaylist: (List<MediaId>) -> Unit = {},
@@ -202,6 +205,7 @@ fun LibraryScreen(
                 onAction,
                 onNewPlaylist,
                 onNewSmartPlaylist,
+                onSmartPresets,
                 onBack,
                 onSelect = { onAction(LibraryAction.SelectAll) },
             )

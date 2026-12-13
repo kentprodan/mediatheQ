@@ -113,4 +113,23 @@
     <string name="smart_sort_title">Title</string>
     <string name="smart_new_playlist">Playlist</string>
     <string name="smart_new_smart">Smart playlist</string>
+    <string name="smart_presets_title">Smart playlists</string>
+    <string name="smart_presets_body">Playlists that fill themselves from your library and stay up to date. Pick the ones you want; you can edit them later, or add more with + in Playlists.</string>
+    <string name="smart_presets_add">Add</string>
+    <string name="smart_presets_skip">Skip</string>
+    <string name="smart_presets_added">Added already</string>
+    <string name="smart_preset_most_played">Most played</string>
+    <string name="smart_preset_most_played_body">Your 50 most played tracks</string>
+    <string name="smart_preset_recently_added">Recently added</string>
+    <string name="smart_preset_recently_added_body">Added in the last 30 days</string>
+    <string name="smart_preset_long_forgotten">Long forgotten</string>
+    <string name="smart_preset_long_forgotten_body">Played 5 times or more, but not in the last 6 months</string>
+    <string name="smart_preset_never_played">Never played</string>
+    <string name="smart_preset_never_played_body">100 tracks you have not played yet</string>
+    <string name="smart_preset_unrated">Unrated</string>
+    <string name="smart_preset_unrated_body">Tracks without stars</string>
+    <string name="smart_preset_favorites">Favorites</string>
+    <string name="smart_preset_favorites_body">Your favorite tracks, newest first</string>
+    <string name="smart_preset_rarely_played">Rarely played</string>
+    <string name="smart_preset_rarely_played_body">Played once or twice</string>
 </resources>

@@ -57,4 +57,5 @@
     <string name="library_more_actions">More actions for the list</string>
     <string name="library_new_plain_playlist">Playlist</string>
     <string name="library_new_smart_playlist">Smart playlist</string>
+    <string name="library_smart_presets">Smart playlist presets</string>
 </resources>

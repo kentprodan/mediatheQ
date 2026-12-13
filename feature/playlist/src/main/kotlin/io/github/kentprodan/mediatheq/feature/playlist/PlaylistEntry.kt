@@ -7,6 +7,7 @@ import io.github.kentprodan.mediatheq.core.navigation.Navigator
 import io.github.kentprodan.mediatheq.core.navigation.PlaylistKey
 import io.github.kentprodan.mediatheq.core.navigation.SmartPlaylistEditorKey
 import io.github.kentprodan.mediatheq.core.navigation.SmartPlaylistKey
+import io.github.kentprodan.mediatheq.core.navigation.SmartPresetsKey
 
 /** Registers the playlist page and the smart playlist page and editor (#696). */
 fun EntryProviderScope<NavKey>.playlistEntry(navigator: Navigator) {
@@ -25,4 +26,5 @@ fun EntryProviderScope<NavKey>.playlistEntry(navigator: Navigator) {
         )
     }
     entry<SmartPlaylistEditorKey> { key -> SmartPlaylistEditorRoute(key.id, onClose = { navigator.back() }) }
+    entry<SmartPresetsKey> { SmartPresetsRoute(onBack = { navigator.back() }) }
 }

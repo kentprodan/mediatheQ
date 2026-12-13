@@ -53,6 +53,7 @@ import io.github.kentprodan.mediatheq.feature.onboarding.appmode.AppModeRoute
 import io.github.kentprodan.mediatheq.feature.onboarding.login.loginEntry
 import io.github.kentprodan.mediatheq.feature.onboarding.quickconnect.quickConnectEntry
 import io.github.kentprodan.mediatheq.feature.onboarding.server.serverEntry
+import io.github.kentprodan.mediatheq.feature.playlist.SmartPresetsRoute
 import io.github.kentprodan.mediatheq.feature.playlist.addToPlaylistEntry
 import io.github.kentprodan.mediatheq.feature.playlist.playlistEntry
 import io.github.kentprodan.mediatheq.feature.search.searchEntry
@@ -133,6 +134,11 @@ class MainActivity : ComponentActivity() {
                             val asksAppMode by viewModel.asksAppMode.collectAsStateWithLifecycle()
                             if (asksAppMode) {
                                 AppModeRoute()
+                                return@LocalNetworkGate
+                            }
+                            val asksSmartPresets by viewModel.asksSmartPresets.collectAsStateWithLifecycle()
+                            if (asksSmartPresets) {
+                                SmartPresetsRoute(onBack = null)
                                 return@LocalNetworkGate
                             }
                             val navigation by viewModel.navigation.collectAsStateWithLifecycle()

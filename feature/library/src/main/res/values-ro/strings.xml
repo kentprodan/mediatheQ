@@ -59,4 +59,5 @@
     <string name="library_more_actions">Mai multe acțiuni pentru listă</string>
     <string name="library_new_plain_playlist">Playlist</string>
     <string name="library_new_smart_playlist">Playlist inteligent</string>
+    <string name="library_smart_presets">Playlisturi inteligente gata făcute</string>
 </resources>
