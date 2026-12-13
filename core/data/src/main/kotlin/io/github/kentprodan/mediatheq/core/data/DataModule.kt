@@ -9,6 +9,9 @@ import dagger.hilt.components.SingletonComponent
 @InstallIn(SingletonComponent::class)
 internal interface DataModule {
     @Binds
+    fun smartPlaylistRepository(repository: DefaultSmartPlaylistRepository): SmartPlaylistRepository
+
+    @Binds
     fun downloadOrigins(origins: DefaultDownloadOrigins): DownloadOrigins
 
     @Binds
