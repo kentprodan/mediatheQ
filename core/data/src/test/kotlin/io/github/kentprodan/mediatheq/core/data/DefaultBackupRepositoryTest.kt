@@ -16,6 +16,7 @@ import io.github.kentprodan.mediatheq.core.datastore.StoredAccount
 import io.github.kentprodan.mediatheq.core.model.ServerId
 import io.github.kentprodan.mediatheq.core.server.ClientInfo
 import io.github.kentprodan.mediatheq.core.testing.FakeAccountDatabases
+import io.github.kentprodan.mediatheq.core.testing.FakeSmartPlaylistRepository
 import io.github.kentprodan.mediatheq.core.testing.FakeTokenCipher
 import io.github.kentprodan.mediatheq.core.testing.InMemoryPreferencesDataStore
 import io.github.kentprodan.mediatheq.core.testing.TestClock
@@ -100,6 +101,39 @@ class DefaultBackupRepositoryTest {
             assertThat(check.summary.settingsCount).isEqualTo(1)
             assertThat(check.summary.appVersion).isEqualTo("1.2.3")
             assertThat(check.summary.accounts).containsExactly(BackupAccountSummary("Home", "Ana", "http://nas:8096"))
+        }
+
+    @Test
+    fun `the open account's smart playlists come back with a restore, once`() =
+        runTest(dispatcher) {
+            val smart = FakeSmartPlaylistRepository()
+            val withSmart =
+                DefaultBackupRepository(
+                    RuntimeEnvironment.getApplication(),
+                    SettingsBackupStore(
+                        library,
+                        audio,
+                        LibraryPreferencesStore(library),
+                        AudioPreferencesStore(audio),
+                        AudioOutputStore(audio),
+                    ),
+                    accounts,
+                    databases,
+                    ClientInfo("mediatheQ", "Pixel 9", "1.2.3"),
+                    TestClock(),
+                    dispatcher,
+                    smart,
+                )
+            accounts.save(home)
+            val loved = SmartPreset.Favorites.playlist("Loved")
+            smart.save(loved)
+            withSmart.write(uri("b.json"))
+            smart.stored.value = emptyList()
+
+            withSmart.restore(uri("b.json"))
+            withSmart.restore(uri("b.json"))
+
+            assertThat(smart.stored.value.map { it.copy(id = 0) }).containsExactly(loved)
         }
 
     @Test
