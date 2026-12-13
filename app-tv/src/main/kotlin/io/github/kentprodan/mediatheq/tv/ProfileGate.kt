@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.time.Clock
-import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
 /** When "Who's watching?" shows (#433). */
@@ -24,8 +24,9 @@ enum class ProfilePicker {
 }
 
 /**
- * Owner decisions: the picker comes back after the app was not used for 4 hours (#433), and always after the app was
- * closed with Back (#572); a short trip out with the remote's Home button does not ask.
+ * Owner decisions: the picker comes back after the app was not used for 30 minutes (#433; 4 hours until 2026-12-13),
+ * and always after the app was closed with Back (#572); a short trip out with the remote's Home button does not ask.
+ * With one profile it never shows by itself: there is nothing to pick.
  */
 fun profilePickerDue(
     lastUsed: Instant?,
@@ -33,7 +34,7 @@ fun profilePickerDue(
     closedWithBack: Boolean = false,
 ): Boolean = closedWithBack || lastUsed == null || now - lastUsed >= PICKER_IDLE
 
-private val PICKER_IDLE = 4.hours
+private val PICKER_IDLE = 30.minutes
 
 /**
  * Remembers when the TV app was last in use (in a small preferences file, so it survives the process) and decides on

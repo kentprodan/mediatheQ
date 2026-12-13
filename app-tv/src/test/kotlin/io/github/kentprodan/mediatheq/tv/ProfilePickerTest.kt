@@ -22,10 +22,10 @@ class ProfilePickerTest {
         }
 
     @Test
-    fun `the picker is due after 4 hours away or on the first start, never after a quick return`() {
-        assertThat(profilePickerDue(now - 4.hours, now)).isTrue()
+    fun `the picker is due after 30 minutes away or on the first start, never after a quick return`() {
+        assertThat(profilePickerDue(now - 30.minutes, now)).isTrue()
         assertThat(profilePickerDue(null, now)).isTrue()
-        assertThat(profilePickerDue(now - 3.hours - 59.minutes, now)).isFalse()
+        assertThat(profilePickerDue(now - 29.minutes, now)).isFalse()
         assertThat(profilePickerDue(now - 2.minutes, now)).isFalse()
         assertThat(profilePickerDue(now - 2.minutes, now, closedWithBack = true)).isTrue()
     }
