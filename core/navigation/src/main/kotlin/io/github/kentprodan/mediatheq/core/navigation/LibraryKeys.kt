@@ -53,6 +53,18 @@ data class PlaylistKey(
     @Serializable(with = MediaIdSerializer::class) val id: MediaId,
 ) : NavKey
 
+/** A smart playlist's page (#696): the rules' current result. */
+@Serializable
+data class SmartPlaylistKey(
+    val id: Long,
+) : NavKey
+
+/** The smart playlist editor (#696), full screen; [id] `0` = a new one. */
+@Serializable
+data class SmartPlaylistEditorKey(
+    val id: Long = 0,
+) : NavKey
+
 /**
  * The "Add to playlist" dialog (#16) for [trackIds], in order. With no tracks it only creates an empty playlist.
  * shortcut: the ids live in the saved back stack (~70 bytes each); pass an album id instead if lists of thousands appear.

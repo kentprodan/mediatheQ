@@ -27,8 +27,12 @@ import io.github.kentprodan.mediatheq.core.model.SmartOp
 import io.github.kentprodan.mediatheq.core.model.SmartPlaylist
 import io.github.kentprodan.mediatheq.core.model.SmartRule
 import io.github.kentprodan.mediatheq.core.model.SmartSort
+import io.github.kentprodan.mediatheq.core.testing.FakeDownloadRepository
+import io.github.kentprodan.mediatheq.core.testing.FakeLibraryPreferencesRepository
+import io.github.kentprodan.mediatheq.core.testing.FakeNetworkMonitor
 import io.github.kentprodan.mediatheq.core.testing.TestClock
 import io.github.kentprodan.mediatheq.core.testing.inMemoryDatabase
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Test
@@ -43,7 +47,12 @@ import kotlin.time.Instant
 class SmartPlaylistRepositoryTest {
     private val database = inMemoryDatabase()
     private val now = Instant.fromEpochSeconds(0) + 1000.days
-    private val repository = DefaultSmartPlaylistRepository(database.smartPlaylistDao(), TestClock(now))
+    private val repository =
+        DefaultSmartPlaylistRepository(
+            database.smartPlaylistDao(),
+            TestClock(now),
+            OfflineFilter(FakeLibraryPreferencesRepository(), FakeNetworkMonitor()) { FakeDownloadRepository() },
+        )
 
     @After
     fun close() = database.close()
@@ -273,6 +282,24 @@ class SmartPlaylistRepositoryTest {
             val second = repository.refresh(id)
             assertThat(second.take(3)).isEqualTo(first)
             assertThat(second.last()).isEqualTo("t4")
+        }
+
+    @Test
+    fun `the page reads the stored tracks in order, the editor counts without storing, rename keeps the rules`() =
+        runTest {
+            library()
+            val playlist =
+                SmartPlaylist(
+                    name = "x",
+                    sort = SmartSort.Title,
+                    rules = listOf(rule(SmartField.Codec, SmartOp.Is, "flac")),
+                )
+            val id = repository.save(playlist)
+
+            assertThat(repository.tracks(id).first().map { it.title }).containsExactly("Alpha", "Gam_ma").inOrder()
+            assertThat(repository.count(playlist.copy(rules = emptyList()))).isEqualTo(3)
+            repository.rename(id, "Lossless")
+            assertThat(repository.playlist(id).first()).isEqualTo(playlist.copy(id = id, name = "Lossless"))
         }
 
     @Test

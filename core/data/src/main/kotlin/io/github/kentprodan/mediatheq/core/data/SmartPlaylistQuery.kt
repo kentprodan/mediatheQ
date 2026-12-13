@@ -45,12 +45,19 @@ internal fun smartQuery(
         when (playlist.sort) {
             // The random order is kept in Kotlin (stableOrder); the query only needs a fixed one.
             SmartSort.Random -> "t.id"
+
             SmartSort.Plays -> "t.play_count $direction"
+
             SmartSort.LastPlayed -> "t.last_played_at $direction"
+
             SmartSort.Added -> "t.date_added $direction"
+
             SmartSort.Year -> "al.year $direction"
+
             SmartSort.TrackStars -> "t.rating $direction"
+
             SmartSort.Artist -> "$FIRST_ARTIST COLLATE NOCASE $direction"
+
             SmartSort.Title -> "t.sort_name COLLATE NOCASE $direction"
         }
     val sql =
@@ -137,7 +144,8 @@ private fun artist(
     val any =
         "EXISTS (SELECT 1 FROM track_artist ta JOIN artist a ON a.server_id = ta.server_id AND a.id = ta.artist_id " +
             "WHERE ta.server_id = t.server_id AND ta.track_id = t.id AND $match) OR " +
-            "EXISTS (SELECT 1 FROM album_artist aa JOIN artist a ON a.server_id = aa.server_id AND a.id = aa.artist_id " +
+            "EXISTS (SELECT 1 FROM album_artist aa " +
+            "JOIN artist a ON a.server_id = aa.server_id AND a.id = aa.artist_id " +
             "WHERE aa.server_id = t.server_id AND aa.album_id = t.album_id AND $match)"
     return if (op == SmartOp.IsNot) "NOT ($any)" else any
 }
@@ -169,6 +177,7 @@ private fun number(
     args: MutableList<Any>,
 ): String? {
     val numbers = rule.values.map { it.trim().toDoubleOrNull() ?: return null }
+
     fun arg(n: Double) = if (scale == 1L) n else n * scale
     return when (rule.op) {
         SmartOp.Between -> {
@@ -178,9 +187,17 @@ private fun number(
             "$column BETWEEN ? AND ?"
         }
 
-        SmartOp.Greater -> "$column > ?".also { args += arg(numbers.firstOrNull() ?: return null) }
-        SmartOp.Less -> "$column < ?".also { args += arg(numbers.firstOrNull() ?: return null) }
-        else -> null
+        SmartOp.Greater -> {
+            "$column > ?".also { args += arg(numbers.firstOrNull() ?: return null) }
+        }
+
+        SmartOp.Less -> {
+            "$column < ?".also { args += arg(numbers.firstOrNull() ?: return null) }
+        }
+
+        else -> {
+            null
+        }
     }
 }
 

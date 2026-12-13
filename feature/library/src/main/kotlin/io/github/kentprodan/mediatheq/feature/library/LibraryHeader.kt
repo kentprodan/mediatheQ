@@ -29,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -66,6 +67,7 @@ internal fun LibraryHeader(
     state: LibraryUiState,
     onAction: (LibraryAction) -> Unit,
     onNewPlaylist: () -> Unit,
+    onNewSmartPlaylist: () -> Unit,
     onBack: (() -> Unit)?,
     onSelect: (() -> Unit)?,
 ) {
@@ -86,9 +88,7 @@ internal fun LibraryHeader(
                 overflow = TextOverflow.Ellipsis,
             )
             if (state.filter == LibraryFilter.Playlists && state.sectionPage == null) {
-                IconButton(onClick = onNewPlaylist) {
-                    Icon(MqIcons.Add, contentDescription = stringResource(R.string.library_new_playlist))
-                }
+                NewPlaylistMenu(onNewPlaylist, onNewSmartPlaylist)
             }
             BarTools(state, onAction, onSelect)
         }
@@ -427,3 +427,35 @@ internal val LibrarySort.label: Int
             LibrarySort.AlbumCount -> R.string.library_sort_album_count
             LibrarySort.TrackCount -> R.string.library_sort_track_count
         }
+
+/** "+" offers a playlist or a smart playlist (#696). */
+@Composable
+private fun NewPlaylistMenu(
+    onNewPlaylist: () -> Unit,
+    onNewSmartPlaylist: () -> Unit,
+) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true }) {
+            Icon(MqIcons.Add, contentDescription = stringResource(R.string.library_new_playlist))
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.library_new_plain_playlist)) },
+                onClick = {
+                    open = false
+                    onNewPlaylist()
+                },
+                leadingIcon = { Icon(MqIcons.QueueMusic, contentDescription = null) },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.library_new_smart_playlist)) },
+                onClick = {
+                    open = false
+                    onNewSmartPlaylist()
+                },
+                leadingIcon = { Icon(MqIcons.Tune, contentDescription = null) },
+            )
+        }
+    }
+}

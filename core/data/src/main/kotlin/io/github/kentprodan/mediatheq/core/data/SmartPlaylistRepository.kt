@@ -2,6 +2,7 @@ package io.github.kentprodan.mediatheq.core.data
 
 import androidx.room3.RoomRawQuery
 import io.github.kentprodan.mediatheq.core.database.dao.SmartPlaylistDao
+import io.github.kentprodan.mediatheq.core.database.entity.SmartMatchRow
 import io.github.kentprodan.mediatheq.core.database.entity.SmartPlaylistEntity
 import io.github.kentprodan.mediatheq.core.model.SmartLimit
 import io.github.kentprodan.mediatheq.core.model.SmartLimitUnit
@@ -9,6 +10,7 @@ import io.github.kentprodan.mediatheq.core.model.SmartMatch
 import io.github.kentprodan.mediatheq.core.model.SmartPlaylist
 import io.github.kentprodan.mediatheq.core.model.SmartRule
 import io.github.kentprodan.mediatheq.core.model.SmartSort
+import io.github.kentprodan.mediatheq.core.model.Track
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -35,8 +37,18 @@ import kotlin.time.Clock
 interface SmartPlaylistRepository {
     fun playlists(): Flow<List<SmartPlaylist>>
 
-    /** The track ids it matched last, in order. */
-    fun trackIds(id: Long): Flow<List<String>>
+    fun playlist(id: Long): Flow<SmartPlaylist?>
+
+    /** The tracks it matched last, in order (offline: the downloaded ones). */
+    fun tracks(id: Long): Flow<List<Track>>
+
+    /** How many tracks [playlist] would match now, without storing anything (the editor's live count). */
+    suspend fun count(playlist: SmartPlaylist): Int
+
+    suspend fun rename(
+        id: Long,
+        name: String,
+    )
 
     /** Stores [playlist] (a new one when its id is 0) and matches its tracks again; returns its id. */
     suspend fun save(playlist: SmartPlaylist): Long
@@ -61,10 +73,22 @@ class DefaultSmartPlaylistRepository
     constructor(
         private val dao: SmartPlaylistDao,
         private val clock: Clock,
+        private val filter: OfflineFilter,
     ) : SmartPlaylistRepository {
         override fun playlists(): Flow<List<SmartPlaylist>> = dao.playlists().map { rows -> rows.map { it.toDomain() } }
 
-        override fun trackIds(id: Long): Flow<List<String>> = dao.trackIdsFlow(id)
+        override fun playlist(id: Long): Flow<SmartPlaylist?> = dao.playlistFlow(id).map { it?.toDomain() }
+
+        override fun tracks(id: Long): Flow<List<Track>> =
+            filter.of { all, downloaded -> dao.tracks(id, all, downloaded) }.map { rows -> rows.map { it.toDomain() } }
+
+        override suspend fun count(playlist: SmartPlaylist): Int =
+            smartOrder(playlist, matches(playlist), emptyList(), 0).size
+
+        override suspend fun rename(
+            id: Long,
+            name: String,
+        ) = dao.rename(id, name)
 
         override suspend fun save(playlist: SmartPlaylist): Long {
             val definition = playlist.toJson()
@@ -94,24 +118,26 @@ class DefaultSmartPlaylistRepository
                 dao.update(stored)
             }
             val playlist = stored.toDomain()
-            val (sql, args) = smartQuery(playlist, clock.now())
-            val matches =
-                dao.matches(
-                    RoomRawQuery(sql) { statement ->
-                        args.forEachIndexed { index, arg ->
-                            when (arg) {
-                                is String -> statement.bindText(index + 1, arg)
-                                is Long -> statement.bindLong(index + 1, arg)
-                                is Double -> statement.bindDouble(index + 1, arg)
-                                else -> statement.bindText(index + 1, arg.toString())
-                            }
-                        }
-                    },
-                )
             val previous = if (reshuffle) emptyList() else dao.trackIds(id)
-            val ordered = smartOrder(playlist, matches, previous, stored.seed)
+            val ordered = smartOrder(playlist, matches(playlist), previous, stored.seed)
             if (ordered != previous) dao.replaceTracks(id, ordered)
             return ordered
+        }
+
+        private suspend fun matches(playlist: SmartPlaylist): List<SmartMatchRow> {
+            val (sql, args) = smartQuery(playlist, clock.now())
+            return dao.matches(
+                RoomRawQuery(sql) { statement ->
+                    args.forEachIndexed { index, arg ->
+                        when (arg) {
+                            is String -> statement.bindText(index + 1, arg)
+                            is Long -> statement.bindLong(index + 1, arg)
+                            is Double -> statement.bindDouble(index + 1, arg)
+                            else -> statement.bindText(index + 1, arg.toString())
+                        }
+                    }
+                },
+            )
         }
 
         override suspend fun refreshAll() {

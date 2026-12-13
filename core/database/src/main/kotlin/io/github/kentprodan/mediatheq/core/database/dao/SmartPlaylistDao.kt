@@ -24,6 +24,12 @@ interface SmartPlaylistDao {
     @Insert
     suspend fun insert(playlist: SmartPlaylistEntity): Long
 
+    @Query("UPDATE smart_playlist SET name = :name WHERE id = :id")
+    suspend fun rename(
+        id: Long,
+        name: String,
+    )
+
     @Update
     suspend fun update(playlist: SmartPlaylistEntity)
 
@@ -39,8 +45,20 @@ interface SmartPlaylistDao {
     @Query("SELECT track_id FROM smart_playlist_track WHERE playlist_id = :id ORDER BY position")
     suspend fun trackIds(id: Long): List<String>
 
-    @Query("SELECT track_id FROM smart_playlist_track WHERE playlist_id = :id ORDER BY position")
-    fun trackIdsFlow(id: Long): Flow<List<String>>
+    @Query("SELECT * FROM smart_playlist WHERE id = :id")
+    fun playlistFlow(id: Long): Flow<SmartPlaylistEntity?>
+
+    /** The tracks it matched last, in order, with their artists (offline: the downloaded ones). */
+    @Transaction
+    @Query(
+        "SELECT track.* FROM smart_playlist_track s JOIN track ON track.id = s.track_id " +
+            "WHERE s.playlist_id = :id AND (:all OR track.id IN (:downloaded)) ORDER BY s.position",
+    )
+    fun tracks(
+        id: Long,
+        all: Boolean,
+        downloaded: List<String>,
+    ): Flow<List<TrackWithArtists>>
 
     @Transaction
     suspend fun replaceTracks(

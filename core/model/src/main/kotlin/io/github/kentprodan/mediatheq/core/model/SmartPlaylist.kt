@@ -69,7 +69,24 @@ enum class SmartFieldKind(
     Stars(listOf(SmartOp.AtLeast, SmartOp.Greater, SmartOp.Equal, SmartOp.AtMost, SmartOp.Unrated)),
 }
 
-enum class SmartOp { Is, IsNot, Contains, StartsWith, OneOf, Between, Greater, Less, InLast, NotInLast, Yes, No, AtLeast, Equal, AtMost, Unrated }
+enum class SmartOp {
+    Is,
+    IsNot,
+    Contains,
+    StartsWith,
+    OneOf,
+    Between,
+    Greater,
+    Less,
+    InLast,
+    NotInLast,
+    Yes,
+    No,
+    AtLeast,
+    Equal,
+    AtMost,
+    Unrated,
+}
 
 enum class SmartSort { Random, Plays, LastPlayed, Added, Year, TrackStars, Artist, Title }
 

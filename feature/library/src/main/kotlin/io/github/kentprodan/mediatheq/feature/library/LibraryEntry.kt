@@ -24,6 +24,8 @@ import io.github.kentprodan.mediatheq.core.navigation.PlaylistsKey
 import io.github.kentprodan.mediatheq.core.navigation.RecordLabelKey
 import io.github.kentprodan.mediatheq.core.navigation.RecordLabelsKey
 import io.github.kentprodan.mediatheq.core.navigation.SeriesListKey
+import io.github.kentprodan.mediatheq.core.navigation.SmartPlaylistEditorKey
+import io.github.kentprodan.mediatheq.core.navigation.SmartPlaylistKey
 import io.github.kentprodan.mediatheq.core.navigation.TracksKey
 import io.github.kentprodan.mediatheq.core.navigation.YearKey
 
@@ -47,6 +49,8 @@ fun EntryProviderScope<NavKey>.libraryEntry(
         onOpenArtist = { navigator.navigateTo(ArtistKey(it)) },
         onOpenPlaylist = { navigator.navigateTo(PlaylistKey(it)) },
         onNewPlaylist = { navigator.navigateTo(AddToPlaylistKey(emptyList())) },
+        onNewSmartPlaylist = { navigator.navigateTo(SmartPlaylistEditorKey()) },
+        onOpenSmartPlaylist = { navigator.navigateTo(SmartPlaylistKey(it)) },
         onAddToPlaylist = { navigator.navigateTo(AddToPlaylistKey(it)) },
         onOpenDownloads = onOpenDownloads,
         filter = filter,
