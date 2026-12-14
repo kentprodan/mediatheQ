@@ -352,6 +352,15 @@ fun TvFrame(
     // The island's right edge, read only while drawing (Standard): opening moves the screen without a new layout.
     var islandEnd by remember { mutableIntStateOf(0) }
     val standard = menuStyle == TvMenuStyle.Standard
+    val top = menuStyle == TvMenuStyle.Top
+    // The top bar slides away once the person goes down into the screen, and comes back when it takes focus (Google TV).
+    var barHidden by remember { mutableStateOf(false) }
+    if (state.open) barHidden = false
+    val barShown by animateFloatAsState(
+        if (showMenu && top && !barHidden) 1f else 0f,
+        spring(stiffness = Spring.StiffnessMediumLow),
+        label = "topBar",
+    )
     val active = selected.takeIf { it in destinations } ?: TvDestination.Home
     SideEffect { state.active = active }
     // The screen under the open menu changed by Back (#567): focus may stay on the profile, or the screen takes its own
@@ -377,7 +386,16 @@ fun TvFrame(
         Box(
             Modifier
                 .fillMaxSize()
-                .padding(start = if (showMenu) MENU_SPACE else 0.dp)
+                .padding(start = if (showMenu && !top) MENU_SPACE else 0.dp)
+                .layout { measurable, constraints ->
+                    // Top bar: the screen starts under it, and moves up as it slides away.
+                    val space = (TOP_BAR_HEIGHT.toPx() * barShown).toInt()
+                    val placeable = measurable.measure(constraints.copy(maxHeight = constraints.maxHeight - space, minHeight = 0))
+                    layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(0, space) }
+                }.onPreviewKeyEvent { event ->
+                    if (top && event.type == KeyEventType.KeyDown && event.key == Key.DirectionDown) barHidden = true
+                    false
+                }
                 .graphicsLayer {
                     // The screen's first column starts MENU_SPACE + its own 48 dp in: it moves past the island. Read
                     // here, the animation redraws the layer only.
@@ -389,6 +407,36 @@ fun TvFrame(
                 .focusGroup(),
         ) { content() }
         if (!showMenu) return@Box
+        if (top) {
+            TvTopBar(
+                active,
+                player,
+                onNavigate,
+                destinations,
+                requesters,
+                userName,
+                userImage,
+                onProfile,
+                Modifier
+                    .layout { measurable, constraints ->
+                        val bar = measurable.measure(constraints)
+                        val hiddenBy = ((1f - barShown) * bar.height).toInt()
+                        layout(bar.width, bar.height) { bar.place(0, -hiddenBy) }
+                    }.onFocusChanged { state.open = it.hasFocus }
+                    .onPreviewKeyEvent { event ->
+                        if (event.type == KeyEventType.KeyDown) state.reopen = false
+                        // Down goes back to what the screen had focused.
+                        val down = event.key == Key.DirectionDown
+                        if (down && event.type == KeyEventType.KeyDown) screen.requestFocus()
+                        down
+                    }.focusProperties {
+                        onEnter = {
+                            if (requestedFocusDirection == FocusDirection.Up) requesters.getValue(active).requestFocus()
+                        }
+                    }.focusGroup(),
+            )
+            return@Box
+        }
         if (open && !standard) {
             // Modal: the screen dims behind the open menu.
             Box(
@@ -614,11 +662,20 @@ private fun MenuEntry(
 }
 
 @Composable
-private fun entryColors(selected: Boolean): ClickableSurfaceColors {
+internal fun entryColors(
+    selected: Boolean,
+    idle: Boolean = false,
+): ClickableSurfaceColors {
     val scheme = MaterialTheme.colorScheme
     return ClickableSurfaceDefaults.colors(
-        // The accent marks the active entry only (#517).
-        containerColor = if (selected) scheme.primaryContainer else Color.Transparent,
+        // The accent marks the active entry only (#517); [idle] gives the others a translucent pill (the top bar's
+        // round buttons).
+        containerColor =
+            when {
+                selected -> scheme.primaryContainer
+                idle -> scheme.surfaceVariant.copy(alpha = 0.6f)
+                else -> Color.Transparent
+            },
         contentColor = if (selected) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
         focusedContainerColor = scheme.inverseSurface,
         focusedContentColor = scheme.inverseOnSurface,

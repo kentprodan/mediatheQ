@@ -121,6 +121,8 @@
     <string name="tv_settings_menu_floating_detail">Un panou rotunjit care plutește peste partea stângă a ecranului</string>
     <string name="tv_settings_menu_style_modal_detail">Se deschide peste ecran, care se întunecă în spate</string>
     <string name="tv_settings_menu_style_standard_detail">Împinge ecranul într-o parte cât timp e deschis</string>
+    <string name="tv_settings_menu_style_top">Bară sus</string>
+    <string name="tv_settings_menu_style_top_detail">Taburi sus, ca pe Google TV; se ascunde când cobori în pagină</string>
     <string name="tv_settings_title_logo_detail">Arată numele când titlul nu are logo</string>
     <string name="tv_settings_title_logo_text_detail">Logo-ul, cu numele dedesubt</string>
     <string name="tv_settings_title_text_detail">Numele ca text, fără logo</string>

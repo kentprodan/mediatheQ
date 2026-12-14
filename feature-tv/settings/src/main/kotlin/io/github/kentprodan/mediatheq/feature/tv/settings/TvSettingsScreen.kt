@@ -1220,6 +1220,7 @@ private val io.github.kentprodan.mediatheq.core.data.TvMenuStyle.label: Int
         when (this) {
             io.github.kentprodan.mediatheq.core.data.TvMenuStyle.Modal -> R.string.tv_settings_menu_style_modal
             io.github.kentprodan.mediatheq.core.data.TvMenuStyle.Standard -> R.string.tv_settings_menu_style_standard
+            io.github.kentprodan.mediatheq.core.data.TvMenuStyle.Top -> R.string.tv_settings_menu_style_top
         }
 
 private val TvCarousel.label: Int
@@ -1247,6 +1248,10 @@ private val io.github.kentprodan.mediatheq.core.data.TvMenuStyle.detail: Int
 
             io.github.kentprodan.mediatheq.core.data.TvMenuStyle.Standard -> {
                 R.string.tv_settings_menu_style_standard_detail
+            }
+
+            io.github.kentprodan.mediatheq.core.data.TvMenuStyle.Top -> {
+                R.string.tv_settings_menu_style_top_detail
             }
         }
 

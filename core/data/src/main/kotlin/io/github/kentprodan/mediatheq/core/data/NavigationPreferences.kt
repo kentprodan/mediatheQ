@@ -183,7 +183,7 @@ enum class TvCarousel { Off, Card, Immersive }
  * The TV side menu's style (#520, Google TV guidelines): Modal floats over the dimmed screen (the default), Standard
  * pushes the screen aside while open.
  */
-enum class TvMenuStyle { Modal, Standard }
+enum class TvMenuStyle { Modal, Standard, Top }
 
 /** The TV carousel's sections when none are chosen (#575, owner): new movies, new episodes, Continue watching. */
 val DefaultTvCarouselSources: List<HomeSection> =

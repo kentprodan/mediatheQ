@@ -122,6 +122,8 @@
     <string name="tv_settings_menu_floating_detail">A rounded panel that floats over the left side of the screen</string>
     <string name="tv_settings_menu_style_modal_detail">Opens over the screen, which dims behind it</string>
     <string name="tv_settings_menu_style_standard_detail">Pushes the screen aside while it is open</string>
+    <string name="tv_settings_menu_style_top">Top bar</string>
+    <string name="tv_settings_menu_style_top_detail">Tabs along the top, like Google TV; it slides away while you browse</string>
     <string name="tv_settings_title_logo_detail">Shows the name when the title has no logo</string>
     <string name="tv_settings_title_logo_text_detail">The logo, with the name under it</string>
     <string name="tv_settings_title_text_detail">The name as text, without the logo</string>
