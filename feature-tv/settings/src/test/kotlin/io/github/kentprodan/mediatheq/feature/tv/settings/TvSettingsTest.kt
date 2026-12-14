@@ -196,6 +196,22 @@ class TvSettingsTest {
             runCurrent()
             assertThat(viewModel.content().carousel).isEqualTo(TvCarousel.Card)
 
+            // Music Home's carousel (#622) is its own: music sections only, Home's carousel untouched.
+            assertThat(viewModel.content().musicCarouselPicked).containsExactly(HomeSection.RecentlyAddedAlbums)
+            assertThat(viewModel.content().musicCarouselSources).doesNotContain(HomeSection.ContinueWatching)
+            viewModel.onAction(TvSettingsAction.SetCarousel(TvCarousel.Off, music = true))
+            viewModel.onAction(TvSettingsAction.ToggleCarouselSource(HomeSection.FavoriteAlbums, music = true))
+            runCurrent()
+            assertThat(viewModel.content().musicCarousel).isEqualTo(TvCarousel.Off)
+            assertThat(viewModel.content().musicCarouselPicked)
+                .containsExactly(HomeSection.RecentlyAddedAlbums, HomeSection.FavoriteAlbums)
+            assertThat(viewModel.content().carousel).isEqualTo(TvCarousel.Card)
+            assertThat(
+                library.preferences
+                    .first()
+                    .navigation.tvCarouselSources,
+            ).isNull()
+
             viewModel.onAction(TvSettingsAction.SetCarousel(TvCarousel.Immersive))
             runCurrent()
             assertThat(viewModel.content().carousel).isEqualTo(TvCarousel.Immersive)

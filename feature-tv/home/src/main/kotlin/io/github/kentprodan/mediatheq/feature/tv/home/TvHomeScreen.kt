@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListPrefetchStrategy
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
@@ -123,7 +124,12 @@ data class TvHomeNavigation(
 @Composable
 fun TvHomeRoute(
     navigation: TvHomeNavigation,
-    viewModel: TvHomeViewModel = hiltViewModel(),
+    /** The Music page's Home (#622). */
+    music: Boolean = false,
+    viewModel: TvHomeViewModel =
+        hiltViewModel<TvHomeViewModel, TvHomeViewModel.Factory>(key = if (music) "music" else "home") {
+            it.create(music)
+        },
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     TvHomeScreen(state, viewModel::onAction, navigation)
@@ -244,7 +250,10 @@ private fun Rows(
             }
         }
     }
-    val list = rememberLazyListState()
+    // While Home is idle, the row below is composed with all the cards it shows (#700): moving down then finds it
+    // ready instead of composing 6-7 cards in the first frames of the scroll (35-75 ms on the Streamer).
+    val list =
+        rememberLazyListState(prefetchStrategy = LazyListPrefetchStrategy(nestedPrefetchItemCount = ROW_PREFETCH))
     val density = LocalDensity.current
     val scrolling =
         remember(density) { minimalScroll(with(density) { ROW_HEADER.toPx() }, with(density) { PEEK.toPx() }) }
@@ -1053,3 +1062,6 @@ private fun episodeLabel(video: Video): String =
 // Guideline card width (#507): 6 posters per screen, 20 dp apart; the wide variants size themselves (#518).
 private val POSTER_CARD = 124.dp
 private val HERO_DELAY = 500.milliseconds
+
+// Cards of a row composed ahead: the most a row shows (six per screen) plus the one peeking.
+private const val ROW_PREFETCH = 7

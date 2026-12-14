@@ -2,17 +2,22 @@ package io.github.kentprodan.mediatheq.feature.tv.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.kentprodan.mediatheq.core.data.AppModeRepository
 import io.github.kentprodan.mediatheq.core.data.GENRE_ROW
 import io.github.kentprodan.mediatheq.core.data.LibraryPreferencesRepository
 import io.github.kentprodan.mediatheq.core.data.NavigationPreferences
 import io.github.kentprodan.mediatheq.core.data.TvCardStyle
+import io.github.kentprodan.mediatheq.core.data.TvHomeLayout
 import io.github.kentprodan.mediatheq.core.data.VideoRepository
 import io.github.kentprodan.mediatheq.core.data.VideoSort
 import io.github.kentprodan.mediatheq.core.data.genreCounts
 import io.github.kentprodan.mediatheq.core.data.tvRowId
 import io.github.kentprodan.mediatheq.core.data.tvRowIds
+import io.github.kentprodan.mediatheq.core.model.AppMode
 import io.github.kentprodan.mediatheq.core.model.HomeSection
 import io.github.kentprodan.mediatheq.core.model.Video
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -27,7 +32,6 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 /** One row of Settings -> Home rows on TV (#431): a Home section, or a genre's row (#621). */
 data class TvHomeRow(
@@ -120,30 +124,51 @@ sealed interface TvHomeRowsAction {
  * rows picked, in Home's order, each shown or hidden, with its design and size.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-@HiltViewModel
+@HiltViewModel(assistedFactory = TvHomeRowsViewModel.Factory::class)
 class TvHomeRowsViewModel
-    @Inject
+    @AssistedInject
     constructor(
         private val preferences: LibraryPreferencesRepository,
         appMode: AppModeRepository,
         videos: VideoRepository? = null,
+        /** The Music page's Home (#622): its music rows, set on their own. */
+        @Assisted private val music: Boolean = false,
     ) : ViewModel() {
+        @AssistedFactory
+        interface Factory {
+            fun create(music: Boolean): TvHomeRowsViewModel
+        }
+
+        private val mode = if (music) flowOf(AppMode.Music) else appMode.mode
+
         private val visible =
-            combine(preferences.preferences, appMode.mode, preferences.homeGenres) { prefs, mode, genres ->
+            combine(preferences.preferences, mode, preferences.homeGenres) { prefs, mode, genres ->
                 val nav = prefs.navigation
+                val layout = nav.tvMusicHome
                 val sections = prefs.home.order.filter { it.allowed(mode) }
                 // Genre rows show with video only, as on Home.
                 val picked = genres.takeIf { mode.video }.orEmpty()
+                val hidden = if (music) layout.hidden ?: prefs.home.hidden else prefs.home.hidden
                 val bySection =
                     sections.associate { section ->
                         tvRowId(section) to
-                            TvHomeRow(
-                                section,
-                                section !in prefs.home.hidden,
-                                nav.tvCardStyles[section],
-                                section in nav.tvImmersiveRows,
-                                nav.tvCardsPerScreen[section],
-                            )
+                            if (music) {
+                                TvHomeRow(
+                                    section,
+                                    section !in hidden,
+                                    layout.cardStyles[section],
+                                    section in layout.immersiveRows,
+                                    layout.cardsPerScreen[section],
+                                )
+                            } else {
+                                TvHomeRow(
+                                    section,
+                                    section !in hidden,
+                                    nav.tvCardStyles[section],
+                                    section in nav.tvImmersiveRows,
+                                    nav.tvCardsPerScreen[section],
+                                )
+                            }
                     }
                 val byGenre =
                     picked.associate { genre ->
@@ -156,12 +181,13 @@ class TvHomeRowsViewModel
                                 genre = genre,
                             )
                     }
-                tvRowIds(sections, picked, nav.tvRowOrder).mapNotNull { bySection[it] ?: byGenre[it] }
+                tvRowIds(sections, picked, if (music) layout.rowOrder else nav.tvRowOrder)
+                    .mapNotNull { bySection[it] ?: byGenre[it] }
             }
 
         /** The library's genres, the most common first; none without video. */
         private val libraryGenres: Flow<List<String>> =
-            appMode.mode
+            mode
                 .map { it.video }
                 .distinctUntilChanged()
                 .flatMapLatest { video ->
@@ -203,6 +229,9 @@ class TvHomeRowsViewModel
         private suspend fun updateNavigation(change: (NavigationPreferences) -> NavigationPreferences) =
             preferences.setNavigation(change(preferences.preferences.first().navigation))
 
+        private suspend fun updateLayout(change: (TvHomeLayout) -> TvHomeLayout) =
+            updateNavigation { it.copy(tvMusicHome = change(it.tvMusicHome)) }
+
         private suspend fun toggleGenre(genre: String) {
             val picked = preferences.homeGenres.first()
             preferences.setHomeGenres(if (genre in picked) picked - genre else picked + genre)
@@ -216,6 +245,11 @@ class TvHomeRowsViewModel
                         val section = HomeSection.entries.firstOrNull { tvRowId(it) == action.id }
                         if (section == null) {
                             toggleGenre(action.id.removePrefix(GENRE_ROW))
+                        } else if (music) {
+                            updateLayout {
+                                val hidden = it.hidden ?: home.hidden
+                                it.copy(hidden = if (section in hidden) hidden - section else hidden + section)
+                            }
                         } else {
                             val hidden = home.hidden
                             preferences.setHomeHidden(if (section in hidden) hidden - section else hidden + section)
@@ -229,7 +263,14 @@ class TvHomeRowsViewModel
                     is TvHomeRowsAction.SetCardStyle -> {
                         val section = HomeSection.entries.firstOrNull { tvRowId(it) == action.id }
                         updateNavigation { nav ->
-                            if (section != null) {
+                            if (music && section != null) {
+                                nav.copy(
+                                    tvMusicHome =
+                                        nav.tvMusicHome.copy(
+                                            cardStyles = nav.tvMusicHome.cardStyles.with(section, action.style),
+                                        ),
+                                )
+                            } else if (section != null) {
                                 nav.copy(tvCardStyles = nav.tvCardStyles.with(section, action.style))
                             } else {
                                 val genre = action.id.removePrefix(GENRE_ROW)
@@ -241,7 +282,14 @@ class TvHomeRowsViewModel
                     is TvHomeRowsAction.SetPerScreen -> {
                         val section = HomeSection.entries.firstOrNull { tvRowId(it) == action.id }
                         updateNavigation { nav ->
-                            if (section != null) {
+                            if (music && section != null) {
+                                nav.copy(
+                                    tvMusicHome =
+                                        nav.tvMusicHome.copy(
+                                            cardsPerScreen = nav.tvMusicHome.cardsPerScreen.with(section, action.count),
+                                        ),
+                                )
+                            } else if (section != null) {
                                 nav.copy(tvCardsPerScreen = nav.tvCardsPerScreen.with(section, action.count))
                             } else {
                                 val genre = action.id.removePrefix(GENRE_ROW)
@@ -251,12 +299,22 @@ class TvHomeRowsViewModel
                     }
 
                     is TvHomeRowsAction.ToggleImmersive -> {
-                        updateNavigation { nav ->
-                            val rows = nav.tvImmersiveRows
-                            nav.copy(
-                                tvImmersiveRows =
-                                    if (action.section in rows) rows - action.section else rows + action.section,
-                            )
+                        if (music) {
+                            updateLayout {
+                                val rows = it.immersiveRows
+                                it.copy(
+                                    immersiveRows =
+                                        if (action.section in rows) rows - action.section else rows + action.section,
+                                )
+                            }
+                        } else {
+                            updateNavigation { nav ->
+                                val rows = nav.tvImmersiveRows
+                                nav.copy(
+                                    tvImmersiveRows =
+                                        if (action.section in rows) rows - action.section else rows + action.section,
+                                )
+                            }
                         }
                     }
 
@@ -264,9 +322,23 @@ class TvHomeRowsViewModel
                     is TvHomeRowsAction.Move -> {
                         val listed = visible.first().map { it.id }
                         val genres = preferences.homeGenres.first()
-                        updateNavigation { nav ->
-                            val all = tvRowIds(home.order, genres, nav.tvRowOrder)
-                            nav.copy(tvRowOrder = moveRow(all, listed, action.id, action.up))
+                        if (music) {
+                            updateLayout {
+                                it.copy(
+                                    rowOrder =
+                                        moveRow(
+                                            tvRowIds(home.order, emptyList(), it.rowOrder),
+                                            listed,
+                                            action.id,
+                                            action.up,
+                                        ),
+                                )
+                            }
+                        } else {
+                            updateNavigation { nav ->
+                                val all = tvRowIds(home.order, genres, nav.tvRowOrder)
+                                nav.copy(tvRowOrder = moveRow(all, listed, action.id, action.up))
+                            }
                         }
                     }
                 }

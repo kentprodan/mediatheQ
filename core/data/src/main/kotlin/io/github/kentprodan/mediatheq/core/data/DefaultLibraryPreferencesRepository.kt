@@ -137,6 +137,7 @@ class DefaultLibraryPreferencesRepository
                     tvPosterAccent = navigation.tvPosterAccent,
                     tvCardStyles = navigation.tvCardStyles.entries.associate { (k, v) -> k.name to v.name },
                     tvCardsPerScreen = navigation.tvCardsPerScreen.entries.associate { (k, v) -> k.name to "$v" },
+                    tvMusicHome = navigation.tvMusicHome.toJson(),
                 ),
             )
 
@@ -200,6 +201,7 @@ class DefaultLibraryPreferencesRepository
                             val count = v.toIntOrNull()?.takeIf { it in CARDS_PER_SCREEN } ?: return@mapNotNull null
                             section to count
                         }?.toMap() ?: defaults.tvCardsPerScreen,
+                tvMusicHome = tvHomeLayout(stored.tvMusicHome),
             )
         }
 

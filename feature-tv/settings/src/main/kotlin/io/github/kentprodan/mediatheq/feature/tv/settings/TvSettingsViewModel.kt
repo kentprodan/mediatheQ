@@ -80,6 +80,9 @@ class TvSettingsViewModel
                     logoSizes = TvTitlePage.entries.associateWith(plain::tvLogoSizeOf),
                     posterAccent = plain.tvPosterAccent,
                     homeMusic = plain.tvHomeMusic,
+                    musicCarousel = plain.tvMusicHome.carousel,
+                    musicCarouselPicked =
+                        carouselPicked(plain.tvMusicHome.carouselSources, carouselSources(AppMode.Music)),
                 )
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TvSettingsUiState.Loading)
 
@@ -112,7 +115,13 @@ class TvSettingsViewModel
                 }
 
                 is TvSettingsAction.SetCarousel -> {
-                    updateNavigation { it.copy(tvCarousel = action.carousel) }
+                    updateNavigation {
+                        if (action.music) {
+                            it.copy(tvMusicHome = it.tvMusicHome.copy(carousel = action.carousel))
+                        } else {
+                            it.copy(tvCarousel = action.carousel)
+                        }
+                    }
                 }
 
                 is TvSettingsAction.SetHomeMusic -> {
@@ -136,7 +145,25 @@ class TvSettingsViewModel
                 }
 
                 is TvSettingsAction.ToggleCarouselSource -> {
-                    val sources = (uiState.value as? TvSettingsUiState.Content)?.carouselSources ?: return
+                    val content = uiState.value as? TvSettingsUiState.Content ?: return
+                    if (action.music) {
+                        val sources = content.musicCarouselSources
+                        updateNavigation { navigation ->
+                            val layout = navigation.tvMusicHome
+                            val picked = carouselPicked(layout.carouselSources, sources)
+                            val next = if (action.source in picked) picked - action.source else picked + action.source
+                            // The last section cannot go off.
+                            if (next.isEmpty()) {
+                                navigation
+                            } else {
+                                navigation.copy(
+                                    tvMusicHome = layout.copy(carouselSources = sources.filter { it in next }),
+                                )
+                            }
+                        }
+                        return
+                    }
+                    val sources = content.carouselSources
                     updateNavigation { navigation ->
                         val picked = carouselPicked(navigation.tvCarouselSources, sources)
                         val next = if (action.source in picked) picked - action.source else picked + action.source

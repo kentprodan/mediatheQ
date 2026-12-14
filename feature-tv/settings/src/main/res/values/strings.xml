@@ -110,7 +110,9 @@
     <string name="tv_settings_series">Series</string>
     <string name="tv_settings_series_detail">Title and logo on series pages</string>
     <string name="tv_settings_music">Music</string>
-    <string name="tv_settings_music_detail">Title and logo on artist pages</string>
+    <string name="tv_settings_music_detail">Music Home, title and logo on artist pages</string>
+    <string name="tv_settings_music_home">Music Home</string>
+    <string name="tv_settings_music_home_detail">The Home tab of Music: carousel and rows</string>
     <string name="tv_settings_carousel_design">Design</string>
     <string name="tv_settings_carousel_off_detail">No carousel: Home starts straight with the rows</string>
     <string name="tv_settings_carousel_card_detail">Featured titles in a large rounded card at the top of Home, one after another</string>

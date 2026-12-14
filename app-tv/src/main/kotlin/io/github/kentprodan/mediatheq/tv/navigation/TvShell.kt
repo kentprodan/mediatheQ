@@ -94,6 +94,7 @@ import io.github.kentprodan.mediatheq.core.ui.tv.MqTvAvatar
 import io.github.kentprodan.mediatheq.core.ui.tv.MqTvCover
 import io.github.kentprodan.mediatheq.feature.tv.album.tvAlbumEntries
 import io.github.kentprodan.mediatheq.feature.tv.artist.tvArtistEntry
+import io.github.kentprodan.mediatheq.feature.tv.home.TvMusicHomeRoute
 import io.github.kentprodan.mediatheq.feature.tv.home.tvHomeEntry
 import io.github.kentprodan.mediatheq.feature.tv.library.tvLibraryEntries
 import io.github.kentprodan.mediatheq.feature.tv.nowplaying.tvNowPlayingEntry
@@ -182,7 +183,7 @@ internal fun TvShellRoute(
             guard = viewModel::guard,
         ) { navigator ->
             tvHomeEntry(navigator)
-            tvLibraryEntries(navigator)
+            tvLibraryEntries(navigator) { TvMusicHomeRoute(navigator) }
             tvAlbumEntries()
             tvArtistEntry(navigator)
             tvNowPlayingEntry()

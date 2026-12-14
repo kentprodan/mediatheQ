@@ -69,9 +69,11 @@ data class TvLibraryNavigation(
 
 /** The tabs of the TV Library, in order. */
 enum class TvLibraryTab(
-    val filter: LibraryFilter,
+    /** `null`: the Music page's Home (#622), drawn by the app. */
+    val filter: LibraryFilter?,
     @param:StringRes val label: Int,
 ) {
+    Home(null, R.string.tv_library_home),
     Albums(LibraryFilter.Albums, R.string.tv_library_albums),
     Artists(LibraryFilter.Artists, R.string.tv_library_artists),
     Playlists(LibraryFilter.Playlists, R.string.tv_library_playlists),
@@ -83,22 +85,45 @@ enum class TvLibraryTab(
  * position and focused card are kept while another tab shows.
  */
 @Composable
-fun TvLibraryRoute(navigation: TvLibraryNavigation) =
-    TvLibraryTabsScreen { tab, cameBack ->
-        val viewModel =
-            hiltViewModel<TvLibraryViewModel, TvLibraryViewModel.Factory>(key = tab.name) {
-                it.create(tab.filter, null, null)
-            }
-        val state by viewModel.uiState.collectAsStateWithLifecycle()
-        TvLibraryList(state, viewModel::onAction, navigation, restoreFocus = cameBack)
+fun TvLibraryRoute(
+    navigation: TvLibraryNavigation,
+    /** The Home tab's content (#622); `null` leaves the tab out. */
+    home: (@Composable () -> Unit)? = null,
+) = TvLibraryTabsScreen(
+    if (home !=
+        null
+    ) {
+        TvLibraryTab.Home
+    } else {
+        TvLibraryTab.Albums
+    },
+    withHome = home != null,
+) { tab, cameBack ->
+    val filter = tab.filter
+    if (filter == null) {
+        home?.invoke()
+        return@TvLibraryTabsScreen
     }
+    val viewModel =
+        hiltViewModel<TvLibraryViewModel, TvLibraryViewModel.Factory>(key = tab.name) {
+            it.create(filter, null, null)
+        }
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    TvLibraryList(state, viewModel::onAction, navigation, restoreFocus = cameBack)
+}
 
 /** The Library's tabs (#237) and the shown tab's [list] (MqTvTabs: slide, kept focus, Up and Back to the tabs). */
 @Composable
 fun TvLibraryTabsScreen(
     initial: TvLibraryTab = TvLibraryTab.Albums,
+    withHome: Boolean = false,
     list: @Composable (tab: TvLibraryTab, cameBack: Boolean) -> Unit,
-) = MqTvTabs(TvLibraryTab.entries, { stringResource(it.label) }, { it.name }, initial = initial.ordinal, content = list)
+) {
+    val tabs = TvLibraryTab.entries.filter { withHome || it != TvLibraryTab.Home }
+    MqTvTabs(tabs, {
+        stringResource(it.label)
+    }, { it.name }, initial = tabs.indexOf(initial).coerceAtLeast(0), content = list)
+}
 
 /** A genre's or a year's albums (#237): the album grid under the genre's name or the year. */
 @Composable

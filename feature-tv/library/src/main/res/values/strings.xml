@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="tv_library_home">Home</string>
     <string name="tv_library_albums">Albums</string>
     <string name="tv_library_artists">Artists</string>
     <string name="tv_library_playlists">Playlists</string>

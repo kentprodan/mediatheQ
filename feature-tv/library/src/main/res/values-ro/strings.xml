@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="tv_library_home">Acasă</string>
     <string name="tv_library_albums">Albume</string>
     <string name="tv_library_artists">Artiști</string>
     <string name="tv_library_playlists">Playlisturi</string>

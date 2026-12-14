@@ -475,11 +475,42 @@ class DefaultLibraryPreferencesRepositoryTest {
                     tvPosterAccent = true,
                     tvCardStyles = mapOf(HomeSection.ContinueWatching to TvCardStyle.Compact),
                     tvCardsPerScreen = mapOf(HomeSection.ContinueWatching to 2),
+                    tvMusicHome =
+                        TvHomeLayout(
+                            hidden = setOf(HomeSection.FavoriteAlbums),
+                            rowOrder = listOf("RecentlyAddedAlbums", "Shortcuts"),
+                            carousel = TvCarousel.Off,
+                            carouselSources = listOf(HomeSection.FavoriteAlbums),
+                            immersiveRows = setOf(HomeSection.RecentlyAddedAlbums),
+                            cardStyles = mapOf(HomeSection.Shortcuts to TvCardStyle.Classic),
+                            cardsPerScreen = mapOf(HomeSection.Shortcuts to 4),
+                        ),
                 )
 
             repository.setNavigation(chosen)
 
             assertThat(repository.preferences.first().navigation).isEqualTo(chosen)
+        }
+
+    @Test
+    fun `the Music Home layout drops unknown names and reads anything unreadable as the default (#622)`() =
+        runTest {
+            dataStore.edit {
+                it[stringPreferencesKey("tv_music_home")] =
+                    """{"hidden":["Gone","FavoriteAlbums"],"styles":{"Gone":"Compact","Shortcuts":"Nope"},"perScreen":{"Shortcuts":5}}"""
+            }
+            assertThat(
+                repository.preferences
+                    .first()
+                    .navigation.tvMusicHome,
+            ).isEqualTo(TvHomeLayout(hidden = setOf(HomeSection.FavoriteAlbums)))
+
+            dataStore.edit { it[stringPreferencesKey("tv_music_home")] = "not json" }
+            assertThat(
+                repository.preferences
+                    .first()
+                    .navigation.tvMusicHome,
+            ).isEqualTo(TvHomeLayout())
         }
 
     @Test
