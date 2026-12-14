@@ -24,4 +24,6 @@ data class AdvancedPreferences(
     val showTrackNumber: Boolean = false,
     /** Immersive: the status bar shows on a swipe. */
     val hideStatusBar: Boolean = false,
+    /** Asks GitHub for a newer version when the app starts (distribution, owner 2026-12-13). */
+    val checkUpdates: Boolean = true,
 )

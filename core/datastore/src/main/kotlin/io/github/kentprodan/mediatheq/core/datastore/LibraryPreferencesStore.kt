@@ -230,6 +230,7 @@ class LibraryPreferencesStore
                         corners = prefs[ADV_CORNERS],
                         showTrackNumber = prefs[ADV_TRACK_NUMBER],
                         hideStatusBar = prefs[ADV_HIDE_STATUS_BAR],
+                        checkUpdates = prefs[ADV_CHECK_UPDATES],
                     ),
                 offlineMode = prefs[OFFLINE_MODE],
                 autoOffline = prefs[AUTO_OFFLINE],
@@ -452,6 +453,7 @@ class LibraryPreferencesStore
                 prefs.put(ADV_CORNERS, advanced.corners)
                 prefs.put(ADV_TRACK_NUMBER, advanced.showTrackNumber)
                 prefs.put(ADV_HIDE_STATUS_BAR, advanced.hideStatusBar)
+                prefs.put(ADV_CHECK_UPDATES, advanced.checkUpdates)
             }
         }
 
@@ -678,6 +680,7 @@ class LibraryPreferencesStore
             val ADV_CORNERS = stringPreferencesKey("adv_corners")
             val ADV_TRACK_NUMBER = booleanPreferencesKey("adv_track_number")
             val ADV_HIDE_STATUS_BAR = booleanPreferencesKey("adv_hide_status_bar")
+            val ADV_CHECK_UPDATES = booleanPreferencesKey("adv_check_updates")
             val ALBUM_COLUMNS = intPreferencesKey("album_columns")
             val GENRES_GRID = booleanPreferencesKey("genres_grid")
             val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
@@ -834,6 +837,7 @@ data class StoredAdvanced(
     val corners: String? = null,
     val showTrackNumber: Boolean? = null,
     val hideStatusBar: Boolean? = null,
+    val checkUpdates: Boolean? = null,
 )
 
 /** Search page values as stored (#136); `null` = not set (a `null` track action = Same as default). */

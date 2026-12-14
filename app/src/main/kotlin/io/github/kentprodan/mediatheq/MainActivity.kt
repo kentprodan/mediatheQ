@@ -13,11 +13,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.core.content.FileProvider
@@ -152,6 +156,7 @@ class MainActivity : ComponentActivity() {
                             PlaybackErrorMessages(viewModel.playbackError, viewModel::dismissPlaybackError, snackbar)
                             RadioErrorMessages(radio.error, radio::dismissError, snackbar)
                             SlowStartMessages(viewModel.slowStart, viewModel::dismissSlowStart, snackbar)
+                            UpdateMessage(viewModel.update, viewModel::dismissUpdate, snackbar)
                             PlaylistEditMessages(
                                 viewModel.droppedPlaylistEdits,
                                 viewModel::dismissDroppedPlaylistEdits,
@@ -159,6 +164,26 @@ class MainActivity : ComponentActivity() {
                                 viewModel::dismissPlaylistAnswerFailed,
                                 snackbar,
                             )
+                            // After a crash the next start offers the log once (owner 2026-12-13); nothing is sent unasked.
+                            var crashed by rememberSaveable { mutableStateOf(log.crashedBefore()) }
+                            if (crashed) {
+                                val answered = {
+                                    log.forgetCrash()
+                                    crashed = false
+                                }
+                                MqDialog(
+                                    title = stringResource(R.string.crash_prompt_title),
+                                    confirmLabel = stringResource(R.string.crash_prompt_send),
+                                    onConfirm = {
+                                        answered()
+                                        exportLogs()
+                                    },
+                                    dismissLabel = stringResource(R.string.crash_prompt_later),
+                                    onDismiss = answered,
+                                ) {
+                                    Text(stringResource(R.string.crash_prompt_body))
+                                }
+                            }
                             viewModel.playlistConflict.collectAsStateWithLifecycle().value?.let { conflict ->
                                 // Three answers in the body; the dialog's own button and Back only hide it (#417).
                                 MqDialog(

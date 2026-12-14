@@ -19,11 +19,13 @@ import io.github.kentprodan.mediatheq.core.data.PlaylistRepository
 import io.github.kentprodan.mediatheq.core.data.SessionRepository
 import io.github.kentprodan.mediatheq.core.data.SessionState
 import io.github.kentprodan.mediatheq.core.data.SmartPresetOffer
+import io.github.kentprodan.mediatheq.core.data.UpdateCheck
 import io.github.kentprodan.mediatheq.core.data.UserDataRepository
 import io.github.kentprodan.mediatheq.core.data.VideoRepository
 import io.github.kentprodan.mediatheq.core.data.needsPin
 import io.github.kentprodan.mediatheq.core.designsystem.theme.MqThemeOptions
 import io.github.kentprodan.mediatheq.core.model.AppMode
+import io.github.kentprodan.mediatheq.core.model.AppRelease
 import io.github.kentprodan.mediatheq.core.model.MediaId
 import io.github.kentprodan.mediatheq.core.model.PlaylistConflict
 import io.github.kentprodan.mediatheq.core.model.PlaylistResolution
@@ -34,6 +36,7 @@ import io.github.kentprodan.mediatheq.core.playback.NowPlayingItem
 import io.github.kentprodan.mediatheq.core.playback.PlaybackConnection
 import io.github.kentprodan.mediatheq.core.playback.PlaybackError
 import io.github.kentprodan.mediatheq.core.playback.slowStarts
+import io.github.kentprodan.mediatheq.core.server.ClientInfo
 import io.github.kentprodan.mediatheq.core.ui.MediaListStyle
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -67,6 +70,9 @@ class MainViewModel
         private val playlists: PlaylistRepository? = null,
         /** The smart playlist presets step (#697); `null` in tests that do not need it. */
         presetOffer: SmartPresetOffer? = null,
+        /** The update check at start, against the running version in [client]; `null` in tests that do not need it. */
+        updateCheck: UpdateCheck? = null,
+        client: ClientInfo? = null,
     ) : ViewModel() {
         /** A page or player waiting for the PIN (#443), with whether the last try was wrong. */
         data class PinRequest(
@@ -254,7 +260,19 @@ class MainViewModel
             slowStartItem.value = null
         }
 
+        private val newerRelease = MutableStateFlow<AppRelease?>(null)
+
+        /** A newer release than this build, once per start, for one message (distribution, owner 2026-12-13). */
+        val update: StateFlow<AppRelease?> = newerRelease
+
+        fun dismissUpdate() {
+            newerRelease.value = null
+        }
+
         init {
+            if (updateCheck != null && client != null) {
+                viewModelScope.launch { newerRelease.value = updateCheck.newer(client.version) }
+            }
             // Always on, not only while the shell collects asksAppMode: onboarding is what is shown while signed out.
             viewModelScope.launch {
                 sessionRepository.session.first { it is SessionState.LoggedOut }

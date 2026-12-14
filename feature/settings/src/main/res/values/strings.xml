@@ -728,4 +728,7 @@
     <string name="settings_search_clear">Clear search</string>
     <string name="settings_search_results">Results</string>
     <string name="settings_search_none">No setting matches.</string>
+    <string name="settings_adv_updates">Updates</string>
+    <string name="settings_adv_check_updates">Check for updates</string>
+    <string name="settings_adv_check_updates_summary">When the app starts, asks GitHub for a newer version</string>
 </resources>
