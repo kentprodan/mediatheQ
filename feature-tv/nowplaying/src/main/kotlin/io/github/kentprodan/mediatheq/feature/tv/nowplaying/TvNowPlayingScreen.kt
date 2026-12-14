@@ -60,6 +60,7 @@ import io.github.kentprodan.mediatheq.core.designsystem.tv.component.MqTvListIte
 import io.github.kentprodan.mediatheq.core.designsystem.tv.component.MqTvMenu
 import io.github.kentprodan.mediatheq.core.designsystem.tv.component.MqTvMenuEntry
 import io.github.kentprodan.mediatheq.core.designsystem.tv.component.MqTvMessage
+import io.github.kentprodan.mediatheq.core.designsystem.tv.component.mqTvPointer
 import io.github.kentprodan.mediatheq.core.designsystem.tv.focusMemory
 import io.github.kentprodan.mediatheq.core.designsystem.tv.rememberFocusMemory
 import io.github.kentprodan.mediatheq.core.model.RepeatMode
@@ -248,6 +249,7 @@ private fun Progress(
         onClick = {},
         modifier =
             Modifier
+                .mqTvPointer()
                 .fillMaxWidth()
                 .semantics {
                     contentDescription = label
@@ -449,6 +451,7 @@ private fun Control(
     IconButton(
         onClick,
         modifier
+            .mqTvPointer()
             .size(if (large) 68.dp else 52.dp)
             .semantics { stateText?.let { stateDescription = it } },
         enabled = enabled,

@@ -89,6 +89,7 @@ import io.github.kentprodan.mediatheq.core.designsystem.tv.component.MqTvMenuEnt
 import io.github.kentprodan.mediatheq.core.designsystem.tv.component.MqTvMessage
 import io.github.kentprodan.mediatheq.core.designsystem.tv.component.MqTvSidePanel
 import io.github.kentprodan.mediatheq.core.designsystem.tv.component.cardWidth
+import io.github.kentprodan.mediatheq.core.designsystem.tv.component.mqTvPointer
 import io.github.kentprodan.mediatheq.core.model.Chapter
 import io.github.kentprodan.mediatheq.core.model.MediaSegment
 import io.github.kentprodan.mediatheq.core.model.MediaStreamInfo
@@ -349,7 +350,8 @@ fun TvPlayerScreen(
                         false
                     }
                 }
-            }.focusable(),
+            }.mqTvPointer()
+            .focusable(),
     ) {
         surface(zoom.scale)
         when (state) {
@@ -661,7 +663,8 @@ private fun Scrubber(
                         false
                     }
                 }
-            }.focusable(),
+            }.mqTvPointer()
+            .focusable(),
         focused = focused || target != null,
     ) { fraction ->
         val at = target ?: return@Progress
@@ -769,7 +772,7 @@ private fun BarIcon(
     onClick: () -> Unit,
 ) {
     // 40 dp like the bar's text buttons, one height across the row (owner 2026-12-09).
-    IconButton(onClick, Modifier.size(40.dp)) {
+    IconButton(onClick, Modifier.mqTvPointer().size(40.dp)) {
         Icon(
             icon,
             contentDescription = label,

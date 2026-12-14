@@ -25,6 +25,7 @@ import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
+import io.github.kentprodan.mediatheq.core.designsystem.tv.component.mqTvPointer
 import io.github.kentprodan.mediatheq.core.model.Lyrics
 import kotlin.time.Duration
 
@@ -74,7 +75,7 @@ fun TvLyricsPanel(
                     // Focusable only to scroll with the D-pad: select does nothing.
                     Surface(
                         onClick = {},
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.mqTvPointer().fillMaxWidth(),
                         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
                         colors =
                             ClickableSurfaceDefaults.colors(

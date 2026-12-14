@@ -11,6 +11,11 @@
         android:name="android.hardware.touchscreen"
         android:required="false" />
 
+    <!-- Works with a mouse and pointer remotes: the pointer focuses, a click presses OK (MqTvPointer). -->
+    <meta-data
+        android:name="android.software.leanback.supports_touch"
+        android:value="true" />
+
     <!-- Backup off (R9) and cleartext allowed here, restricted to local networks by CleartextPolicyInterceptor (ADR 0013). -->
     <application
         android:name=".MediatheqTvApplication"

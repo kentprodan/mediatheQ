@@ -60,8 +60,8 @@ fun MqTvButton(
         Text(text, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
     when (style) {
-        MqTvButtonStyle.Filled -> Button(onClick, modifier, enabled = enabled) { content() }
-        MqTvButtonStyle.Outlined -> OutlinedButton(onClick, modifier, enabled = enabled) { content() }
+        MqTvButtonStyle.Filled -> Button(onClick, modifier.mqTvPointer(), enabled = enabled) { content() }
+        MqTvButtonStyle.Outlined -> OutlinedButton(onClick, modifier.mqTvPointer(), enabled = enabled) { content() }
     }
 }
 
@@ -79,9 +79,9 @@ fun MqTvIconButton(
     outlined: Boolean = true,
 ) {
     if (outlined) {
-        OutlinedIconButton(onClick, modifier, enabled = enabled) { Icon(icon, contentDescription) }
+        OutlinedIconButton(onClick, modifier.mqTvPointer(), enabled = enabled) { Icon(icon, contentDescription) }
     } else {
-        IconButton(onClick, modifier, enabled = enabled) { Icon(icon, contentDescription) }
+        IconButton(onClick, modifier.mqTvPointer(), enabled = enabled) { Icon(icon, contentDescription) }
     }
 }
 
@@ -101,7 +101,7 @@ fun MqTvWideButton(
     val colors = MaterialTheme.colorScheme
     Surface(
         onClick = onClick,
-        modifier = modifier,
+        modifier = modifier.mqTvPointer(),
         shape = ClickableSurfaceDefaults.shape(shape = BUTTON_CORNERS),
         scale = ClickableSurfaceDefaults.scale(focusedScale = FOCUSED_SCALE),
         colors =
@@ -148,7 +148,7 @@ fun MqTvImageButton(
     val name = listOfNotNull(label, supporting).joinToString(", ")
     Surface(
         onClick = onClick,
-        modifier = modifier.semantics { contentDescription = name },
+        modifier = modifier.mqTvPointer().semantics { contentDescription = name },
         shape = ClickableSurfaceDefaults.shape(shape = BUTTON_CORNERS),
         scale = ClickableSurfaceDefaults.scale(focusedScale = FOCUSED_SCALE),
     ) {

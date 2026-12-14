@@ -44,6 +44,7 @@ import io.github.kentprodan.mediatheq.core.designsystem.tv.component.MqTvIconBut
 import io.github.kentprodan.mediatheq.core.designsystem.tv.component.MqTvMenu
 import io.github.kentprodan.mediatheq.core.designsystem.tv.component.MqTvMenuEntry
 import io.github.kentprodan.mediatheq.core.designsystem.tv.component.MqTvMessage
+import io.github.kentprodan.mediatheq.core.designsystem.tv.component.mqTvPointer
 import io.github.kentprodan.mediatheq.core.model.MediaId
 import io.github.kentprodan.mediatheq.core.model.TvTitlePage
 import io.github.kentprodan.mediatheq.core.model.Video
@@ -297,7 +298,7 @@ private fun Seasons(
         state.seasons.forEachIndexed { i, season ->
             Tab(
                 selected = i == selected,
-                modifier = Modifier.focusRequester(requesters[i]),
+                modifier = Modifier.focusRequester(requesters[i]).mqTvPointer(),
                 onFocus = { if (i != selected) onAction(TvSeriesPageAction.SelectSeason(season.id)) },
                 colors =
                     TabDefaults.pillIndicatorTabColors(

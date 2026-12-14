@@ -39,6 +39,7 @@ import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import io.github.kentprodan.mediatheq.core.data.Account
 import io.github.kentprodan.mediatheq.core.designsystem.tv.MqTvIcons
+import io.github.kentprodan.mediatheq.core.designsystem.tv.component.mqTvPointer
 import io.github.kentprodan.mediatheq.core.ui.tv.MqTvAvatar
 import io.github.kentprodan.mediatheq.feature.tv.onboarding.R
 
@@ -97,7 +98,7 @@ fun TvProfilesScreen(
             }
             OutlinedButton(
                 onAdd,
-                if (profiles.isEmpty()) Modifier.focusRequester(first) else Modifier,
+                (if (profiles.isEmpty()) Modifier.focusRequester(first) else Modifier).mqTvPointer(),
             ) {
                 Icon(MqTvIcons.Add, null, Modifier.size(20.dp))
                 Spacer(Modifier.width(8.dp))
@@ -123,7 +124,7 @@ private fun Profile(
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Surface(
             onClick = onClick,
-            modifier = modifier.onFocusChanged { focused = it.isFocused },
+            modifier = modifier.mqTvPointer().onFocusChanged { focused = it.isFocused },
             shape = ClickableSurfaceDefaults.shape(CircleShape),
             colors =
                 ClickableSurfaceDefaults.colors(
