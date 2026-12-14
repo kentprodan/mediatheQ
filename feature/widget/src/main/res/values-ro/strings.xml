@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_now_playing_label">Player mediatheQ</string>
+    <string name="widget_now_playing_description">Ce se aude acum, cu redare, anterior și următor</string>
+    <string name="widget_nothing_playing">Nu se aude nimic</string>
+    <string name="widget_resume">Apasă redare ca să continui</string>
+    <string name="widget_play">Redă</string>
+    <string name="widget_pause">Pauză</string>
+    <string name="widget_previous">Anterior</string>
+    <string name="widget_next">Următor</string>
+</resources>

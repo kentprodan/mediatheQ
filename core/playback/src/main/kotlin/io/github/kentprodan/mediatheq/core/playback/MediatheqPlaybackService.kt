@@ -207,6 +207,8 @@ class MediatheqPlaybackService : MediaLibraryService() {
 
     @Inject lateinit var sleepTimer: SleepTimer
 
+    @Inject lateinit var widgetState: NowPlayingWidgetState
+
     @Inject
     @DownloadCache
     lateinit var downloadCache: Cache
@@ -432,6 +434,8 @@ class MediatheqPlaybackService : MediaLibraryService() {
                 playerDispatcher = Dispatchers.Main,
             )
         player.addListener(ReportingListener(player, reporter))
+        // The home screen widget (owner 2026-12-13) reads this, never a controller.
+        player.addListener(WidgetStateListener(player, widgetState))
         resumeListener =
             ResumeListener(
                 player,
@@ -1294,6 +1298,7 @@ class MediatheqPlaybackService : MediaLibraryService() {
 
     override fun onDestroy() {
         Media3Log.setLogger(Media3Log.Logger.DEFAULT)
+        widgetState.set(null)
         subtitleDelayJob?.cancel()
         detailsLogJob?.cancel()
         trackJob?.cancel()
