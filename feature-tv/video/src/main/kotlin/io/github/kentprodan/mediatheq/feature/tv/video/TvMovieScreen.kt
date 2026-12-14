@@ -180,7 +180,8 @@ private fun MovieBackdrop(
                 .size(BLUR_WIDTH, BLUR_HEIGHT)
                 .build()
         }
-    val softness by animateFloatAsState(if (soft) 1f else 0f, tween(SOFT_MILLIS), label = "soft")
+    // Read only while drawing: the fade redraws the layer, it does not recompose the page.
+    val softness = animateFloatAsState(if (soft) 1f else 0f, tween(SOFT_MILLIS), label = "soft")
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.align(Alignment.TopEnd).fillMaxWidth(BACKDROP_WIDTH).aspectRatio(16 / 9f)) {
             AsyncImage(artwork, contentDescription = null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
@@ -196,16 +197,14 @@ private fun MovieBackdrop(
                     ).background(Brush.verticalGradient(0.55f to Color.Transparent, 1f to background)),
             )
         }
-        if (softness > 0f) {
-            Box(Modifier.fillMaxSize().graphicsLayer { alpha = softness }) {
-                AsyncImage(
-                    tiny,
-                    contentDescription = null,
-                    Modifier.matchParentSize(),
-                    contentScale = ContentScale.Crop,
-                )
-                Box(Modifier.matchParentSize().background(background.copy(alpha = SOFT_DIM)))
-            }
+        Box(Modifier.fillMaxSize().graphicsLayer { alpha = softness.value }) {
+            AsyncImage(
+                tiny,
+                contentDescription = null,
+                Modifier.matchParentSize(),
+                contentScale = ContentScale.Crop,
+            )
+            Box(Modifier.matchParentSize().background(background.copy(alpha = SOFT_DIM)))
         }
     }
 }

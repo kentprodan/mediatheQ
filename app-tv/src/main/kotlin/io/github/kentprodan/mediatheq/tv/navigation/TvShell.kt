@@ -356,8 +356,9 @@ fun TvFrame(
     // The top bar slides away once the person goes down into the screen, and comes back when it takes focus (Google TV).
     var barHidden by remember { mutableStateOf(false) }
     if (state.open) barHidden = false
+    val barTarget = if (showMenu && top && !barHidden) 1f else 0f
     val barShown by animateFloatAsState(
-        if (showMenu && top && !barHidden) 1f else 0f,
+        barTarget,
         spring(stiffness = Spring.StiffnessMediumLow),
         label = "topBar",
     )
@@ -388,8 +389,9 @@ fun TvFrame(
                 .fillMaxSize()
                 .padding(start = if (showMenu && !top) MENU_SPACE else 0.dp)
                 .layout { measurable, constraints ->
-                    // Top bar: the screen starts under it, and moves up as it slides away.
-                    val space = (TOP_BAR_HEIGHT.toPx() * barShown).toInt()
+                    // Top bar: the screen starts under it. Its size follows the bar's target, not the animation, so it
+                    // is measured once per slide, not on every frame; the slide itself is the translation below.
+                    val space = (TOP_BAR_HEIGHT.toPx() * barTarget).toInt()
                     val placeable =
                         measurable.measure(
                             constraints.copy(maxHeight = constraints.maxHeight - space, minHeight = 0),
@@ -403,6 +405,7 @@ fun TvFrame(
                     // here, the animation redraws the layer only.
                     translationX =
                         push * (islandEnd + PUSH_GAP.toPx() - (MENU_SPACE + SCREEN_MARGIN).toPx()).coerceAtLeast(0f)
+                    translationY = (barShown - barTarget) * TOP_BAR_HEIGHT.toPx()
                 }.onFocusChanged { if (it.hasFocus && state.reopen) state.focusActive() }
                 .focusRequester(screen)
                 .focusRestorer()

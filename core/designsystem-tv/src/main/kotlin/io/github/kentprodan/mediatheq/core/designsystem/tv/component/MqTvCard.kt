@@ -1,5 +1,7 @@
 package io.github.kentprodan.mediatheq.core.designsystem.tv.component
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -17,11 +19,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -90,7 +97,7 @@ fun MqTvCard(
     val scale = CardDefaults.scale(focusedScale = FOCUSED_SCALE)
     // Classic, Compact and Wide classic: the card's own focus drives its pulsing outline.
     val source = remember { MutableInteractionSource() }
-    val border = pulsingBorder(source)
+    val border = CardDefaults.border(focusedBorder = Border.None)
     val colors = translucentColors()
     // Standard and Wide standard keep their text outside the focusable card: the card itself carries it for
     // TalkBack, and the visible text is left out of the semantics.
@@ -142,7 +149,7 @@ fun MqTvCard(
                 colors = colors,
                 image = { picture() },
                 title = titleText,
-                modifier = sized.mqTvPointer(),
+                modifier = sized.mqTvPointer().pulsingOutline(source),
                 onLongClick = onLongClick,
                 subtitle = subtitleText,
                 scale = scale,
@@ -157,7 +164,7 @@ fun MqTvCard(
                 colors = colors,
                 image = { picture() },
                 title = titleText,
-                modifier = sized.mqTvPointer(),
+                modifier = sized.mqTvPointer().pulsingOutline(source),
                 onLongClick = onLongClick,
                 subtitle = subtitleText,
                 scale = scale,
@@ -181,7 +188,7 @@ fun MqTvCard(
                 colors = colors,
                 image = { picture() },
                 title = titleText,
-                modifier = sized.mqTvPointer(),
+                modifier = sized.mqTvPointer().pulsingOutline(source),
                 onLongClick = onLongClick,
                 subtitle = subtitleText,
                 scale = scale,
@@ -201,10 +208,10 @@ private fun ImageCard(
     picture: @Composable () -> Unit,
 ) = Card(
     onClick = onClick,
-    modifier = Modifier.mqTvPointer().semantics { contentDescription = label },
+    modifier = Modifier.mqTvPointer().pulsingOutline(source).semantics { contentDescription = label },
     onLongClick = onLongClick,
     scale = scale,
-    border = pulsingBorder(source),
+    border = CardDefaults.border(focusedBorder = Border.None),
     interactionSource = source,
 ) { picture() }
 
@@ -243,27 +250,35 @@ private fun ContentBlock(
 
 /**
  * The focused card's thin white outline breathes (owner 2026-12-14, as on Google TV): bright, then dimmer, and back.
- * Only the focused card runs the animation.
+ * Drawn here instead of tv-material's border, and the pulse and the focus scale read only while drawing: a card's
+ * Border is fixed at composition, so a pulsing one recomposed the focused card on every frame.
  */
 @Composable
-private fun pulsingBorder(source: InteractionSource): CardBorder {
+private fun Modifier.pulsingOutline(source: InteractionSource): Modifier {
     val focused by source.collectIsFocusedAsState()
-    val alpha =
-        if (focused) {
-            rememberInfiniteTransition(label = "focusPulse")
-                .animateFloat(
-                    1f,
-                    PULSE_LOW,
-                    infiniteRepeatable(tween(PULSE_MILLIS), RepeatMode.Reverse),
-                    label = "focusPulse",
-                ).value
-        } else {
-            1f
+    if (!focused) return this
+    // The card's own focus scale is applied inside it, after this modifier: the outline grows with it, same timing.
+    // Only the focused card holds this state, not every card of a row.
+    val grow = remember { Animatable(1f) }
+    LaunchedEffect(grow) { grow.animateTo(FOCUSED_SCALE, tween(SCALE_MILLIS, easing = SCALE_EASING)) }
+    val pulse =
+        rememberInfiniteTransition(label = "focusPulse").animateFloat(
+            1f,
+            PULSE_LOW,
+            infiniteRepeatable(tween(PULSE_MILLIS), RepeatMode.Reverse),
+            label = "focusPulse",
+        )
+    val shape = MaterialTheme.shapes.medium
+    // The outline and stroke are built once per size; each frame only draws them.
+    return drawWithCache {
+        val outline = shape.createOutline(size, layoutDirection, this)
+        val stroke = Stroke(FOCUS_BORDER.toPx())
+        onDrawWithContent {
+            drawContent()
+            val s = grow.value
+            scale(s, s) { drawOutline(outline, Color.White, alpha = pulse.value, style = stroke) }
         }
-    return CardDefaults.border(
-        focusedBorder =
-            Border(BorderStroke(FOCUS_BORDER, Color.White.copy(alpha = alpha)), shape = MaterialTheme.shapes.medium),
-    )
+    }
 }
 
 /** Translucent cards (owner 2026-12-14): the page's color shows through, as on Google TV. */
@@ -287,3 +302,7 @@ private val WIDE_PADDING_H = 16.dp
 private val FOCUS_BORDER = 2.dp
 private const val PULSE_LOW = 0.35f
 private const val PULSE_MILLIS = 1000
+
+// tv-material's focus scale timing (SurfaceScaleTokens), so the outline grows with the card.
+private const val SCALE_MILLIS = 300
+private val SCALE_EASING = CubicBezierEasing(0f, 0f, 0.2f, 1f)
