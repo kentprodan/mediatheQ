@@ -133,4 +133,10 @@
     <string name="smart_preset_favorites_body">Piesele favorite, cele noi întâi</string>
     <string name="smart_preset_rarely_played">Rar ascultate</string>
     <string name="smart_preset_rarely_played_body">Ascultate o dată sau de două ori</string>
+    <string name="smart_server_copy">Arată și pe server</string>
+    <string name="smart_delete_server_copy">Șterge și copia de pe server</string>
+    <string name="smart_server_copy_lost_title">Copia de pe server a fost ștearsă</string>
+    <string name="smart_server_copy_lost_body">Cineva a șters copia acestui playlist de pe server. Playlistul inteligent rămâne pe telefon.</string>
+    <string name="smart_server_copy_recreate">Recreează</string>
+    <string name="smart_server_copy_keep_phone">Păstrează doar pe telefon</string>
 </resources>

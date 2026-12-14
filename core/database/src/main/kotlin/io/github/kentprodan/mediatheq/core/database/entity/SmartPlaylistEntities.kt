@@ -11,6 +11,10 @@ data class SmartPlaylistEntity(
     val name: String,
     val definition: String,
     val seed: Long,
+    /** The server playlist kept in step with it (#698), as "serverId:itemId"; `null` = phone only. */
+    @ColumnInfo(name = "server_copy") val serverCopy: String? = null,
+    /** The server copy was deleted: the page says so once. */
+    @ColumnInfo(name = "server_copy_lost", defaultValue = "0") val serverCopyLost: Boolean = false,
 )
 
 /** The tracks a smart playlist matched last, in order (#695). */

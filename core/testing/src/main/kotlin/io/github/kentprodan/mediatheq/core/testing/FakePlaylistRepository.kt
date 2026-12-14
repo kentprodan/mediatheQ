@@ -9,9 +9,11 @@ import io.github.kentprodan.mediatheq.core.model.MediaId
 import io.github.kentprodan.mediatheq.core.model.Playlist
 import io.github.kentprodan.mediatheq.core.model.PlaylistConflict
 import io.github.kentprodan.mediatheq.core.model.PlaylistResolution
+import io.github.kentprodan.mediatheq.core.model.Track
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
+import kotlin.time.Duration
 
 /**
  * [PlaylistRepository] in memory, for ViewModel tests: edits change [playlists] and [items] at once, are recorded in
@@ -46,9 +48,16 @@ class FakePlaylistRepository : PlaylistRepository {
         return MqResult.Success(id)
     }
 
+    /** Playlists deleted on the server: [refresh] answers `NotFound`. */
+    val gone = mutableSetOf<MediaId>()
+
+    /** [add] appends entries (ids "n1", "n2"...), as a server that answers at once (#698). */
+    var addAppends = false
+    private var nextEntry = 0
+
     override suspend fun refresh(id: MediaId): MqResult<Unit> {
         refreshes += id
-        return MqResult.Success(Unit)
+        return if (id in gone) MqResult.Failure(MqError.NotFound) else MqResult.Success(Unit)
     }
 
     override suspend fun rename(
@@ -70,7 +79,21 @@ class FakePlaylistRepository : PlaylistRepository {
             calls += call
             return MqResult.Failure(it)
         }
-        return edit(call) {}
+        return edit(call) {
+            if (addAppends) {
+                val list = items.value[id].orEmpty()
+                items.value +=
+                    id to
+                    list +
+                    trackIds.mapIndexed { i, track ->
+                        PlaylistItem(
+                            "n${++nextEntry}",
+                            list.size + i,
+                            Track(track, track.itemId, emptyList(), Duration.ZERO),
+                        )
+                    }
+            }
+        }
     }
 
     override suspend fun remove(

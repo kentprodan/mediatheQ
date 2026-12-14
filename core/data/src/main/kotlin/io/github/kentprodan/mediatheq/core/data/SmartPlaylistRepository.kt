@@ -1,9 +1,14 @@
 package io.github.kentprodan.mediatheq.core.data
 
 import androidx.room3.RoomRawQuery
+import io.github.kentprodan.mediatheq.core.common.MqError
+import io.github.kentprodan.mediatheq.core.common.MqResult
+import io.github.kentprodan.mediatheq.core.common.map
 import io.github.kentprodan.mediatheq.core.database.dao.SmartPlaylistDao
 import io.github.kentprodan.mediatheq.core.database.entity.SmartMatchRow
 import io.github.kentprodan.mediatheq.core.database.entity.SmartPlaylistEntity
+import io.github.kentprodan.mediatheq.core.model.MediaId
+import io.github.kentprodan.mediatheq.core.model.ServerId
 import io.github.kentprodan.mediatheq.core.model.SmartLimit
 import io.github.kentprodan.mediatheq.core.model.SmartLimitUnit
 import io.github.kentprodan.mediatheq.core.model.SmartMatch
@@ -53,7 +58,26 @@ interface SmartPlaylistRepository {
     /** Stores [playlist] (a new one when its id is 0) and matches its tracks again; returns its id. */
     suspend fun save(playlist: SmartPlaylist): Long
 
-    suspend fun delete(id: Long)
+    /** Deletes the rules; [alsoServerCopy] deletes the server copy too (#698). */
+    suspend fun delete(
+        id: Long,
+        alsoServerCopy: Boolean = false,
+    )
+
+    /**
+     * Turns the server copy on (#698: one normal playlist of the same name, created now and kept in step) or off (the
+     * server playlist stays, no longer updated). Fails when the server cannot create it.
+     */
+    suspend fun setServerCopy(
+        id: Long,
+        on: Boolean,
+    ): MqResult<Unit>
+
+    /** The "server copy was deleted" notice was answered: [recreate] makes a new one. */
+    suspend fun answerServerCopyLost(
+        id: Long,
+        recreate: Boolean,
+    )
 
     /**
      * Matches the tracks again. A random order keeps its tracks in place and adds new ones last; [reshuffle] ("Update
@@ -74,6 +98,8 @@ class DefaultSmartPlaylistRepository
         private val dao: SmartPlaylistDao,
         private val clock: Clock,
         private val filter: OfflineFilter,
+        /** The server copies (#698); `null` in tests that do not need them. */
+        private val serverPlaylists: PlaylistRepository? = null,
     ) : SmartPlaylistRepository {
         override fun playlists(): Flow<List<SmartPlaylist>> = dao.playlists().map { rows -> rows.map { it.toDomain() } }
 
@@ -88,14 +114,26 @@ class DefaultSmartPlaylistRepository
         override suspend fun rename(
             id: Long,
             name: String,
-        ) = dao.rename(id, name)
+        ) {
+            dao.rename(id, name)
+            dao
+                .playlist(id)
+                ?.toDomain()
+                ?.serverCopy
+                ?.let { serverPlaylists?.rename(it, name) }
+        }
 
         override suspend fun save(playlist: SmartPlaylist): Long {
             val definition = playlist.toJson()
             val id =
                 if (playlist.id == 0L) {
                     dao.insert(
-                        SmartPlaylistEntity(name = playlist.name, definition = definition, seed = Random.nextLong()),
+                        SmartPlaylistEntity(
+                            name = playlist.name,
+                            definition = definition,
+                            seed = Random.nextLong(),
+                            serverCopy = playlist.serverCopy?.toString(),
+                        ),
                     )
                 } else {
                     val stored = dao.playlist(playlist.id) ?: return playlist.id
@@ -106,7 +144,47 @@ class DefaultSmartPlaylistRepository
             return id
         }
 
-        override suspend fun delete(id: Long) = dao.delete(id)
+        override suspend fun delete(
+            id: Long,
+            alsoServerCopy: Boolean,
+        ) {
+            val copy = dao.playlist(id)?.toDomain()?.serverCopy
+            dao.delete(id)
+            if (alsoServerCopy && copy != null) serverPlaylists?.delete(copy)
+        }
+
+        override suspend fun setServerCopy(
+            id: Long,
+            on: Boolean,
+        ): MqResult<Unit> {
+            val stored = dao.playlist(id) ?: return MqResult.Failure(MqError.NotFound)
+            val playlists = serverPlaylists ?: return MqResult.Failure(MqError.NotFound)
+            if (!on) {
+                dao.update(stored.copy(serverCopy = null, serverCopyLost = false))
+                return MqResult.Success(Unit)
+            }
+            if (stored.serverCopy != null) return MqResult.Success(Unit)
+            return when (val created = playlists.create(stored.name)) {
+                is MqResult.Failure -> {
+                    created.map {}
+                }
+
+                is MqResult.Success -> {
+                    dao.update(stored.copy(serverCopy = created.value.toString(), serverCopyLost = false))
+                    refresh(id)
+                    MqResult.Success(Unit)
+                }
+            }
+        }
+
+        override suspend fun answerServerCopyLost(
+            id: Long,
+            recreate: Boolean,
+        ) {
+            val stored = dao.playlist(id) ?: return
+            dao.update(stored.copy(serverCopyLost = false))
+            if (recreate) setServerCopy(id, on = true)
+        }
 
         override suspend fun refresh(
             id: Long,
@@ -121,6 +199,14 @@ class DefaultSmartPlaylistRepository
             val previous = if (reshuffle) emptyList() else dao.trackIds(id)
             val ordered = smartOrder(playlist, matches(playlist), previous, stored.seed)
             if (ordered != previous) dao.replaceTracks(id, ordered)
+            val copy = playlist.serverCopy
+            if (copy != null && serverPlaylists != null) {
+                val desired = ordered.map { MediaId(copy.serverId, it) }
+                if (!mirror(serverPlaylists, copy, desired)) {
+                    // Deleted on the server: phone only from now on, and the page says so once.
+                    dao.playlist(id)?.let { dao.update(it.copy(serverCopy = null, serverCopyLost = true)) }
+                }
+            }
             return ordered
         }
 
@@ -145,7 +231,16 @@ class DefaultSmartPlaylistRepository
         }
     }
 
-private fun SmartPlaylistEntity.toDomain(): SmartPlaylist = smartPlaylist(definition).copy(id = id, name = name)
+private fun SmartPlaylistEntity.toDomain(): SmartPlaylist =
+    smartPlaylist(definition).copy(
+        id = id,
+        name = name,
+        serverCopy =
+            serverCopy?.let {
+                MediaId(ServerId(it.substringBeforeLast(':')), it.substringAfterLast(':'))
+            },
+        serverCopyLost = serverCopyLost,
+    )
 
 /** The rules as stored: JSON, so a field added later reads as its default. */
 internal fun SmartPlaylist.toJson(): String =

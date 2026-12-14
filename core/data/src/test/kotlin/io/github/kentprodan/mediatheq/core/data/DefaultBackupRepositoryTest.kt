@@ -13,6 +13,7 @@ import io.github.kentprodan.mediatheq.core.datastore.LibraryPreferencesStore
 import io.github.kentprodan.mediatheq.core.datastore.SavedAccount
 import io.github.kentprodan.mediatheq.core.datastore.SettingsBackupStore
 import io.github.kentprodan.mediatheq.core.datastore.StoredAccount
+import io.github.kentprodan.mediatheq.core.model.MediaId
 import io.github.kentprodan.mediatheq.core.model.ServerId
 import io.github.kentprodan.mediatheq.core.server.ClientInfo
 import io.github.kentprodan.mediatheq.core.testing.FakeAccountDatabases
@@ -125,7 +126,7 @@ class DefaultBackupRepositoryTest {
                     smart,
                 )
             accounts.save(home)
-            val loved = SmartPreset.Favorites.playlist("Loved")
+            val loved = SmartPreset.Favorites.playlist("Loved").copy(serverCopy = MediaId(ServerId("s1"), "copy1"))
             smart.save(loved)
             withSmart.write(uri("b.json"))
             smart.stored.value = emptyList()

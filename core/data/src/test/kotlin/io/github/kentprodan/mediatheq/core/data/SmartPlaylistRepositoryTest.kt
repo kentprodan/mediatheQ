@@ -19,6 +19,8 @@ import io.github.kentprodan.mediatheq.core.database.entity.TrackGenreEntity
 import io.github.kentprodan.mediatheq.core.database.entity.TrackGenreStaging
 import io.github.kentprodan.mediatheq.core.database.entity.TrackStaging
 import io.github.kentprodan.mediatheq.core.database.entity.UserDataColumns
+import io.github.kentprodan.mediatheq.core.model.MediaId
+import io.github.kentprodan.mediatheq.core.model.ServerId
 import io.github.kentprodan.mediatheq.core.model.SmartField
 import io.github.kentprodan.mediatheq.core.model.SmartLimit
 import io.github.kentprodan.mediatheq.core.model.SmartLimitUnit
@@ -30,6 +32,7 @@ import io.github.kentprodan.mediatheq.core.model.SmartSort
 import io.github.kentprodan.mediatheq.core.testing.FakeDownloadRepository
 import io.github.kentprodan.mediatheq.core.testing.FakeLibraryPreferencesRepository
 import io.github.kentprodan.mediatheq.core.testing.FakeNetworkMonitor
+import io.github.kentprodan.mediatheq.core.testing.FakePlaylistRepository
 import io.github.kentprodan.mediatheq.core.testing.TestClock
 import io.github.kentprodan.mediatheq.core.testing.inMemoryDatabase
 import kotlinx.coroutines.flow.first
@@ -47,11 +50,14 @@ import kotlin.time.Instant
 class SmartPlaylistRepositoryTest {
     private val database = inMemoryDatabase()
     private val now = Instant.fromEpochSeconds(0) + 1000.days
+    private val serverPlaylists = FakePlaylistRepository().apply { addAppends = true }
+
     private val repository =
         DefaultSmartPlaylistRepository(
             database.smartPlaylistDao(),
             TestClock(now),
             OfflineFilter(FakeLibraryPreferencesRepository(), FakeNetworkMonitor()) { FakeDownloadRepository() },
+            serverPlaylists,
         )
 
     @After
@@ -282,6 +288,40 @@ class SmartPlaylistRepositoryTest {
             val second = repository.refresh(id)
             assertThat(second.take(3)).isEqualTo(first)
             assertThat(second.last()).isEqualTo("t4")
+        }
+
+    @Test
+    fun `the server copy is created once, follows renames, and turns off with a notice when deleted on the server`() =
+        runTest {
+            library()
+            val id =
+                repository.save(
+                    SmartPlaylist(
+                        name = "x",
+                        sort = SmartSort.Title,
+                        rules = listOf(rule(SmartField.Codec, SmartOp.Is, "flac")),
+                    ),
+                )
+            val copy = MediaId(ServerId("s"), "server-copy")
+            serverPlaylists.createdId = copy
+
+            repository.setServerCopy(id, on = true)
+            repository.setServerCopy(id, on = true)
+            repository.rename(id, "Lossless")
+
+            assertThat(serverPlaylists.calls.filter { it.startsWith("create") || it.startsWith("rename") })
+                .containsExactly("create:x", "rename:server-copy:Lossless")
+            assertThat(
+                serverPlaylists.items.value[copy]!!.map {
+                    it.track.title
+                },
+            ).isEqualTo(repository.tracks(id).first().map { it.id.itemId })
+            serverPlaylists.gone += copy
+            repository.refresh(id)
+            assertThat(repository.playlist(id).first()!!.serverCopy).isNull()
+            assertThat(repository.playlist(id).first()!!.serverCopyLost).isTrue()
+            repository.answerServerCopyLost(id, recreate = false)
+            assertThat(repository.playlist(id).first()!!.serverCopyLost).isFalse()
         }
 
     @Test

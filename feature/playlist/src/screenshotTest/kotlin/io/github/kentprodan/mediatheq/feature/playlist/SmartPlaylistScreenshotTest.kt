@@ -1,8 +1,11 @@
 package io.github.kentprodan.mediatheq.feature.playlist
 
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import com.android.tools.screenshot.PreviewTest
 import io.github.kentprodan.mediatheq.core.data.SmartPreset
+import io.github.kentprodan.mediatheq.core.designsystem.component.MqDialogContent
 import io.github.kentprodan.mediatheq.core.designsystem.preview.MqPreviews
 import io.github.kentprodan.mediatheq.core.designsystem.theme.MediatheqTheme
 import io.github.kentprodan.mediatheq.core.model.MediaId
@@ -92,4 +95,21 @@ fun SmartPresetsOnboardingScreenshot() =
             onAction = {},
             onBack = null,
         )
+    }
+
+/** The server copy was deleted (#698): the page says so once, with Recreate and Keep on phone only. */
+@PreviewTest
+@MqPreviews
+@Composable
+fun SmartPlaylistServerCopyLostScreenshot() =
+    MediatheqTheme {
+        MqDialogContent(
+            title = stringResource(R.string.smart_server_copy_lost_title),
+            confirmLabel = stringResource(R.string.smart_server_copy_recreate),
+            onConfirm = {},
+            dismissLabel = stringResource(R.string.smart_server_copy_keep_phone),
+            onDismiss = {},
+        ) {
+            Text(stringResource(R.string.smart_server_copy_lost_body))
+        }
     }

@@ -1,5 +1,6 @@
 package io.github.kentprodan.mediatheq.core.testing
 
+import io.github.kentprodan.mediatheq.core.common.MqResult
 import io.github.kentprodan.mediatheq.core.data.SmartPlaylistRepository
 import io.github.kentprodan.mediatheq.core.model.SmartPlaylist
 import io.github.kentprodan.mediatheq.core.model.Track
@@ -34,7 +35,32 @@ class FakeSmartPlaylistRepository : SmartPlaylistRepository {
         return id
     }
 
-    override suspend fun delete(id: Long) = stored.update { list -> list.filterNot { it.id == id } }
+    /** "delete:1:true", "copy:1:true", "lost:1:false": the server copy calls (#698). */
+    val serverCalls = mutableListOf<String>()
+
+    override suspend fun delete(
+        id: Long,
+        alsoServerCopy: Boolean,
+    ) {
+        serverCalls += "delete:$id:$alsoServerCopy"
+        stored.update { list -> list.filterNot { it.id == id } }
+    }
+
+    override suspend fun setServerCopy(
+        id: Long,
+        on: Boolean,
+    ): MqResult<Unit> {
+        serverCalls += "copy:$id:$on"
+        return MqResult.Success(Unit)
+    }
+
+    override suspend fun answerServerCopyLost(
+        id: Long,
+        recreate: Boolean,
+    ) {
+        serverCalls += "lost:$id:$recreate"
+        stored.update { list -> list.map { if (it.id == id) it.copy(serverCopyLost = false) else it } }
+    }
 
     override suspend fun refresh(
         id: Long,

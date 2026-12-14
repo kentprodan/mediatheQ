@@ -45,7 +45,7 @@ enum class SmartPreset(
         SmartPlaylist(name = name, rules = rules, sort = sort, descending = descending, limit = limit)
 
     /** [playlist] is this preset, whatever its name: added already (an edited one no longer counts). */
-    fun isIn(playlist: SmartPlaylist): Boolean = playlist.copy(id = 0, name = "") == playlist(name = "")
+    fun isIn(playlist: SmartPlaylist): Boolean = playlist.sameRulesAs(playlist(name = ""))
 }
 
 private fun rule(

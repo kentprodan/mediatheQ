@@ -13,7 +13,16 @@ data class SmartPlaylist(
     val descending: Boolean = false,
     /** `null`: every matching track. */
     val limit: SmartLimit? = null,
-)
+    /** The server playlist kept in step with this one (#698); `null` = phone only. */
+    val serverCopy: MediaId? = null,
+    /** The server copy was deleted by someone: the page tells once. */
+    val serverCopyLost: Boolean = false,
+) {
+    /** The same rules, order and limit: what the playlist is, whatever its name or server copy. */
+    fun sameRulesAs(other: SmartPlaylist): Boolean =
+        match == other.match && rules == other.rules && sort == other.sort && descending == other.descending &&
+            limit == other.limit
+}
 
 enum class SmartMatch { All, Any }
 

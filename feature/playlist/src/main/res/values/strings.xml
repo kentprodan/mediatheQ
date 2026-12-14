@@ -132,4 +132,10 @@
     <string name="smart_preset_favorites_body">Your favorite tracks, newest first</string>
     <string name="smart_preset_rarely_played">Rarely played</string>
     <string name="smart_preset_rarely_played_body">Played once or twice</string>
+    <string name="smart_server_copy">Show on the server too</string>
+    <string name="smart_delete_server_copy">Also delete the copy on the server</string>
+    <string name="smart_server_copy_lost_title">The server copy was deleted</string>
+    <string name="smart_server_copy_lost_body">Someone deleted this playlist\'s copy on the server. The smart playlist stays on this phone.</string>
+    <string name="smart_server_copy_recreate">Recreate</string>
+    <string name="smart_server_copy_keep_phone">Keep on phone only</string>
 </resources>

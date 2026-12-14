@@ -80,10 +80,11 @@ class SmartPlaylistViewModelTest {
             val viewModel = SmartPlaylistViewModel(1, repository, playback, commands, downloads)
             backgroundScope.launch { viewModel.uiState.collect() }
 
-            viewModel.onAction(SmartPlaylistAction.Delete)
+            viewModel.onAction(SmartPlaylistAction.Delete(alsoServerCopy = true))
 
             assertThat(viewModel.uiState.value).isEqualTo(SmartPlaylistUiState.Gone)
             assertThat(repository.stored.value).isEmpty()
+            assertThat(repository.serverCalls).containsExactly("delete:1:true")
         }
 
     @Test

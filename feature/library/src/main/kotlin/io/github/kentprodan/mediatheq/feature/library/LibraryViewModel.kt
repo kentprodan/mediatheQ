@@ -437,9 +437,13 @@ class LibraryViewModel
                         libraryRepository.playlists(),
                         smartPlaylists?.playlists() ?: flowOf(emptyList()),
                     ) { list, smart ->
-                        { sort ->
-                            LibraryContent.Playlists(list.sortedFor(sort), smart.sortedBy { it.name.lowercase() })
+                        // A smart playlist's server copy (#698) is listed once: as the smart playlist.
+                        val copies = smart.mapNotNullTo(HashSet()) { it.serverCopy }
+                        val plain = list.filterNot { it.id in copies }
+                        val sorter: Sorter = { sort ->
+                            LibraryContent.Playlists(plain.sortedFor(sort), smart.sortedBy { it.name.lowercase() })
                         }
+                        sorter
                     }
                 }
 

@@ -61,7 +61,20 @@ sealed interface SmartPlaylistAction {
         val name: String,
     ) : SmartPlaylistAction
 
-    data object Delete : SmartPlaylistAction
+    /** [alsoServerCopy]: the server copy goes too (#698). */
+    data class Delete(
+        val alsoServerCopy: Boolean = false,
+    ) : SmartPlaylistAction
+
+    /** "Show on the server too" (#698). */
+    data class SetServerCopy(
+        val on: Boolean,
+    ) : SmartPlaylistAction
+
+    /** The answer to "the server copy was deleted". */
+    data class AnswerServerCopyLost(
+        val recreate: Boolean,
+    ) : SmartPlaylistAction
 }
 
 /** A smart playlist's page (#696): the tracks the rules matched last; no manual edits, the rules decide. */
@@ -125,9 +138,17 @@ class SmartPlaylistViewModel
                     if (name.isNotEmpty()) viewModelScope.launch { repository.rename(id, name) }
                 }
 
-                SmartPlaylistAction.Delete -> {
+                is SmartPlaylistAction.Delete -> {
                     deleted.value = true
-                    viewModelScope.launch { repository.delete(id) }
+                    viewModelScope.launch { repository.delete(id, action.alsoServerCopy) }
+                }
+
+                is SmartPlaylistAction.SetServerCopy -> {
+                    viewModelScope.launch { repository.setServerCopy(id, action.on) }
+                }
+
+                is SmartPlaylistAction.AnswerServerCopyLost -> {
+                    viewModelScope.launch { repository.answerServerCopyLost(id, action.recreate) }
                 }
             }
         }
