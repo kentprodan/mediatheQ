@@ -55,3 +55,23 @@ Home scroll (20 right, 6 down, 15 right, 6 up) on the Google TV Streamer, `dumps
 The daily build alone draws six times the frames for the same scroll and cuts the typical frame from 300 to 36 ms.
 The target on a 60 Hz TV is under 16 ms: the code changes above have to close the rest. The script that drives the
 D-pad and reads the stats is kept with the issue that measures them.
+
+## 2026-12-15: what still cost frames, and the fixes
+
+Found with Perfetto traces of the daily build on the TV emulator at 1080p (the Streamer's UI size), main-thread time per
+frame without the GPU wait. The emulator's CPU is several times faster than the Streamer's, so the counts matter, not
+the milliseconds.
+
+- **Not compiled.** Every `adb install` left the TV app at `status=verify` (interpreted until the idle dexopt). Now:
+  `cmd package compile -m speed -f` after each install, and a hand-written baseline profile (`app-tv/src/main/
+  baseline-prof.txt`) for users until the TV app has a generator.
+- **Recomposed on every frame.** The focused card's pulsing outline (a tv-material `Border` is fixed at composition)
+  recomposed the card 60 times a second, forever; tv-material's focus scale recomposed both cards on each frame of a
+  move. Both are drawn now (`focusLook` in `MqTvCard`): no recomposition at rest, half as many per move.
+- **Rows composed inside a frame.** Home's nested prefetch count was set on the column, where it does nothing, and the
+  column prefetched only once scrolling. A cache window on the column and the count on each row
+  (`rememberMqTvRowsState`, `rememberMqTvRowState`; Home, artist, Search, person pages): cards composed inside frames
+  per pass fell from 13-35 to 1-2. The Movies grid (cache window since #507) had none: its longest frame was 1.8 ms.
+- **Measured every frame of the top bar's slide.** The screen is measured once per slide and moved by a translation.
+- Still costly: opening a page composes it in one frame (8-14 ms on the emulator), and Back to Home composes its
+  visible rows again (~18 ms). Keeping Home composed under the pages would remove the second; not done.
