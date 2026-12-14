@@ -9,7 +9,9 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,7 +22,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -35,6 +37,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.IntrinsicMeasurable
+import androidx.compose.ui.layout.IntrinsicMeasureScope
+import androidx.compose.ui.layout.LayoutModifier
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
@@ -446,12 +455,18 @@ private fun Island(
         shape = RoundedCornerShape(28.dp),
         colors =
             SurfaceDefaults.colors(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = if (open) 0.98f else 0.85f),
+                // Translucent: what is behind shows through, like Google TV's cards.
+                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = if (open) 0.7f else 0.6f),
             ),
     ) {
         Column(
             // animateContentSize clips: outside the padding, so a focused entry's 1.05 scale grows into it uncut.
-            Modifier.animateContentSize().padding(8.dp),
+            Modifier
+                .animateContentSize()
+                .padding(8.dp)
+                // Open: as wide as the widest entry (the profile's name), every highlight that wide; the playing title
+                // scrolls in it, never widens it.
+                .then(if (open) Modifier.width(IntrinsicSize.Max) else Modifier),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             // The guideline's anatomy: Search in the top section, the destinations, Settings in the bottom section.
@@ -463,7 +478,7 @@ private fun Island(
                     destination.icon,
                     destination == selected,
                     open,
-                    Modifier.focusRequester(requesters.getValue(destination)),
+                    Modifier.focusRequester(requesters.getValue(destination)).then(if (open) Modifier.fillMaxWidth() else Modifier),
                 ) { onNavigate(destination.key) }
             }
             // Who is watching first (#520): Select opens the profile picker.
@@ -485,6 +500,7 @@ private fun Island(
                     onClick = { onNavigate(TvDestination.NowPlaying.key) },
                     modifier =
                         Modifier
+                            .then(if (open) Modifier.fillMaxWidth() else Modifier)
                             .focusRequester(requesters.getValue(TvDestination.NowPlaying))
                             .mqTvPointer()
                             .semantics {
@@ -508,10 +524,10 @@ private fun Island(
                         if (open) {
                             Text(
                                 item.title,
-                                Modifier.widthIn(max = 180.dp),
+                                // A long title scrolls sideways instead of being cut.
+                                Modifier.weight(1f).then(NoIntrinsicWidth).basicMarquee(iterations = Int.MAX_VALUE),
                                 style = MaterialTheme.typography.labelLarge,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }
@@ -532,7 +548,11 @@ private fun ProfileEntry(
     val label = stringResource(R.string.tv_nav_profile, name)
     Surface(
         onClick = onClick,
-        modifier = Modifier.mqTvPointer().semantics { contentDescription = label },
+        modifier =
+            Modifier
+                .then(if (open) Modifier.fillMaxWidth() else Modifier)
+                .mqTvPointer()
+                .semantics { contentDescription = label },
         shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(20.dp)),
         colors = entryColors(selected = false),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.05f),
@@ -547,7 +567,7 @@ private fun ProfileEntry(
             if (open) {
                 Text(
                     name,
-                    Modifier.widthIn(max = 180.dp).padding(end = 12.dp),
+                    Modifier.padding(end = 12.dp),
                     style = MaterialTheme.typography.titleSmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -580,7 +600,15 @@ private fun MenuEntry(
         ) {
             // Collapsed, the label is still there for TalkBack.
             Icon(icon, contentDescription = if (open) null else label, Modifier.size(24.dp))
-            if (open) Text(label, Modifier.padding(end = 12.dp), style = MaterialTheme.typography.titleSmall)
+            if (open) {
+                Text(
+                    label,
+                    Modifier.padding(end = 12.dp),
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }
@@ -602,6 +630,27 @@ private fun entryColors(selected: Boolean): ClickableSurfaceColors {
  * a focused, scaled card keeps clear of it: the first column starts 104 dp in.
  */
 private val MENU_SPACE = 56.dp
+
+/** Leaves a text out of the menu's width: it takes the room the other entries make. */
+private object NoIntrinsicWidth : LayoutModifier {
+    override fun MeasureScope.measure(
+        measurable: Measurable,
+        constraints: Constraints,
+    ): MeasureResult {
+        val placeable = measurable.measure(constraints)
+        return layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+    }
+
+    override fun IntrinsicMeasureScope.minIntrinsicWidth(
+        measurable: IntrinsicMeasurable,
+        height: Int,
+    ) = 0
+
+    override fun IntrinsicMeasureScope.maxIntrinsicWidth(
+        measurable: IntrinsicMeasurable,
+        height: Int,
+    ) = 0
+}
 
 /** The screens' own start margin. */
 private val SCREEN_MARGIN = 48.dp
