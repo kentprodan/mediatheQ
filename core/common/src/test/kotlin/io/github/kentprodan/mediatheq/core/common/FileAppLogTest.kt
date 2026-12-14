@@ -50,6 +50,20 @@ class FileAppLogTest {
         }
 
     @Test
+    fun `a crash is remembered until the prompt is answered`() =
+        runTest {
+            val log = log()
+            assertThat(log.crashedBefore()).isFalse()
+
+            log.crash("Crash", "Uncaught on main", IllegalStateException("boom"))
+
+            assertThat(log.crashedBefore()).isTrue()
+            assertThat(file().readText()).contains("boom")
+            log.forgetCrash()
+            assertThat(log.crashedBefore()).isFalse()
+        }
+
+    @Test
     fun `no secret reaches the file, from a message or an error`() =
         runTest {
             val log = log()

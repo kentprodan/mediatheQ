@@ -40,4 +40,10 @@
     <string name="notification_new_episodes">Episoade noi</string>
     <string name="notification_episode_available">%1$s e disponibil</string>
     <string name="notification_episode_downloaded">%1$s e disponibil și descărcat</string>
+    <string name="crash_prompt_title">mediatheQ s-a oprit data trecută</string>
+    <string name="crash_prompt_body">Trimiți logul ca să se găsească problema? Tu alegi unde ajunge; nu conține parole.</string>
+    <string name="crash_prompt_send">Trimite logul</string>
+    <string name="crash_prompt_later">Nu acum</string>
+    <string name="update_available">A apărut mediatheQ %1$s</string>
+    <string name="update_open">Deschide</string>
 </resources>

@@ -132,6 +132,7 @@ internal val settingsIndex: Map<SettingsPage, List<Int>> =
                 R.string.settings_adv_corners,
                 R.string.settings_adv_track_number,
                 R.string.settings_adv_hide_status_bar,
+                R.string.settings_adv_check_updates,
             ),
         SettingsPage.Playback to listOf(R.string.settings_outputs),
         SettingsPage.PlaybackBehavior to

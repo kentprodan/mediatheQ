@@ -34,6 +34,7 @@ class FileAppLog(
     private val fileLock = Mutex()
     private val current = File(dir, CURRENT)
     private val older = File(dir, OLDER)
+    private val crashed = File(dir, CRASHED)
 
     init {
         scope.launch(dispatcher) {
@@ -67,6 +68,19 @@ class FileAppLog(
         // Not under the lock (the dying writer may hold it): one line, appended whole. A rotation at the same moment can
         // put it or the writer's batch in the older file; rare, and both stay in the export.
         write(listOf(line))
+        try {
+            crashed.createNewFile()
+        } catch (_: IOException) {
+        } catch (_: SecurityException) {
+        }
+    }
+
+    /** Whether the app crashed since [forgetCrash] (#169): the next start offers to send the log. */
+    fun crashedBefore(): Boolean = crashed.exists()
+
+    /** The user answered the crash prompt: it does not come again until the next crash. */
+    fun forgetCrash() {
+        crashed.delete()
     }
 
     /**
@@ -141,6 +155,7 @@ class FileAppLog(
     private companion object {
         const val CURRENT = "mediatheq.log"
         const val OLDER = "mediatheq.1.log"
+        const val CRASHED = "crashed"
         const val MAX_BYTES = 1_000_000L
         const val QUEUE = 1024
         val TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS")

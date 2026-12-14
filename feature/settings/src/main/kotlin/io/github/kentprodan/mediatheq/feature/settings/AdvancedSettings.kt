@@ -71,6 +71,18 @@ internal fun LazyListScope.advancedGroups(
             }
         }
     }
+    item(key = "adv_updates") {
+        Group(R.string.settings_adv_updates) {
+            item { shapes ->
+                SwitchItem(
+                    shapes,
+                    stringResource(R.string.settings_adv_check_updates),
+                    stringResource(R.string.settings_adv_check_updates_summary),
+                    advanced.checkUpdates,
+                ) { set(advanced.copy(checkUpdates = it)) }
+            }
+        }
+    }
     restoreDefaultsGroup { onOpenDialog(AdvancedDialog.Restore) }
 }
 

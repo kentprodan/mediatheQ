@@ -732,4 +732,7 @@
     <string name="settings_search_clear">Șterge căutarea</string>
     <string name="settings_search_results">Rezultate</string>
     <string name="settings_search_none">Nicio setare nu se potrivește.</string>
+    <string name="settings_adv_updates">Actualizări</string>
+    <string name="settings_adv_check_updates">Caută actualizări</string>
+    <string name="settings_adv_check_updates_summary">La pornire, întreabă GitHub dacă e o versiune nouă</string>
 </resources>

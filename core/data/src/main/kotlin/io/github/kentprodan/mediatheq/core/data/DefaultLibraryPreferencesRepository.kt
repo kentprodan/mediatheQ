@@ -438,6 +438,7 @@ class DefaultLibraryPreferencesRepository
                     corners = advanced.corners.name,
                     showTrackNumber = advanced.showTrackNumber,
                     hideStatusBar = advanced.hideStatusBar,
+                    checkUpdates = advanced.checkUpdates,
                 ),
             )
         }
@@ -453,6 +454,7 @@ class DefaultLibraryPreferencesRepository
                 corners = enumOrNull<CornerStyle>(stored.corners) ?: defaults.corners,
                 showTrackNumber = stored.showTrackNumber ?: defaults.showTrackNumber,
                 hideStatusBar = stored.hideStatusBar ?: defaults.hideStatusBar,
+                checkUpdates = stored.checkUpdates ?: defaults.checkUpdates,
             )
         }
 

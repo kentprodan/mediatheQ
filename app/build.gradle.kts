@@ -84,6 +84,7 @@ dependencies {
     implementation(projects.core.network)
     implementation(projects.provider.jellyfin)
     implementation(projects.provider.lrclib)
+    implementation(projects.provider.github)
     implementation(projects.feature.onboarding)
     implementation(projects.feature.library)
     implementation(projects.feature.album)
