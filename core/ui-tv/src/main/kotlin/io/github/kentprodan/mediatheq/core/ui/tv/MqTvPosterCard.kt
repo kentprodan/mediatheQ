@@ -42,7 +42,6 @@ fun MqTvPosterCard(
     /** The guideline card variant (#518). */
     style: MqTvCardStyle = MqTvCardStyle.Classic,
     /** The wide variants' two lines under the title (#603). */
-    description: String? = null,
     /** The card's width (#604). */
     width: Dp = style.width,
 ) {
@@ -54,7 +53,6 @@ fun MqTvPosterCard(
         onLongClick,
         imageAspectRatio = aspectRatio,
         style = style,
-        description = description,
         width = width,
     ) {
         Box(Modifier.fillMaxSize()) {

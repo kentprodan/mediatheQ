@@ -59,10 +59,10 @@ enum class MqTvCardStyle {
 fun cardWidth(count: Int): Dp = CARD_WIDTHS[count] ?: CARD_WIDTH
 
 /**
- * A card in [style] with [image] at [imageAspectRatio], its [title], an optional [subtitle] and, on the wide variants,
- * a two-line [description]. Focus (#517, the guideline's card focus): a slight scale and a thin white outline, no
+ * A card in [style] with [image] at [imageAspectRatio], its [title] and an optional [subtitle]; no description, also
+ * on the wide variants (owner, #715). Focus (#517, the guideline's card focus): a slight scale and a thin white outline, no
  * brand color. The content block follows the guideline's spacing (#603): 8 dp under a Standard image, 12 dp padding
- * inside Classic and Compact, 16 x 12 dp beside a wide image, 8 dp before the description.
+ * inside Classic and Compact, 16 x 12 dp beside a wide image.
  */
 @Composable
 fun MqTvCard(
@@ -74,7 +74,6 @@ fun MqTvCard(
     onLongClick: (() -> Unit)? = null,
     imageAspectRatio: Float = 1f,
     style: MqTvCardStyle = MqTvCardStyle.Classic,
-    description: String? = null,
     /** The whole card's width; a wide card gives half of it to its image. */
     width: Dp = style.width,
     image: @Composable () -> Unit,
@@ -105,7 +104,6 @@ fun MqTvCard(
         ContentBlock(
             title,
             subtitle,
-            description?.takeIf { style.wide },
             centered = style == MqTvCardStyle.Standard,
             modifier = textSemantics.padding(padding),
         )
@@ -193,12 +191,11 @@ private fun ImageCard(
     interactionSource = source,
 ) { picture() }
 
-/** The guideline's content block: title, subtitle, then the description 8 dp below. */
+/** The guideline's content block: title, then subtitle. */
 @Composable
 private fun ContentBlock(
     title: String,
     subtitle: String?,
-    description: String?,
     centered: Boolean,
     modifier: Modifier,
 ) {
@@ -224,16 +221,6 @@ private fun ContentBlock(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        description?.let {
-            Text(
-                it,
-                Modifier.padding(top = BLOCK_GAP),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
     }
 }
 
@@ -253,5 +240,4 @@ private const val FOCUSED_SCALE = 1.05f
 private val STANDARD_GAP = 8.dp
 private val INNER_PADDING = 12.dp
 private val WIDE_PADDING_H = 16.dp
-private val BLOCK_GAP = 8.dp
 private val FOCUS_BORDER = 2.dp
