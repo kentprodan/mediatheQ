@@ -2,8 +2,10 @@ package io.github.kentprodan.mediatheq.feature.tv.video
 
 import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -18,10 +20,14 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -34,6 +40,12 @@ import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -44,6 +56,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
+import io.github.kentprodan.mediatheq.core.common.HeldKey
 import io.github.kentprodan.mediatheq.core.designsystem.tv.MqTvIcons
 import io.github.kentprodan.mediatheq.core.designsystem.tv.component.MqTvButton
 import io.github.kentprodan.mediatheq.core.designsystem.tv.component.MqTvControl
@@ -58,6 +71,7 @@ import io.github.kentprodan.mediatheq.core.model.MediaId
 import io.github.kentprodan.mediatheq.core.ui.tv.MqTvLetterStrip
 import io.github.kentprodan.mediatheq.core.ui.tv.MqTvPosterCard
 import io.github.kentprodan.mediatheq.core.ui.tv.POSTER_RATIO
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** Where the Movies and Series tabs lead (#522). */
@@ -435,42 +449,95 @@ private fun Grid(
             .first()
             .id
             .toString()
-    Row(Modifier.fillMaxSize()) {
-        LazyVerticalGrid(
-            GridCells.Fixed(COLUMNS),
-            // Down from the buttons or Left from the strip: the poster focused last, else the first. A request for one
-            // poster (the strip's jump) is left alone.
-            Modifier
-                .weight(1f)
-                .focusProperties {
-                    onEnter = { if (requestedFocusDirection != FocusDirection.Enter) focus.restore(first) }
-                }.focusGroup(),
-            state = grid,
-            contentPadding = PaddingValues(start = EDGE, end = 16.dp, top = 24.dp, bottom = 48.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            verticalArrangement = Arrangement.spacedBy(24.dp),
-        ) {
-            items(state.posters, key = { it.id.toString() }, contentType = { "poster" }) { poster ->
-                MqTvPosterCard(
-                    poster.title,
-                    poster.artwork,
-                    onClick = { onOpen(poster.id) },
-                    modifier = Modifier.fillMaxWidth().focusMemory(focus, poster.id.toString()),
-                    subtitle = poster.year?.toString(),
-                    watched = poster.watched,
-                    progress = poster.progress,
-                    placeholder = if (kind == TvVideoKind.Series) MqTvIcons.Series else MqTvIcons.Movie,
-                )
-            }
-        }
-        if (state.letters.size > 1) {
-            MqTvLetterStrip(state.letters) { letter ->
-                scope.launch {
-                    grid.scrollToItem(letter.index)
-                    withFrameNanos {}
-                    focus.focus(state.posters[letter.index].id.toString())
+    // Holding Up / Down speeds up after a few rows, the current letter large in the middle (#507).
+    val held = remember { HeldKey(seekEveryMs = 0) }
+    var focused by remember { mutableIntStateOf(0) }
+    var heldAt by remember { mutableLongStateOf(0L) }
+    var holding by remember { mutableStateOf(false) }
+    LaunchedEffect(heldAt) {
+        delay(HOLD_LETTER_MS)
+        holding = false
+    }
+    Box(Modifier.fillMaxSize()) {
+        Row(Modifier.fillMaxSize()) {
+            LazyVerticalGrid(
+                GridCells.Fixed(COLUMNS),
+                // Down from the buttons or Left from the strip: the poster focused last, else the first. A request for one
+                // poster (the strip's jump) is left alone.
+                Modifier
+                    .weight(1f)
+                    .focusProperties {
+                        onEnter = { if (requestedFocusDirection != FocusDirection.Enter) focus.restore(first) }
+                    }.focusGroup()
+                    .onPreviewKeyEvent { event ->
+                        val up = event.key == Key.DirectionUp
+                        if (event.type != KeyEventType.KeyDown || !(up || event.key == Key.DirectionDown)) {
+                            return@onPreviewKeyEvent false
+                        }
+                        val at = event.nativeKeyEvent.eventTime
+                        val press = held.press(!up, at) ?: 0
+                        holding = press > 0
+                        heldAt = at
+                        val rows = heldRows(press)
+                        val target =
+                            (focused + (if (up) -rows else rows) * COLUMNS).coerceIn(
+                                0,
+                                state.posters.lastIndex,
+                            )
+                        if (rows == 0 || target == focused) return@onPreviewKeyEvent false
+                        focused = target
+                        scope.launch {
+                            if (grid.layoutInfo.visibleItemsInfo.none { it.index == target }) grid.scrollToItem(target)
+                            withFrameNanos {}
+                            focus.focus(state.posters[target].id.toString())
+                        }
+                        true
+                    },
+                state = grid,
+                contentPadding = PaddingValues(start = EDGE, end = 16.dp, top = 24.dp, bottom = 48.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalArrangement = Arrangement.spacedBy(24.dp),
+            ) {
+                itemsIndexed(state.posters, key = { _, it -> it.id.toString() }, contentType = { _, _ -> "poster" }) {
+                    index,
+                    poster,
+                    ->
+                    MqTvPosterCard(
+                        poster.title,
+                        poster.artwork,
+                        onClick = { onOpen(poster.id) },
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .focusMemory(focus, poster.id.toString())
+                                .onFocusChanged { if (it.isFocused) focused = index },
+                        subtitle = poster.year?.toString(),
+                        watched = poster.watched,
+                        progress = poster.progress,
+                        placeholder = if (kind == TvVideoKind.Series) MqTvIcons.Series else MqTvIcons.Movie,
+                    )
                 }
             }
+            if (state.letters.size > 1) {
+                MqTvLetterStrip(state.letters) { letter ->
+                    scope.launch {
+                        grid.scrollToItem(letter.index)
+                        withFrameNanos {}
+                        focus.focus(state.posters[letter.index].id.toString())
+                    }
+                }
+            }
+        }
+        val letter = if (holding) state.letters.lastOrNull { it.index <= focused }?.letter else null
+        if (letter != null) {
+            Text(
+                letter.toString(),
+                Modifier
+                    .align(Alignment.Center)
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.9f), RoundedCornerShape(24.dp))
+                    .padding(horizontal = 48.dp, vertical = 16.dp),
+                style = MaterialTheme.typography.displayLarge,
+            )
         }
     }
     if (restoreFocus) {
@@ -691,6 +758,16 @@ private val EDGE = 48.dp
 
 /** Six posters across next to the collapsed drawer (owner, #426). */
 private const val COLUMNS = 6
+
+private const val HOLD_LETTER_MS = 600L
+
+/** Rows one key-down moves while Up / Down is held in the grid (#507): 0 leaves the first presses to the grid. */
+internal fun heldRows(press: Int): Int =
+    when {
+        press < 4 -> 0
+        press < 12 -> 2
+        else -> 4
+    }
 
 /** Four 16:9 studio pictures across (#576). */
 private const val WIDE_COLUMNS = 4
