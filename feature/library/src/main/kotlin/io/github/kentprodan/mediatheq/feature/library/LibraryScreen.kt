@@ -88,6 +88,7 @@ import io.github.kentprodan.mediatheq.core.ui.QueueMenuItems
 import io.github.kentprodan.mediatheq.core.ui.RecordLabelRow
 import io.github.kentprodan.mediatheq.core.ui.SelectionToolbar
 import io.github.kentprodan.mediatheq.core.ui.SelectionToolbarSpace
+import io.github.kentprodan.mediatheq.core.ui.SmartPlaylistRow
 import io.github.kentprodan.mediatheq.core.ui.StartRadioMenuItem
 import io.github.kentprodan.mediatheq.core.ui.TrackRow
 import io.github.kentprodan.mediatheq.core.ui.trackSwipes
@@ -103,6 +104,9 @@ internal fun LibraryRoute(
     onOpenDownloads: () -> Unit,
     onAddToPlaylist: (List<MediaId>) -> Unit,
     filter: LibraryFilter,
+    onNewSmartPlaylist: () -> Unit = {},
+    onSmartPresets: () -> Unit = {},
+    onOpenSmartPlaylist: (Long) -> Unit = {},
     /** Back from a list opened inside a tab (from the hub); `null` for a list that is a navigation entry. */
     onBack: (() -> Unit)? = null,
     onOpenYear: (YearKey) -> Unit = {},
@@ -130,6 +134,9 @@ internal fun LibraryRoute(
         onOpenArtist,
         onOpenPlaylist,
         onNewPlaylist = onNewPlaylist,
+        onNewSmartPlaylist = onNewSmartPlaylist,
+        onSmartPresets = onSmartPresets,
+        onOpenSmartPlaylist = onOpenSmartPlaylist,
         onOpenDownloads = onOpenDownloads,
         onAddToPlaylist = onAddToPlaylist,
         onBack = onBack,
@@ -149,6 +156,9 @@ fun LibraryScreen(
     onOpenPlaylist: (MediaId) -> Unit,
     modifier: Modifier = Modifier,
     onNewPlaylist: () -> Unit = {},
+    onNewSmartPlaylist: () -> Unit = {},
+    onSmartPresets: () -> Unit = {},
+    onOpenSmartPlaylist: (Long) -> Unit = {},
     onOpenDownloads: () -> Unit = {},
     onAddToPlaylist: (List<MediaId>) -> Unit = {},
     /** Back from a list that is not a navigation tab; `null` hides the button. */
@@ -194,6 +204,8 @@ fun LibraryScreen(
                 state,
                 onAction,
                 onNewPlaylist,
+                onNewSmartPlaylist,
+                onSmartPresets,
                 onBack,
                 onSelect = { onAction(LibraryAction.SelectAll) },
             )
@@ -219,6 +231,7 @@ fun LibraryScreen(
                     onOpenAlbum = onOpenAlbum,
                     onOpenArtist = onOpenArtist,
                     onOpenPlaylist = onOpenPlaylist,
+                    onOpenSmartPlaylist = onOpenSmartPlaylist,
                     onOpenDownloads = onOpenDownloads,
                     onSwipe = swipe,
                     onOpenYear = onOpenYear,
@@ -255,6 +268,7 @@ private fun LibraryContentView(
     onOpenAlbum: (MediaId) -> Unit,
     onOpenArtist: (MediaId) -> Unit,
     onOpenPlaylist: (MediaId) -> Unit,
+    onOpenSmartPlaylist: (Long) -> Unit,
     onOpenDownloads: () -> Unit,
     onSwipe: (Track, Boolean) -> Unit,
     onOpenYear: (YearKey) -> Unit,
@@ -377,6 +391,12 @@ private fun LibraryContentView(
 
         is LibraryContent.Playlists -> {
             LazyColumn(Modifier.fillMaxSize(), states.playlists, contentPadding = listPadding) {
+                // Smart playlists first (#696): their own rows, not selectable (the rules decide the tracks).
+                if (!selection.isActive) {
+                    items(content.smart, key = { "smart${it.id}" }) { smart ->
+                        SmartPlaylistRow(smart, onClick = { onOpenSmartPlaylist(smart.id) })
+                    }
+                }
                 items(content.playlists, key = { it.id.toString() }) { playlist ->
                     PlaylistRow(
                         playlist,

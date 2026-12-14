@@ -17,6 +17,7 @@ import io.github.kentprodan.mediatheq.core.data.LibraryRepository
 import io.github.kentprodan.mediatheq.core.data.LibrarySort
 import io.github.kentprodan.mediatheq.core.data.LibrarySyncRepository
 import io.github.kentprodan.mediatheq.core.data.PlaylistRepository
+import io.github.kentprodan.mediatheq.core.data.SmartPlaylistRepository
 import io.github.kentprodan.mediatheq.core.data.SyncStatus
 import io.github.kentprodan.mediatheq.core.data.TopButton
 import io.github.kentprodan.mediatheq.core.data.UserDataRepository
@@ -52,6 +53,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.scan
@@ -85,6 +87,8 @@ class LibraryViewModel
         private val shuffle: HomeShuffle,
         private val clock: Clock,
         @param:DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher,
+        /** Smart playlists (#696) on the Playlists list; `null` in tests that do not need them. */
+        private val smartPlaylists: SmartPlaylistRepository? = null,
     ) : ViewModel() {
         private val listFilter = MutableStateFlow(LibraryListFilter())
         private val selection = MutableStateFlow(ListSelection<MediaId>())
@@ -429,8 +433,17 @@ class LibraryViewModel
                 }
 
                 LibraryFilter.Playlists -> {
-                    libraryRepository.playlists().map { list ->
-                        { sort -> LibraryContent.Playlists(list.sortedFor(sort)) }
+                    combine(
+                        libraryRepository.playlists(),
+                        smartPlaylists?.playlists() ?: flowOf(emptyList()),
+                    ) { list, smart ->
+                        // A smart playlist's server copy (#698) is listed once: as the smart playlist.
+                        val copies = smart.mapNotNullTo(HashSet()) { it.serverCopy }
+                        val plain = list.filterNot { it.id in copies }
+                        val sorter: Sorter = { sort ->
+                            LibraryContent.Playlists(plain.sortedFor(sort), smart.sortedBy { it.name.lowercase() })
+                        }
+                        sorter
                     }
                 }
 
@@ -466,7 +479,7 @@ private fun LibraryContent.isNotEmptyContent(): Boolean =
     when (this) {
         is LibraryContent.Albums -> albums.isNotEmpty()
         is LibraryContent.Artists -> artists.isNotEmpty()
-        is LibraryContent.Playlists -> playlists.isNotEmpty()
+        is LibraryContent.Playlists -> playlists.isNotEmpty() || smart.isNotEmpty()
         is LibraryContent.Songs -> tracks.isNotEmpty()
         is LibraryContent.Years -> years.isNotEmpty()
         is LibraryContent.Genres -> genres.isNotEmpty()

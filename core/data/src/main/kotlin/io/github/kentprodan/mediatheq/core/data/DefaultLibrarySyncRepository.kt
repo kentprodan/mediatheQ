@@ -85,6 +85,8 @@ class DefaultLibrarySyncRepository
         private val capabilities: ServerCapabilities,
         private val appMode: AppModeRepository,
         private val idle: SyncIdleGate,
+        /** Matched again after each sync (#695). */
+        private val smartPlaylists: SmartPlaylistRepository? = null,
     ) : LibrarySyncRepository {
         private val mutableStatus = MutableStateFlow<SyncStatus>(SyncStatus.Idle(null))
         override val status: StateFlow<SyncStatus> = mutableStatus.asStateFlow()
@@ -377,6 +379,11 @@ class DefaultLibrarySyncRepository
             syncDao.swap(clock.now().toEpochMilliseconds(), account.first, account.second, music, video)
             // Pages fetched before a favorite or rating reached the server carry the old value.
             userData.reapplyOverrides()
+            // A smart playlist that cannot be matched keeps its last list; the sync itself went through.
+            if (music) {
+                runCatching { smartPlaylists?.refreshAll() }
+                    .onFailure { if (it is CancellationException) throw it else log.warn(TAG, "Smart playlists: $it") }
+            }
             return MqResult.Success(tracks)
         }
 

@@ -63,7 +63,14 @@ internal fun LibraryContent.filtered(
         }
 
         is LibraryContent.Playlists -> {
-            LibraryContent.Playlists(playlists.filter { keep(it.id, it.userData.isFavorite, listOf(it.name)) })
+            LibraryContent.Playlists(
+                playlists.filter { keep(it.id, it.userData.isFavorite, listOf(it.name)) },
+                // Smart playlists are no favorites and have no download state: only the search words apply.
+                smart.filter { smart ->
+                    !filter.favoritesOnly && !filter.downloadedOnly &&
+                        words.all { foldForSearch(smart.name).contains(it) }
+                },
+            )
         }
 
         is LibraryContent.Songs -> {

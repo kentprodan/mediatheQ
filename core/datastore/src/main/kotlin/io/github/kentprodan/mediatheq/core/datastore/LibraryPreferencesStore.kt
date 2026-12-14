@@ -54,6 +54,7 @@ class LibraryPreferencesStore
                     ),
                 ratingMode = prefs[RATING_MODE],
                 appMode = prefs[APP_MODE],
+                smartPresetsOffered = prefs[SMART_PRESETS_OFFERED],
                 navigation =
                     StoredNavigation(
                         entries = prefs[NAV_ENTRIES]?.split(LIST_SEPARATOR),
@@ -526,6 +527,10 @@ class LibraryPreferencesStore
             dataStore.edit { it[APP_MODE] = name }
         }
 
+        suspend fun setSmartPresetsOffered() {
+            dataStore.edit { it[SMART_PRESETS_OFFERED] = true }
+        }
+
         suspend fun setRatingMode(name: String) {
             dataStore.edit { it[RATING_MODE] = name }
         }
@@ -676,6 +681,7 @@ class LibraryPreferencesStore
             val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
             val RATING_MODE = stringPreferencesKey("rating_mode")
             val APP_MODE = stringPreferencesKey("app_mode")
+            val SMART_PRESETS_OFFERED = booleanPreferencesKey("smart_presets_offered")
             val OFFLINE_MODE = booleanPreferencesKey("offline_mode")
             val AUTO_OFFLINE = stringPreferencesKey("auto_offline")
             val IMG_PERSISTENT = booleanPreferencesKey("img_persistent")
@@ -774,6 +780,8 @@ data class StoredLibraryPreferences(
     val ratingMode: String? = null,
     /** `null` = never chosen (an install from before ADR 0051, or onboarding not done). */
     val appMode: String? = null,
+    /** The smart playlist presets page was shown (#697): once, then only in Settings. */
+    val smartPresetsOffered: Boolean? = null,
     val offlineMode: Boolean? = null,
     val autoOffline: String? = null,
     val imagePersistent: Boolean? = null,

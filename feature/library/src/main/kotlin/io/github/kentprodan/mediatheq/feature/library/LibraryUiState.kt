@@ -13,6 +13,7 @@ import io.github.kentprodan.mediatheq.core.model.Genre
 import io.github.kentprodan.mediatheq.core.model.MediaId
 import io.github.kentprodan.mediatheq.core.model.Playlist
 import io.github.kentprodan.mediatheq.core.model.RecordLabel
+import io.github.kentprodan.mediatheq.core.model.SmartPlaylist
 import io.github.kentprodan.mediatheq.core.model.Track
 import io.github.kentprodan.mediatheq.core.navigation.HomeSectionListKey
 import io.github.kentprodan.mediatheq.core.navigation.RecordLabelKey
@@ -86,6 +87,8 @@ sealed interface LibraryContent {
 
     data class Playlists(
         val playlists: List<Playlist>,
+        /** Smart playlists (#696), listed before the others. */
+        val smart: List<SmartPlaylist> = emptyList(),
     ) : LibraryContent
 
     data class Songs(

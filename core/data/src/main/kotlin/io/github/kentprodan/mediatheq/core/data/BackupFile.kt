@@ -1,7 +1,9 @@
 package io.github.kentprodan.mediatheq.core.data
 
 import io.github.kentprodan.mediatheq.core.datastore.SettingsSnapshot
+import io.github.kentprodan.mediatheq.core.model.MediaId
 import io.github.kentprodan.mediatheq.core.model.ServerId
+import io.github.kentprodan.mediatheq.core.model.SmartPlaylist
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -34,6 +36,8 @@ internal data class BackupAccount(
     val address: String,
     val userId: String,
     val userName: String,
+    /** Its smart playlists (#695); only the account open when the backup was made has them. */
+    val smartPlaylists: List<SmartPlaylist> = emptyList(),
 )
 
 internal const val BACKUP_FORMAT = 1
@@ -64,6 +68,20 @@ internal fun encodeBackup(backup: BackupFile): String =
                                     "address" to JsonPrimitive(it.address),
                                     "userId" to JsonPrimitive(it.userId),
                                     "userName" to JsonPrimitive(it.userName),
+                                    "smartPlaylists" to
+                                        JsonArray(
+                                            it.smartPlaylists.map { playlist ->
+                                                JsonObject(
+                                                    Json.parseToJsonElement(playlist.toJson()).jsonObject +
+                                                        ("name" to JsonPrimitive(playlist.name)) +
+                                                        listOfNotNull(
+                                                            playlist.serverCopy?.let {
+                                                                "serverCopy" to JsonPrimitive(it.itemId)
+                                                            },
+                                                        ),
+                                                )
+                                            },
+                                        ),
                                 ),
                             )
                         },
@@ -111,6 +129,27 @@ internal fun decodeBackup(text: String): BackupFile? =
                         address = field("address")?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null,
                         userId = field("userId")?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null,
                         userName = field("userName").orEmpty(),
+                        smartPlaylists =
+                            runCatching { account["smartPlaylists"]?.jsonArray }.getOrNull().orEmpty().mapNotNull {
+                                val obj = runCatching { it.jsonObject }.getOrNull() ?: return@mapNotNull null
+                                val name = obj["name"]?.jsonPrimitive?.content?.takeIf { n -> n.isNotBlank() }
+                                // The server copy's id (#698) belongs to this account's server.
+                                val copy = obj["serverCopy"]?.jsonPrimitive?.content?.takeIf { c -> c.isNotEmpty() }
+                                val serverId = field("serverId")?.takeIf { s -> s.isNotEmpty() }
+                                name?.let {
+                                    smartPlaylist(obj.toString()).copy(
+                                        name = it,
+                                        serverCopy =
+                                            if (copy != null &&
+                                                serverId != null
+                                            ) {
+                                                MediaId(ServerId(serverId), copy)
+                                            } else {
+                                                null
+                                            },
+                                    )
+                                }
+                            },
                     )
                 },
         )

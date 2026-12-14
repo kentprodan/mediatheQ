@@ -42,6 +42,12 @@ sealed interface DownloadOrigin {
         override val auto: Boolean get() = true
     }
 
+    /** A downloaded smart playlist (#699): its tracks follow the rules, added and released after each refresh. */
+    data class SmartPlaylist(
+        val id: Long,
+        val serverId: ServerId,
+    ) : DownloadOrigin
+
     /** The track (or episode, #279) on its own (a track menu, the Songs tab). */
     data object Single : DownloadOrigin
 
@@ -102,6 +108,7 @@ internal class DefaultDownloadOrigins
                     is DownloadOrigin.Movie -> origin.id.serverId
                     is DownloadOrigin.Season -> origin.id.serverId
                     is DownloadOrigin.FollowedSeries -> origin.id.serverId
+                    is DownloadOrigin.SmartPlaylist -> origin.serverId
                     else -> null
                 }
             // Single and Favorite origins belong to their tracks: they are removed per track.
@@ -126,6 +133,7 @@ internal class DefaultDownloadOrigins
                     is DownloadOrigin.Movie -> MOVIE
                     is DownloadOrigin.Season -> SEASON
                     is DownloadOrigin.FollowedSeries -> FOLLOWED
+                    is DownloadOrigin.SmartPlaylist -> SMART_PLAYLIST
                     DownloadOrigin.Single -> SINGLE
                     DownloadOrigin.Favorite -> FAVORITE
                 }
@@ -138,22 +146,61 @@ internal class DefaultDownloadOrigins
                     is DownloadOrigin.Movie -> id.itemId
                     is DownloadOrigin.Season -> id.itemId
                     is DownloadOrigin.FollowedSeries -> id.itemId
+                    is DownloadOrigin.SmartPlaylist -> id.toString()
                     DownloadOrigin.Single, DownloadOrigin.Favorite -> ""
                 }
 
         // The collection is on the track's server; an unknown kind (a newer app's) is skipped.
         private fun DownloadOriginEntity.toOrigin(): DownloadOrigin? =
             when (kind) {
-                ALBUM -> DownloadOrigin.Album(MediaId(ServerId(serverId), collectionId))
-                PLAYLIST -> DownloadOrigin.Playlist(MediaId(ServerId(serverId), collectionId))
-                SINGLE -> DownloadOrigin.Single
-                AUTO_ALBUM -> DownloadOrigin.Album(MediaId(ServerId(serverId), collectionId), auto = true)
-                AUTO_PLAYLIST -> DownloadOrigin.Playlist(MediaId(ServerId(serverId), collectionId), auto = true)
-                FAVORITE -> DownloadOrigin.Favorite
-                MOVIE -> DownloadOrigin.Movie(MediaId(ServerId(serverId), collectionId))
-                SEASON -> DownloadOrigin.Season(MediaId(ServerId(serverId), collectionId))
-                FOLLOWED -> DownloadOrigin.FollowedSeries(MediaId(ServerId(serverId), collectionId))
-                else -> null
+                ALBUM -> {
+                    DownloadOrigin.Album(MediaId(ServerId(serverId), collectionId))
+                }
+
+                PLAYLIST -> {
+                    DownloadOrigin.Playlist(MediaId(ServerId(serverId), collectionId))
+                }
+
+                SINGLE -> {
+                    DownloadOrigin.Single
+                }
+
+                AUTO_ALBUM -> {
+                    DownloadOrigin.Album(MediaId(ServerId(serverId), collectionId), auto = true)
+                }
+
+                AUTO_PLAYLIST -> {
+                    DownloadOrigin.Playlist(MediaId(ServerId(serverId), collectionId), auto = true)
+                }
+
+                FAVORITE -> {
+                    DownloadOrigin.Favorite
+                }
+
+                MOVIE -> {
+                    DownloadOrigin.Movie(MediaId(ServerId(serverId), collectionId))
+                }
+
+                SEASON -> {
+                    DownloadOrigin.Season(MediaId(ServerId(serverId), collectionId))
+                }
+
+                FOLLOWED -> {
+                    DownloadOrigin.FollowedSeries(MediaId(ServerId(serverId), collectionId))
+                }
+
+                SMART_PLAYLIST -> {
+                    collectionId.toLongOrNull()?.let {
+                        DownloadOrigin.SmartPlaylist(
+                            it,
+                            ServerId(serverId),
+                        )
+                    }
+                }
+
+                else -> {
+                    null
+                }
             }
 
         private companion object {
@@ -172,5 +219,8 @@ internal class DefaultDownloadOrigins
 
             // Smart downloads of followed series (#383); an older app skips this kind.
             const val FOLLOWED = "FollowedSeries"
+
+            // Downloaded smart playlists (#699); an older app skips this kind.
+            const val SMART_PLAYLIST = "SmartPlaylist"
         }
     }

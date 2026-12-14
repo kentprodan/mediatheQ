@@ -32,10 +32,18 @@ internal class DefaultBackupRepository
         private val client: ClientInfo,
         private val clock: Clock,
         @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
+        /** The open account's smart playlists (#695); `null` in tests that do not need them. */
+        private val smartPlaylists: SmartPlaylistRepository? = null,
     ) : BackupRepository {
         override suspend fun write(uri: String): Boolean =
             withContext(ioDispatcher) {
                 try {
+                    val smart =
+                        smartPlaylists
+                            ?.playlists()
+                            ?.first()
+                            .orEmpty()
+                            .map { it.copy(id = 0) }
                     val backup =
                         BackupFile(
                             format = BACKUP_FORMAT,
@@ -51,6 +59,7 @@ internal class DefaultBackupRepository
                                         it.baseUrl,
                                         it.userId,
                                         it.userName,
+                                        if (it.id == databases.open) smart else emptyList(),
                                     )
                                 },
                         )
@@ -82,6 +91,7 @@ internal class DefaultBackupRepository
                     return@withContext BackupRestore.NotSaved
                 }
                 addSignedOut(backup.accounts)
+                restoreSmartPlaylists(backup.accounts)
                 // The settings are in: an account that could not be saved shows as one less to sign in to.
                 val toSignIn =
                     try {
@@ -91,6 +101,24 @@ internal class DefaultBackupRepository
                     }
                 BackupRestore.Restored(toSignIn)
             }
+
+        /**
+         * The open account's smart playlists from the backup, those not here yet.
+         * shortcut: another account's smart playlists are not restored (its database is closed); restore while signed
+         * in to that account to get them.
+         */
+        private suspend fun restoreSmartPlaylists(restored: List<BackupAccount>) {
+            val repository = smartPlaylists ?: return
+            val open =
+                runCatching { accounts.saved.first() }.getOrNull()?.firstOrNull { it.id == databases.open } ?: return
+            val stored = repository.playlists().first().map { it.copy(id = 0) }
+            restored
+                .filter { it.serverId == open.serverId && it.userId == open.userId }
+                .flatMap { it.smartPlaylists }
+                .distinct()
+                .filter { it !in stored }
+                .forEach { repository.save(it) }
+        }
 
         private suspend fun addSignedOut(restored: List<BackupAccount>) {
             val saved =

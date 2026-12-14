@@ -15,6 +15,7 @@ import io.github.kentprodan.mediatheq.core.model.Genre
 import io.github.kentprodan.mediatheq.core.model.HomeSection
 import io.github.kentprodan.mediatheq.core.model.MediaId
 import io.github.kentprodan.mediatheq.core.model.RecordLabel
+import io.github.kentprodan.mediatheq.core.model.SmartPlaylist
 import io.github.kentprodan.mediatheq.core.navigation.HomeSectionListKey
 import io.github.kentprodan.mediatheq.core.navigation.RecordLabelKey
 import io.github.kentprodan.mediatheq.core.navigation.YearKey
@@ -81,7 +82,12 @@ fun LibraryArtistsScreenshot() =
 @MqPreviews
 @Composable
 fun LibraryPlaylistsScreenshot() =
-    Library(LibraryUiState(filter = LibraryFilter.Playlists, content = LibraryContent.Playlists(playlists)))
+    Library(
+        LibraryUiState(
+            filter = LibraryFilter.Playlists,
+            content = LibraryContent.Playlists(playlists, listOf(SmartPlaylist(1, "Loved rock"))),
+        ),
+    )
 
 @PreviewTest
 @MqPreviews

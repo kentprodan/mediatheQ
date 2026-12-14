@@ -18,6 +18,7 @@ import io.github.kentprodan.mediatheq.core.data.ParentalControls
 import io.github.kentprodan.mediatheq.core.data.PlaylistRepository
 import io.github.kentprodan.mediatheq.core.data.SessionRepository
 import io.github.kentprodan.mediatheq.core.data.SessionState
+import io.github.kentprodan.mediatheq.core.data.SmartPresetOffer
 import io.github.kentprodan.mediatheq.core.data.UserDataRepository
 import io.github.kentprodan.mediatheq.core.data.VideoRepository
 import io.github.kentprodan.mediatheq.core.data.needsPin
@@ -42,6 +43,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -63,6 +65,8 @@ class MainViewModel
         private val parental: ParentalControls? = null,
         private val videos: VideoRepository? = null,
         private val playlists: PlaylistRepository? = null,
+        /** The smart playlist presets step (#697); `null` in tests that do not need it. */
+        presetOffer: SmartPresetOffer? = null,
     ) : ViewModel() {
         /** A page or player waiting for the PIN (#443), with whether the last try was wrong. */
         data class PinRequest(
@@ -175,6 +179,16 @@ class MainViewModel
         val asksAppMode: StateFlow<Boolean> =
             combine(sessionRepository.session, appModeRepository.chosen, signedOutSeen) { session, chosen, seen ->
                 appModeRepository.videoAvailable && seen && !chosen && session is SessionState.LoggedIn
+            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+        /** The smart playlist presets (#697): once after sign-in or after the update, while the mode has music. */
+        val asksSmartPresets: StateFlow<Boolean> =
+            combine(sessionRepository.session, presetOffer?.pending ?: flowOf(false), appModeRepository.mode) {
+                session,
+                pending,
+                mode,
+                ->
+                pending && mode.music && session is SessionState.LoggedIn
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
         /** A favorite or rating the server refused (it was undone), for one app-wide message. */

@@ -8,6 +8,7 @@ import io.github.kentprodan.mediatheq.core.database.dao.LibraryDao
 import io.github.kentprodan.mediatheq.core.database.dao.PlaylistDao
 import io.github.kentprodan.mediatheq.core.database.dao.QueueDao
 import io.github.kentprodan.mediatheq.core.database.dao.ResumeDao
+import io.github.kentprodan.mediatheq.core.database.dao.SmartPlaylistDao
 import io.github.kentprodan.mediatheq.core.database.dao.SyncDao
 import io.github.kentprodan.mediatheq.core.database.dao.UserDataDao
 import io.github.kentprodan.mediatheq.core.database.dao.VideoDao
@@ -39,6 +40,8 @@ import io.github.kentprodan.mediatheq.core.database.entity.SeasonEntity
 import io.github.kentprodan.mediatheq.core.database.entity.SeasonStaging
 import io.github.kentprodan.mediatheq.core.database.entity.SeriesEntity
 import io.github.kentprodan.mediatheq.core.database.entity.SeriesStaging
+import io.github.kentprodan.mediatheq.core.database.entity.SmartPlaylistEntity
+import io.github.kentprodan.mediatheq.core.database.entity.SmartPlaylistTrackEntity
 import io.github.kentprodan.mediatheq.core.database.entity.SyncStateEntity
 import io.github.kentprodan.mediatheq.core.database.entity.TrackArtistEntity
 import io.github.kentprodan.mediatheq.core.database.entity.TrackArtistStaging
@@ -60,7 +63,7 @@ import io.github.kentprodan.mediatheq.core.database.entity.WaveformEntity
 
 /** The local copy of the library (ADR 0006). Schema changes need a migration and a migration test. */
 @Database(
-    version = 25,
+    version = 26,
     entities = [
         ArtistEntity::class,
         AlbumEntity::class,
@@ -107,6 +110,8 @@ import io.github.kentprodan.mediatheq.core.database.entity.WaveformEntity
         VideoCollectionItemEntity::class,
         VideoCollectionStaging::class,
         VideoCollectionItemStaging::class,
+        SmartPlaylistEntity::class,
+        SmartPlaylistTrackEntity::class,
     ],
     autoMigrations = [
         // 2: the saved play queue (#14) and an index on track.album_id.
@@ -157,6 +162,8 @@ import io.github.kentprodan.mediatheq.core.database.entity.WaveformEntity
         AutoMigration(from = 23, to = 24, spec = SyncFrameRateMigration::class),
         // 25: subtitle delays per movie or episode (#456), a new table.
         AutoMigration(from = 24, to = 25),
+        // 26: smart playlists and the tracks each matched last (#695), new tables.
+        AutoMigration(from = 25, to = 26),
     ],
 )
 abstract class MediatheqDatabase : RoomDatabase() {
@@ -173,6 +180,8 @@ abstract class MediatheqDatabase : RoomDatabase() {
     abstract fun downloadOriginDao(): DownloadOriginDao
 
     abstract fun waveformDao(): WaveformDao
+
+    abstract fun smartPlaylistDao(): SmartPlaylistDao
 
     abstract fun resumeDao(): ResumeDao
 

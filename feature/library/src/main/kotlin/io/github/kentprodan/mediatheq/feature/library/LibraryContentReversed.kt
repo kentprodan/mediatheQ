@@ -5,7 +5,7 @@ internal fun LibraryContent.reversed(): LibraryContent =
     when (this) {
         is LibraryContent.Albums -> LibraryContent.Albums(albums.asReversed())
         is LibraryContent.Artists -> LibraryContent.Artists(artists.asReversed())
-        is LibraryContent.Playlists -> LibraryContent.Playlists(playlists.asReversed())
+        is LibraryContent.Playlists -> LibraryContent.Playlists(playlists.asReversed(), smart)
         is LibraryContent.Songs -> LibraryContent.Songs(tracks.asReversed())
         is LibraryContent.Genres -> LibraryContent.Genres(genres.asReversed())
         is LibraryContent.RecordLabels -> LibraryContent.RecordLabels(labels.asReversed())
