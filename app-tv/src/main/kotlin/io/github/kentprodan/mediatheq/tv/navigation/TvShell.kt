@@ -117,6 +117,7 @@ internal fun TvShellRoute(
     val player by viewModel.player.collectAsStateWithLifecycle()
     val destinations by viewModel.destinations.collectAsStateWithLifecycle()
     val simpleTransitions by viewModel.simpleTransitions.collectAsStateWithLifecycle()
+    val showFrameRate by viewModel.showFrameRate.collectAsStateWithLifecycle()
     val titleStyle by viewModel.titleStyle.collectAsStateWithLifecycle()
     val logoSize by viewModel.logoSize.collectAsStateWithLifecycle()
     val posterAccent by viewModel.posterAccent.collectAsStateWithLifecycle()
@@ -197,6 +198,7 @@ internal fun TvShellRoute(
             tvSearchEntry(navigator)
             tvVideoEntries(navigator)
         }
+        if (showFrameRate) FrameRateOverlay()
     }
     // The age gate (#434): content above this profile's limit, and Parental controls, ask for the PIN.
     pin?.let { request ->

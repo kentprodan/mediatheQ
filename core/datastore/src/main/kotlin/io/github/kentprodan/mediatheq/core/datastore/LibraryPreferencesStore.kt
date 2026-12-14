@@ -65,6 +65,7 @@ class LibraryPreferencesStore
                         trackAction = prefs[TRACK_ACTION],
                         expandPlayer = prefs[EXPAND_PLAYER],
                         simpleTransitions = prefs[SIMPLE_TRANSITIONS],
+                        showFrameRate = prefs[SHOW_FRAME_RATE],
                         tvCarousel = prefs[TV_CAROUSEL],
                         tvCarouselSource = prefs[TV_CAROUSEL_SOURCE],
                         tvCarouselSkipWatched = prefs[TV_CAROUSEL_SKIP_WATCHED],
@@ -277,6 +278,7 @@ class LibraryPreferencesStore
                 prefs.put(TRACK_ACTION, navigation.trackAction)
                 prefs.put(EXPAND_PLAYER, navigation.expandPlayer)
                 prefs.put(SIMPLE_TRANSITIONS, navigation.simpleTransitions)
+                prefs.put(SHOW_FRAME_RATE, navigation.showFrameRate)
                 prefs.put(TV_CAROUSEL, navigation.tvCarousel)
                 prefs.put(TV_CAROUSEL_SOURCE, navigation.tvCarouselSource)
                 prefs.put(TV_CAROUSEL_SKIP_WATCHED, navigation.tvCarouselSkipWatched)
@@ -703,6 +705,7 @@ class LibraryPreferencesStore
             val TRACK_ACTION = stringPreferencesKey("track_action")
             val EXPAND_PLAYER = booleanPreferencesKey("expand_player")
             val SIMPLE_TRANSITIONS = booleanPreferencesKey("simple_transitions")
+            val SHOW_FRAME_RATE = booleanPreferencesKey("show_frame_rate")
             val TV_CAROUSEL = stringPreferencesKey("tv_carousel")
             val TV_CAROUSEL_SOURCE = stringPreferencesKey("tv_carousel_source")
             val TV_CAROUSEL_SKIP_WATCHED = booleanPreferencesKey("tv_carousel_skip_watched")
@@ -934,6 +937,8 @@ data class StoredNavigation(
     val expandPlayer: Boolean? = null,
     /** TV (#444): plain fades between pages instead of the standard motion. */
     val simpleTransitions: Boolean? = null,
+    /** TV (#510): the frame rate overlay. */
+    val showFrameRate: Boolean? = null,
     /** `TvCarousel` name (#521). */
     val tvCarousel: String? = null,
     /** `HomeSection` name, empty for automatic (#521). */

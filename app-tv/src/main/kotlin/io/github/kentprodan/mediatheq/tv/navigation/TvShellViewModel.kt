@@ -148,6 +148,11 @@ class TvShellViewModel
             (preferences?.preferences?.map { it.navigation.simpleTransitions } ?: flowOf(false))
                 .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
+        /** TV Settings -> Display -> Show frame rate (#510). */
+        val showFrameRate: StateFlow<Boolean> =
+            (preferences?.preferences?.map { it.navigation.showFrameRate } ?: flowOf(false))
+                .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
         /** The menu's style, TV Settings -> Display (#520). */
         val menuStyle: StateFlow<TvMenuStyle> =
             (preferences?.preferences?.map { it.navigation.tvMenuStyle } ?: flowOf(TvMenuStyle.Modal))
