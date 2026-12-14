@@ -26,6 +26,7 @@ import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.action.actionSendBroadcast
 import androidx.glance.appwidget.action.actionStartActivity
+import androidx.glance.appwidget.action.actionStartService
 import androidx.glance.appwidget.appWidgetBackground
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
@@ -55,6 +56,7 @@ import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
 import io.github.kentprodan.mediatheq.core.playback.EXTRA_OPEN_PLAYER
 import io.github.kentprodan.mediatheq.core.playback.MediatheqMediaButtonReceiver
+import io.github.kentprodan.mediatheq.core.playback.MediatheqPlaybackService
 import io.github.kentprodan.mediatheq.core.playback.NowPlayingWidgetState
 import io.github.kentprodan.mediatheq.core.playback.WidgetNowPlaying
 import io.github.kentprodan.mediatheq.core.designsystem.R as DesignR
@@ -138,14 +140,25 @@ private fun NowPlayingContent(
                 )
             }
         }
-        Button(DesignR.drawable.mq_ic_skip_previous_filled, R.string.widget_previous, KeyEvent.KEYCODE_MEDIA_PREVIOUS)
+        // Previous and next need the running service; with nothing loaded only play (resume) shows.
+        if (now != null) {
+            Button(
+                DesignR.drawable.mq_ic_skip_previous_filled,
+                R.string.widget_previous,
+                KeyEvent.KEYCODE_MEDIA_PREVIOUS,
+            )
+        }
         val key = playPauseKey(now)
         if (key == KeyEvent.KEYCODE_MEDIA_PAUSE) {
             Button(DesignR.drawable.mq_ic_pause_filled, R.string.widget_pause, key)
         } else {
             Button(DesignR.drawable.mq_ic_play_arrow_filled, R.string.widget_play, key)
         }
-        Button(DesignR.drawable.mq_ic_skip_next_filled, R.string.widget_next, KeyEvent.KEYCODE_MEDIA_NEXT)
+        if (now !=
+            null
+        ) {
+            Button(DesignR.drawable.mq_ic_skip_next_filled, R.string.widget_next, KeyEvent.KEYCODE_MEDIA_NEXT)
+        }
     }
 }
 
@@ -174,19 +187,24 @@ private fun Button(
 internal fun playPauseKey(now: WidgetNowPlaying?): Int =
     if (now?.isPlaying == true) KeyEvent.KEYCODE_MEDIA_PAUSE else KeyEvent.KEYCODE_MEDIA_PLAY
 
-/** A media button sent to the app's receiver, which starts the service with the saved queue when needed (#43). */
+/**
+ * Play goes to the app's media button receiver, which starts the service with the saved queue when it is stopped
+ * (#43); Media3's receiver ignores every other key (a foreground start must play), so pause, previous and next go to
+ * the running service itself.
+ */
 @OptIn(UnstableApi::class)
 private fun mediaButton(
     context: Context,
     key: Int,
-): Action =
-    actionSendBroadcast(
-        Intent(Intent.ACTION_MEDIA_BUTTON)
-            .setClass(context, MediatheqMediaButtonReceiver::class.java)
-            // One intent per key, so the system keeps the buttons' pending intents apart.
-            .setData(android.net.Uri.parse("mediatheq://widget/$key"))
-            .putExtra(Intent.EXTRA_KEY_EVENT, KeyEvent(KeyEvent.ACTION_DOWN, key)),
-    )
+): Action {
+    val intent =
+        Intent(Intent.ACTION_MEDIA_BUTTON).putExtra(Intent.EXTRA_KEY_EVENT, KeyEvent(KeyEvent.ACTION_DOWN, key))
+    return if (key == KeyEvent.KEYCODE_MEDIA_PLAY) {
+        actionSendBroadcast(intent.setClass(context, MediatheqMediaButtonReceiver::class.java))
+    } else {
+        actionStartService(intent.setClass(context, MediatheqPlaybackService::class.java))
+    }
+}
 
 private suspend fun loadCover(
     context: Context,
