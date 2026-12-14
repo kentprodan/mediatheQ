@@ -63,6 +63,7 @@ internal fun Video.toEntity() =
         tagline = tagline,
         officialRating = officialRating,
         communityRating = communityRating,
+        criticRating = criticRating,
         videoCodec = format?.codec,
         width = format?.width,
         height = format?.height,
@@ -118,6 +119,7 @@ internal fun VideoEntity.toDomain(): Video {
         tagline = tagline,
         officialRating = officialRating,
         communityRating = communityRating,
+        criticRating = criticRating,
         format =
             videoCodec?.let { codec ->
                 VideoFormat(
@@ -164,6 +166,7 @@ internal fun Series.toEntity() =
         genres = genres.joinedLines(),
         studios = studios.joinedLines(),
         communityRating = communityRating,
+        criticRating = criticRating,
         image = artwork.toColumns(),
         backdrop = backdrop.toColumns(),
         logo = logo.toColumns(),
@@ -184,6 +187,7 @@ internal fun SeriesEntity.toDomain() =
         genres = genres.splitLines(),
         studios = studios.splitLines(),
         communityRating = communityRating,
+        criticRating = criticRating,
         artwork = image.toDomain(),
         backdrop = backdrop.toDomain(ImageType.Backdrop),
         logo = logo.toDomain(ImageType.Logo),

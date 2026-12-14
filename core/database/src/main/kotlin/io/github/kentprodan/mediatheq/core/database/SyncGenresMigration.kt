@@ -72,3 +72,6 @@ class SyncThumbsMigration : ResyncMigration(STAGING_12)
 
 /** 23 -> 24 (#631): movies and episodes have no frame rate yet. */
 class SyncFrameRateMigration : ResyncMigration(STAGING_12)
+
+/** 26 -> 27: movies and series have no critics' score yet. */
+class SyncCriticRatingMigration : ResyncMigration(STAGING_12)

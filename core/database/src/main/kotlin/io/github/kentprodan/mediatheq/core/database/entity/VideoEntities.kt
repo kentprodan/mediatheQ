@@ -28,6 +28,7 @@ data class SeriesEntity(
     /** Studio or network names, one per line (#522). */
     val studios: String? = null,
     @ColumnInfo(name = "community_rating") val communityRating: Double? = null,
+    @ColumnInfo(name = "critic_rating") val criticRating: Int? = null,
     @Embedded val image: ImageColumns = ImageColumns(),
     @Embedded(prefix = "backdrop_") val backdrop: ImageColumns = ImageColumns(),
     /** The title as an image (#523). */
@@ -79,6 +80,7 @@ data class VideoEntity(
     val tagline: String? = null,
     @ColumnInfo(name = "official_rating") val officialRating: String? = null,
     @ColumnInfo(name = "community_rating") val communityRating: Double? = null,
+    @ColumnInfo(name = "critic_rating") val criticRating: Int? = null,
     @ColumnInfo(name = "video_codec") val videoCodec: String? = null,
     val width: Int? = null,
     val height: Int? = null,

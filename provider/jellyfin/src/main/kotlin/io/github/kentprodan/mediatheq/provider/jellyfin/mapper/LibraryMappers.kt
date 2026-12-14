@@ -27,6 +27,7 @@ import io.github.kentprodan.mediatheq.provider.jellyfin.dto.BaseItemDto
 import io.github.kentprodan.mediatheq.provider.jellyfin.dto.MediaStreamDto
 import io.github.kentprodan.mediatheq.provider.jellyfin.dto.NameIdPairDto
 import io.github.kentprodan.mediatheq.provider.jellyfin.dto.UserItemDataDto
+import kotlin.math.roundToInt
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
@@ -130,6 +131,7 @@ internal fun BaseItemDto.toVideo(
         tagline = taglines.firstOrNull { it.isNotBlank() },
         officialRating = officialRating?.takeIf { it.isNotBlank() },
         communityRating = communityRating,
+        criticRating = criticRating?.roundToInt(),
         format = streams.firstOrNull { it.type == "Video" }?.toVideoFormat(),
         sizeBytes = source?.size,
         artwork = artwork(),
@@ -154,6 +156,7 @@ internal fun BaseItemDto.toSeries(serverId: ServerId): Series? {
         genres = genreNames(),
         studios = studioNames(),
         communityRating = communityRating,
+        criticRating = criticRating?.roundToInt(),
         officialRating = officialRating?.takeIf { it.isNotBlank() },
         artwork = artwork(),
         backdrop = backdrop(),

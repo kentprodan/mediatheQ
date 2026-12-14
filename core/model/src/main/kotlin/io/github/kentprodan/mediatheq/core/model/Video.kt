@@ -62,6 +62,8 @@ data class Video(
     val officialRating: String? = null,
     /** The public rating, 0-10 (#426: the TV's Rating sort, the movie page). */
     val communityRating: Double? = null,
+    /** The critics' score, 0-100 (Rotten Tomatoes on Jellyfin; the TV cards). */
+    val criticRating: Int? = null,
     val format: VideoFormat? = null,
     val sizeBytes: Long? = null,
     val artwork: Artwork? = null,
@@ -86,6 +88,8 @@ data class Series(
     /** Studios and networks (#522): the Series Networks tab. */
     val studios: List<String> = emptyList(),
     val communityRating: Double? = null,
+    /** The critics' score, 0-100 (Rotten Tomatoes on Jellyfin; the TV cards). */
+    val criticRating: Int? = null,
     val artwork: Artwork? = null,
     val backdrop: Artwork? = null,
     /** The title as an image (#523). */
