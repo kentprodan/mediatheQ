@@ -1082,7 +1082,6 @@ private fun SampleCard(
         progress = 0.4f,
         aspectRatio = if (card.wide) 16f / 9f else 2f / 3f,
         style = card,
-        description = movie?.overview ?: stringResource(R.string.tv_settings_sample_description),
         width = if (card.wide) SAMPLE_WIDE else SAMPLE_WIDTH,
     )
 }

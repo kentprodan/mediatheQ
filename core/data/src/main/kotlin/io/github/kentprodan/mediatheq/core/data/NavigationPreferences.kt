@@ -171,9 +171,10 @@ enum class TvCardStyle { Standard, Classic, Compact, WideStandard, WideClassic }
 
 /**
  * The guideline's card layouts (#604): how many cards fill the row. The guideline's smallest card (124 dp) fits six,
- * not five: it was labelled 5, so a stored 5 is dropped and that row takes the default, the same width.
+ * not five: it was labelled 5, so a stored 5 is dropped and that row takes the default, the same width. One card per
+ * screen is gone too (owner, #716): a stored 1 is dropped the same way.
  */
-val CARDS_PER_SCREEN = listOf(1, 2, 3, 4, 6)
+val CARDS_PER_SCREEN = listOf(2, 3, 4, 6)
 
 /** TV Home's featured carousel (#521, Google TV guidelines): off, an inset card, or immersive (full width). */
 enum class TvCarousel { Off, Card, Immersive }

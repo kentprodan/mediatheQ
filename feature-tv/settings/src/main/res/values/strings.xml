@@ -62,7 +62,6 @@
     <string name="tv_settings_per_screen_default">%1$d on screen (Default)</string>
     <string name="tv_settings_sample_title">Movie title</string>
     <string name="tv_settings_sample_subtitle">2026 · 1 h 52 min</string>
-    <string name="tv_settings_sample_description">The first two lines of the overview show on the wide cards, under the title or beside it.</string>
     <string name="tv_settings_genre_rows">Genre rows</string>
     <string name="tv_settings_parental">Parental controls</string>
     <string name="tv_settings_parental_detail">A PIN and an age limit for each profile</string>

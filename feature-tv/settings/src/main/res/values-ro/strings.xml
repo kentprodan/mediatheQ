@@ -62,7 +62,6 @@
     <string name="tv_settings_per_screen_default">%1$d pe ecran (implicit)</string>
     <string name="tv_settings_sample_title">Titlul filmului</string>
     <string name="tv_settings_sample_subtitle">2026 · 1 h 52 min</string>
-    <string name="tv_settings_sample_description">Primele două rânduri din descriere apar pe cardurile late, sub titlu sau alături de el.</string>
     <string name="tv_settings_genre_rows">Rânduri pe genuri</string>
     <string name="tv_settings_parental">Control parental</string>
     <string name="tv_settings_parental_detail">Un PIN și o limită de vârstă pentru fiecare profil</string>

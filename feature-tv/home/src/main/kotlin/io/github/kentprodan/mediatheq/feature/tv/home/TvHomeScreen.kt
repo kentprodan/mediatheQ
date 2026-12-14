@@ -550,7 +550,7 @@ private class Cards(
             onClick,
             Modifier
                 .focusMemory(focus, key)
-                .onFocusChanged { if (it.isFocused) onFocused(HeroInfo(title, subtitle, null, artwork)) }
+                .onFocusChanged { if (it.isFocused) onFocused(HeroInfo(title, subtitle, artwork)) }
                 .onPreviewKeyEvent { event ->
                     // The remote's menu key does what a long-press does.
                     val isMenu = event.key == Key.Menu && open != null
@@ -648,7 +648,6 @@ private class Cards(
             aspectRatio = if (wide) 16f / 9f else POSTER_RATIO,
             onLongClick = open,
             style = cardStyle,
-            description = video.overview,
             width = size,
         )
     }
@@ -738,7 +737,6 @@ private val SAFE_VERTICAL = 28.dp
 private data class HeroInfo(
     val title: String,
     val facts: String?,
-    val overview: String?,
     /** A video's backdrop, else the card's own picture. */
     val backdrop: Artwork?,
 )
@@ -757,7 +755,6 @@ private fun heroInfo(video: Video): HeroInfo {
     return HeroInfo(
         if (episode) video.seriesName ?: video.title else video.title,
         facts,
-        video.overview,
         video.backdrop ?: video.artwork,
     )
 }
@@ -773,7 +770,6 @@ private fun heroInfo(series: Series): HeroInfo =
                 .ifEmpty { null },
         ).joinToString(" · ")
             .ifEmpty { null },
-        series.overview,
         series.backdrop ?: series.artwork,
     )
 
@@ -826,8 +822,8 @@ private fun minimalScroll(
 // The row title and its padding above the cards, kept in view with the cards.
 private val ROW_HEADER = 70.dp
 
-// How much of the next row shows under the focused one: the gap, its title and the top of its cards.
-private val PEEK = 110.dp
+// How much of the next row shows under the focused one: the gap, its title and a thin strip of its cards (#713).
+private val PEEK = 90.dp
 
 /**
  * A card asking to be shown brings its whole immersive row instead (#521), so the details above the cards stay on screen,
@@ -891,14 +887,14 @@ private fun ImmersiveRow(
     focus: FocusMemory,
     content: LazyListScope.() -> Unit,
 ) {
-    var open by remember { mutableStateOf(false) }
+    // Open while it is the last focused row, so the focus going to the menu leaves it as it is (#714).
+    val open = focused.row == key
     Box(
         Modifier
             .fillMaxWidth()
             .animateContentSize(tween(GROW_MILLIS))
             .then(if (open) Modifier.height(IMMERSIVE_ROW_HEIGHT) else Modifier)
             .rowFocus(focused, key)
-            .onFocusChanged { open = it.hasFocus }
             .showsWholeRow(IMMERSIVE_ROW_HEIGHT),
     ) {
         // Hidden at once when the focus leaves the row, shown only after it rested on a card here.
@@ -929,7 +925,7 @@ private fun ImmersiveRow(
 
 private const val GROW_MILLIS = 250
 
-/** The immersive row's details: the focused card's title, facts and two lines of overview. */
+/** The immersive row's details: the focused card's title and facts, no overview (owner, #715). */
 @Composable
 private fun Details(
     info: HeroInfo,
@@ -945,9 +941,6 @@ private fun Details(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-        }
-        info.overview?.let {
-            Text(it, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }
