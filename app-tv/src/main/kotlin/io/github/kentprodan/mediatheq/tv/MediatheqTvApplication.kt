@@ -9,6 +9,7 @@ import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import coil3.disk.DiskCache
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
+import coil3.request.crossfade
 import coil3.serviceLoaderEnabled
 import dagger.hilt.android.HiltAndroidApp
 import io.github.kentprodan.mediatheq.core.common.ApplicationScope
@@ -118,9 +119,13 @@ class MediatheqTvApplication :
         ImageLoader
             .Builder(context)
             .serviceLoaderEnabled(false)
+            // Covers fade in instead of popping (#507).
+            .crossfade(IMAGE_FADE_MS)
             .diskCache { DiskCache.Builder().directory(cacheDir.resolve("image_cache").toOkioPath()).build() }
             .components {
                 add(ArtworkInterceptor(artworkUrls::url))
                 add(OkHttpNetworkFetcherFactory(callFactory = { okHttpClient }))
             }.build()
 }
+
+private const val IMAGE_FADE_MS = 150
