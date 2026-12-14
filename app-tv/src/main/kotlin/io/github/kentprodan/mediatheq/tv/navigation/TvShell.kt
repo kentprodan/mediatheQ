@@ -8,12 +8,12 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -37,13 +37,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.IntrinsicMeasurable
-import androidx.compose.ui.layout.IntrinsicMeasureScope
-import androidx.compose.ui.layout.LayoutModifier
-import androidx.compose.ui.layout.Measurable
-import androidx.compose.ui.layout.MeasureResult
-import androidx.compose.ui.layout.MeasureScope
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
@@ -60,6 +53,12 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.IntrinsicMeasurable
+import androidx.compose.ui.layout.IntrinsicMeasureScope
+import androidx.compose.ui.layout.LayoutModifier
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -69,6 +68,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -390,13 +390,15 @@ fun TvFrame(
                 .layout { measurable, constraints ->
                     // Top bar: the screen starts under it, and moves up as it slides away.
                     val space = (TOP_BAR_HEIGHT.toPx() * barShown).toInt()
-                    val placeable = measurable.measure(constraints.copy(maxHeight = constraints.maxHeight - space, minHeight = 0))
+                    val placeable =
+                        measurable.measure(
+                            constraints.copy(maxHeight = constraints.maxHeight - space, minHeight = 0),
+                        )
                     layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(0, space) }
                 }.onPreviewKeyEvent { event ->
                     if (top && event.type == KeyEventType.KeyDown && event.key == Key.DirectionDown) barHidden = true
                     false
-                }
-                .graphicsLayer {
+                }.graphicsLayer {
                     // The screen's first column starts MENU_SPACE + its own 48 dp in: it moves past the island. Read
                     // here, the animation redraws the layer only.
                     translationX =
@@ -526,7 +528,10 @@ private fun Island(
                     destination.icon,
                     destination == selected,
                     open,
-                    Modifier.focusRequester(requesters.getValue(destination)).then(if (open) Modifier.fillMaxWidth() else Modifier),
+                    Modifier
+                        .focusRequester(
+                            requesters.getValue(destination),
+                        ).then(if (open) Modifier.fillMaxWidth() else Modifier),
                 ) { onNavigate(destination.key) }
             }
             // Who is watching first (#520): Select opens the profile picker.
