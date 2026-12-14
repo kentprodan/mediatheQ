@@ -139,10 +139,11 @@ private fun NowPlayingContent(
             }
         }
         Button(DesignR.drawable.mq_ic_skip_previous_filled, R.string.widget_previous, KeyEvent.KEYCODE_MEDIA_PREVIOUS)
-        if (now?.isPlaying == true) {
-            Button(DesignR.drawable.mq_ic_pause_filled, R.string.widget_pause, KeyEvent.KEYCODE_MEDIA_PAUSE)
+        val key = playPauseKey(now)
+        if (key == KeyEvent.KEYCODE_MEDIA_PAUSE) {
+            Button(DesignR.drawable.mq_ic_pause_filled, R.string.widget_pause, key)
         } else {
-            Button(DesignR.drawable.mq_ic_play_arrow_filled, R.string.widget_play, KeyEvent.KEYCODE_MEDIA_PLAY)
+            Button(DesignR.drawable.mq_ic_play_arrow_filled, R.string.widget_play, key)
         }
         Button(DesignR.drawable.mq_ic_skip_next_filled, R.string.widget_next, KeyEvent.KEYCODE_MEDIA_NEXT)
     }
@@ -168,6 +169,10 @@ private fun Button(
                 .semantics { contentDescription = description },
     )
 }
+
+/** Pause while something plays; else play, which also resumes the saved queue with the service stopped (#43). */
+internal fun playPauseKey(now: WidgetNowPlaying?): Int =
+    if (now?.isPlaying == true) KeyEvent.KEYCODE_MEDIA_PAUSE else KeyEvent.KEYCODE_MEDIA_PLAY
 
 /** A media button sent to the app's receiver, which starts the service with the saved queue when needed (#43). */
 @OptIn(UnstableApi::class)
