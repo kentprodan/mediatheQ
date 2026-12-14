@@ -540,7 +540,7 @@ class TvSettingsTest {
         composeRule.onNodeWithText("Card").assertIsFocused()
         composeRule.onNodeWithText("Featured titles across", substring = true).assertExists()
         click("Immersive")
-        assertThat(actions).containsExactly(TvSettingsAction.SetCarousel(TvCarousel.Immersive))
+        assertThat(actions).containsExactly(TvSettingsAction.SetCarousel(TvCarousel.Immersive, music = true))
     }
 
     @Test

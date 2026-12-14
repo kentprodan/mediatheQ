@@ -27,6 +27,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -269,10 +270,12 @@ private fun Rows(
             }
         }
     }
-    // While Home is idle, the row below is composed with all the cards it shows (#700): moving down then finds it
-    // ready instead of composing 6-7 cards in the first frames of the scroll (35-75 ms on the Streamer).
+    // The rows a screen below are kept composed even at rest (the grids' cache window, #507): the default prefetch
+    // starts only once the column scrolls, so each Down composed the row coming in during the scroll's first frames.
     val list =
-        rememberLazyListState(prefetchStrategy = LazyListPrefetchStrategy(nestedPrefetchItemCount = ROW_PREFETCH))
+        rememberLazyListState(
+            cacheWindow = remember { LazyLayoutCacheWindow(aheadFraction = 1f, behindFraction = 0.5f) },
+        )
     val density = LocalDensity.current
     val scrolling =
         remember(density) { minimalScroll(with(density) { ROW_HEADER.toPx() }, with(density) { PEEK.toPx() }) }
@@ -365,8 +368,13 @@ private fun CardRow(
         MqTvRowHeader(title, Modifier.padding(horizontal = EDGE))
         // Focus coming back into a row lands on the card it left (the column position is kept).
         FirstPlace(EDGE) {
+            // While Home is idle, the row below is composed with all the cards it shows (#700): moving down then finds
+            // it ready instead of composing them in the first frames of the scroll (35-75 ms on the Streamer). The
+            // count belongs to the nested row's state: on the column it did nothing.
+            val row = rememberLazyListState(prefetchStrategy = remember { LazyListPrefetchStrategy(ROW_PREFETCH) })
             LazyRow(
                 Modifier.fillMaxWidth().focusProperties { onEnter = { focus.restoreIn(group) } },
+                state = row,
                 contentPadding = PaddingValues(horizontal = EDGE, vertical = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(20.dp),
                 content = content,

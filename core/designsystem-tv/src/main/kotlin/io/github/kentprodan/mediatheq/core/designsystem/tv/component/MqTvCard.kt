@@ -1,9 +1,9 @@
 package io.github.kentprodan.mediatheq.core.designsystem.tv.component
 
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
@@ -11,6 +11,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -19,12 +20,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -94,7 +95,8 @@ fun MqTvCard(
     width: Dp = style.width,
     image: @Composable () -> Unit,
 ) {
-    val scale = CardDefaults.scale(focusedScale = FOCUSED_SCALE)
+    // The focus scale is this card's own (focusLook), drawn without recomposing; tv-material's would recompose per frame.
+    val scale = CardScale.None
     // Classic, Compact and Wide classic: the card's own focus drives its pulsing outline.
     val source = remember { MutableInteractionSource() }
     val border = CardDefaults.border(focusedBorder = Border.None)
@@ -149,7 +151,7 @@ fun MqTvCard(
                 colors = colors,
                 image = { picture() },
                 title = titleText,
-                modifier = sized.mqTvPointer().pulsingOutline(source),
+                modifier = sized.mqTvPointer().focusLook(source),
                 onLongClick = onLongClick,
                 subtitle = subtitleText,
                 scale = scale,
@@ -164,7 +166,7 @@ fun MqTvCard(
                 colors = colors,
                 image = { picture() },
                 title = titleText,
-                modifier = sized.mqTvPointer().pulsingOutline(source),
+                modifier = sized.mqTvPointer().focusLook(source),
                 onLongClick = onLongClick,
                 subtitle = subtitleText,
                 scale = scale,
@@ -188,7 +190,7 @@ fun MqTvCard(
                 colors = colors,
                 image = { picture() },
                 title = titleText,
-                modifier = sized.mqTvPointer().pulsingOutline(source),
+                modifier = sized.mqTvPointer().focusLook(source),
                 onLongClick = onLongClick,
                 subtitle = subtitleText,
                 scale = scale,
@@ -208,7 +210,7 @@ private fun ImageCard(
     picture: @Composable () -> Unit,
 ) = Card(
     onClick = onClick,
-    modifier = Modifier.mqTvPointer().pulsingOutline(source).semantics { contentDescription = label },
+    modifier = Modifier.mqTvPointer().focusLook(source).semantics { contentDescription = label },
     onLongClick = onLongClick,
     scale = scale,
     border = CardDefaults.border(focusedBorder = Border.None),
@@ -249,18 +251,36 @@ private fun ContentBlock(
 }
 
 /**
- * The focused card's thin white outline breathes (owner 2026-12-14, as on Google TV): bright, then dimmer, and back.
- * Drawn here instead of tv-material's border, and the pulse and the focus scale read only while drawing: a card's
- * Border is fixed at composition, so a pulsing one recomposed the focused card on every frame.
+ * The focus look (#517, owner 2026-12-14): the card grows 1.05x and its thin white outline breathes, bright, then dimmer,
+ * and back, as on Google TV. Both are read only while drawing: tv-material's scale and a Border fixed at composition
+ * recomposed the card on every frame of the animation (a pulsing Border: forever).
  */
 @Composable
-private fun Modifier.pulsingOutline(source: InteractionSource): Modifier {
+private fun Modifier.focusLook(source: InteractionSource): Modifier {
     val focused by source.collectIsFocusedAsState()
-    if (!focused) return this
-    // The card's own focus scale is applied inside it, after this modifier: the outline grows with it, same timing.
-    // Only the focused card holds this state, not every card of a row.
-    val grow = remember { Animatable(1f) }
-    LaunchedEffect(grow) { grow.animateTo(FOCUSED_SCALE, tween(SCALE_MILLIS, easing = SCALE_EASING)) }
+    val pressed by source.collectIsPressedAsState()
+    // tv-material's timings (SurfaceScaleTokens): grow on focus, shrink slower on leaving, quick on a press.
+    val grow =
+        animateFloatAsState(
+            if (focused && !pressed) FOCUSED_SCALE else 1f,
+            tween(
+                when {
+                    pressed -> PRESS_MILLIS
+                    focused -> FOCUS_MILLIS
+                    else -> UNFOCUS_MILLIS
+                },
+                easing = SCALE_EASING,
+            ),
+            label = "focusScale",
+        )
+    // Scaled while drawing, not by a layer: a layer would also grow the bounds the focus brings into view, and Home's
+    // rows would scroll a few pixels differently.
+    val scaled =
+        drawWithContent {
+            val s = grow.value
+            scale(s, s) { this@drawWithContent.drawContent() }
+        }
+    if (!focused) return scaled
     val pulse =
         rememberInfiniteTransition(label = "focusPulse").animateFloat(
             1f,
@@ -269,14 +289,13 @@ private fun Modifier.pulsingOutline(source: InteractionSource): Modifier {
             label = "focusPulse",
         )
     val shape = MaterialTheme.shapes.medium
-    // The outline and stroke are built once per size; each frame only draws them.
-    return drawWithCache {
+    // Inside the scaled drawing, so it grows with the card; outline and stroke built once per size.
+    return scaled.drawWithCache {
         val outline = shape.createOutline(size, layoutDirection, this)
         val stroke = Stroke(FOCUS_BORDER.toPx())
         onDrawWithContent {
             drawContent()
-            val s = grow.value
-            scale(s, s) { drawOutline(outline, Color.White, alpha = pulse.value, style = stroke) }
+            drawOutline(outline, Color.White, alpha = pulse.value, style = stroke)
         }
     }
 }
@@ -303,6 +322,8 @@ private val FOCUS_BORDER = 2.dp
 private const val PULSE_LOW = 0.35f
 private const val PULSE_MILLIS = 1000
 
-// tv-material's focus scale timing (SurfaceScaleTokens), so the outline grows with the card.
-private const val SCALE_MILLIS = 300
+// tv-material's focus scale timings (SurfaceScaleTokens).
+private const val FOCUS_MILLIS = 300
+private const val UNFOCUS_MILLIS = 500
+private const val PRESS_MILLIS = 120
 private val SCALE_EASING = CubicBezierEasing(0f, 0f, 0.2f, 1f)
