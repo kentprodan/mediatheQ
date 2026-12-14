@@ -144,4 +144,9 @@
     <string name="tv_player_still_watching">Încă te uiți?</string>
     <string name="tv_player_keep_watching">Continuă</string>
     <string name="tv_player_stop_watching">Oprește</string>
+    <string name="tv_movie_facts">Informații importante</string>
+    <string name="tv_movie_facts_video">Video</string>
+    <string name="tv_movie_facts_audio">Audio</string>
+    <string name="tv_movie_facts_default">Implicit</string>
+    <string name="tv_movie_facts_forced">Forțat</string>
 </resources>

@@ -17,6 +17,10 @@ data class VideoFormat(
     val bitrateKbps: Int? = null,
     /** Frames per second as the server measured them (#631, the display mode chosen before playback). */
     val frameRate: Float? = null,
+    /** The codec profile ("Main 10", "High"), the bit depth and the aspect ratio ("16:9"): the movie page's file facts. */
+    val profile: String? = null,
+    val bitDepth: Int? = null,
+    val aspectRatio: String? = null,
 )
 
 enum class StreamType { Audio, Subtitle }
@@ -30,6 +34,9 @@ data class MediaStreamInfo(
     val title: String? = null,
     val displayTitle: String? = null,
     val channels: Int? = null,
+    /** An audio stream's bitrate and sample rate (the movie page's file facts). */
+    val bitrateKbps: Int? = null,
+    val sampleRate: Int? = null,
     val isDefault: Boolean = false,
     val isForced: Boolean = false,
     val isExternal: Boolean = false,

@@ -89,6 +89,9 @@ data class VideoEntity(
     @ColumnInfo(name = "bitrate_kbps") val bitrateKbps: Int? = null,
     /** Frames per second (#631). */
     @ColumnInfo(name = "frame_rate") val frameRate: Float? = null,
+    @ColumnInfo(name = "video_profile") val videoProfile: String? = null,
+    @ColumnInfo(name = "bit_depth") val bitDepth: Int? = null,
+    @ColumnInfo(name = "aspect_ratio") val aspectRatio: String? = null,
     @ColumnInfo(name = "size_bytes") val sizeBytes: Long? = null,
     @Embedded val image: ImageColumns = ImageColumns(),
     @Embedded(prefix = "backdrop_") val backdrop: ImageColumns = ImageColumns(),
@@ -115,6 +118,8 @@ data class VideoStreamEntity(
     @ColumnInfo(name = "is_default") val isDefault: Boolean = false,
     @ColumnInfo(name = "is_forced") val isForced: Boolean = false,
     @ColumnInfo(name = "is_external") val isExternal: Boolean = false,
+    @ColumnInfo(name = "bitrate_kbps") val bitrateKbps: Int? = null,
+    @ColumnInfo(name = "sample_rate") val sampleRate: Int? = null,
 )
 
 /** A collection of movies (a BoxSet, #426). */

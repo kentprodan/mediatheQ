@@ -63,7 +63,7 @@ import io.github.kentprodan.mediatheq.core.database.entity.WaveformEntity
 
 /** The local copy of the library (ADR 0006). Schema changes need a migration and a migration test. */
 @Database(
-    version = 27,
+    version = 28,
     entities = [
         ArtistEntity::class,
         AlbumEntity::class,
@@ -166,6 +166,7 @@ import io.github.kentprodan.mediatheq.core.database.entity.WaveformEntity
         AutoMigration(from = 25, to = 26),
         // 27: the critics' score of movies, episodes and series (the TV cards); the next start syncs it.
         AutoMigration(from = 26, to = 27, spec = SyncCriticRatingMigration::class),
+        AutoMigration(from = 27, to = 28, spec = SyncFileFactsMigration::class),
     ],
 )
 abstract class MediatheqDatabase : RoomDatabase() {

@@ -214,7 +214,17 @@ internal fun MediaStreamDto.toVideoFormat(): VideoFormat? {
             else -> VideoRange.Sdr
         }
     val frameRate = (realFrameRate ?: averageFrameRate)?.takeIf { it > 0f }
-    return VideoFormat(codec, width, height, range, bitRate?.let { it / 1000 }, frameRate)
+    return VideoFormat(
+        codec,
+        width,
+        height,
+        range,
+        bitRate?.let { it / 1000 },
+        frameRate,
+        profile = profile?.takeIf { it.isNotBlank() },
+        bitDepth = bitDepth?.takeIf { it > 0 },
+        aspectRatio = aspectRatio?.takeIf { it.isNotBlank() },
+    )
 }
 
 /** Audio and subtitle streams only; one without an index cannot be picked, so it is dropped. */
@@ -233,6 +243,8 @@ internal fun MediaStreamDto.toStreamInfo(): MediaStreamInfo? {
         title = title?.takeIf { it.isNotBlank() },
         displayTitle = displayTitle?.takeIf { it.isNotBlank() },
         channels = channels,
+        bitrateKbps = bitRate?.takeIf { streamType == StreamType.Audio && it > 0 }?.let { it / 1000 },
+        sampleRate = sampleRate?.takeIf { streamType == StreamType.Audio && it > 0 },
         isDefault = isDefault,
         isForced = isForced,
         isExternal = isExternal,

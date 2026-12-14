@@ -147,4 +147,9 @@
     <string name="tv_player_still_watching">Still watching?</string>
     <string name="tv_player_keep_watching">Keep watching</string>
     <string name="tv_player_stop_watching">Stop</string>
+    <string name="tv_movie_facts">Important information</string>
+    <string name="tv_movie_facts_video">Video</string>
+    <string name="tv_movie_facts_audio">Audio</string>
+    <string name="tv_movie_facts_default">Default</string>
+    <string name="tv_movie_facts_forced">Forced</string>
 </resources>

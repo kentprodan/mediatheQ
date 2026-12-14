@@ -75,3 +75,6 @@ class SyncFrameRateMigration : ResyncMigration(STAGING_12)
 
 /** 26 -> 27: movies and series have no critics' score yet. */
 class SyncCriticRatingMigration : ResyncMigration(STAGING_12)
+
+/** 27 to 28: the file facts of the movie page (video profile, bit depth, aspect; audio bitrate and sample rate), resynced. */
+class SyncFileFactsMigration : ResyncMigration(STAGING_12)
