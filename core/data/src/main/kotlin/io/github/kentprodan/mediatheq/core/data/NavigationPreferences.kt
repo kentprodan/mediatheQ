@@ -62,8 +62,8 @@ data class NavigationPreferences(
     val slowStartMessages: Boolean = true,
     val trackAction: TrackAction = TrackAction.Play,
     val expandPlayer: Boolean = false,
-    /** TV (#444): a plain fast fade between pages instead of the standard fade and slight scale. */
-    val simpleTransitions: Boolean = false,
+    /** TV (#444): a plain fast fade between pages instead of the standard fade and slight scale; the default (#509). */
+    val simpleTransitions: Boolean = true,
     /** TV (#510): a corner overlay with frames per second and slow frames. */
     val showFrameRate: Boolean = false,
     /** TV (#521): the featured carousel at the top of Home. */

@@ -50,7 +50,7 @@ sealed interface TvSettingsUiState {
                 .VideoPreferences()
                 .seekBack,
         /** Transitions between pages (#444): Simple when on. */
-        val simpleTransitions: Boolean = false,
+        val simpleTransitions: Boolean = true,
         /** Display -> Show frame rate (#510). */
         val showFrameRate: Boolean = false,
         /**

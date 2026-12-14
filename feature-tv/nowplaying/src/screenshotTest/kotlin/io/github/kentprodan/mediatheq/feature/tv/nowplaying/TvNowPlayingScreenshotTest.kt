@@ -128,3 +128,24 @@ fun TvNowPlayingNoLyricsScreenshot() =
 @MqTvPreviews
 @Composable
 fun TvNowPlayingIdleScreenshot() = Player(TvNowPlayingUiState.Idle)
+
+/** The screensaver while music plays (#387), without the drift. */
+@PreviewTest
+@MqTvPreviews
+@Composable
+fun TvDreamNowPlayingScreenshot() =
+    MediatheqTvTheme {
+        TvDreamContent(
+            TvDreamUiState.NowPlaying("Teardrop", "Massive Attack", null, "Love, love is a verb"),
+            drift = false,
+        )
+    }
+
+/** The screensaver with nothing playing (#387): one cover of the showcase. */
+@PreviewTest
+@MqTvPreviews
+@Composable
+fun TvDreamShowcaseScreenshot() =
+    MediatheqTvTheme {
+        TvDreamContent(TvDreamUiState.Showcase(emptyList()), drift = false)
+    }

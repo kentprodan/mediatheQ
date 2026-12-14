@@ -18,4 +18,5 @@
     <string name="tv_pin_title">Enter the PIN</string>
     <string name="tv_pin_label">PIN</string>
     <string name="tv_pin_wrong">Wrong PIN</string>
+    <string name="tv_dream_label">mediatheQ: now playing</string>
 </resources>
