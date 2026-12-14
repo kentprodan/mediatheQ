@@ -70,7 +70,7 @@ fun <T> MqTvTabs(
                             cameBack = false
                         }
                     },
-                    modifier = if (i == index) Modifier.focusRequester(selectedTab) else Modifier,
+                    modifier = (if (i == index) Modifier.focusRequester(selectedTab) else Modifier).mqTvPointer(),
                     // The selected tab's pill is dark while the row has no focus: light text on it.
                     colors =
                         TabDefaults.pillIndicatorTabColors(

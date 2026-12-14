@@ -29,6 +29,7 @@ import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import io.github.kentprodan.mediatheq.core.common.LicenseEntry
 import io.github.kentprodan.mediatheq.core.designsystem.tv.component.MqTvListItem
+import io.github.kentprodan.mediatheq.core.designsystem.tv.component.mqTvPointer
 import io.github.kentprodan.mediatheq.core.designsystem.tv.focusMemory
 import io.github.kentprodan.mediatheq.core.designsystem.tv.rememberFocusMemory
 
@@ -119,7 +120,7 @@ fun TvLicenseScreen(entry: LicenseEntry?) {
                 // Focusable only to move through the text: select does nothing.
                 Surface(
                     onClick = {},
-                    modifier = Modifier.focusMemory(focus, index.toString()).fillMaxWidth(),
+                    modifier = Modifier.focusMemory(focus, index.toString()).mqTvPointer().fillMaxWidth(),
                     scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
                     colors =
                         ClickableSurfaceDefaults.colors(

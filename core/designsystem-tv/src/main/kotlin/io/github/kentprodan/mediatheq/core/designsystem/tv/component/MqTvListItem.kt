@@ -58,7 +58,7 @@ fun MqTvListItem(
         selected = selected && control != MqTvControl.Switch,
         onClick = onClick,
         headlineContent = { Text(headline) },
-        modifier = modifier.then(state),
+        modifier = modifier.mqTvPointer().then(state),
         enabled = enabled,
         onLongClick = onLongClick,
         supportingContent = supporting?.let { { Text(it) } },

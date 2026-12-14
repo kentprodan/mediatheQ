@@ -22,6 +22,7 @@ import io.github.kentprodan.mediatheq.core.common.QualityKind
 import io.github.kentprodan.mediatheq.core.common.formatDuration
 import io.github.kentprodan.mediatheq.core.common.qualityLabel
 import io.github.kentprodan.mediatheq.core.designsystem.tv.MqTvIcons
+import io.github.kentprodan.mediatheq.core.designsystem.tv.component.mqTvPointer
 import io.github.kentprodan.mediatheq.core.model.Track
 
 /**
@@ -45,7 +46,7 @@ fun MqTvTrackRow(
         onClick = onClick,
         headlineContent = { Text(track.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         onLongClick = onLongClick,
-        modifier = modifier.semantics { if (isPlaying) stateDescription = playing },
+        modifier = modifier.mqTvPointer().semantics { if (isPlaying) stateDescription = playing },
         leadingContent = {
             Box(Modifier.width(32.dp), contentAlignment = Alignment.Center) {
                 if (isPlaying) {

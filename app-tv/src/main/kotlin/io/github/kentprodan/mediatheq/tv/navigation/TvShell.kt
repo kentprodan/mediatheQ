@@ -83,6 +83,7 @@ import io.github.kentprodan.mediatheq.core.designsystem.tv.MqTvIcons
 import io.github.kentprodan.mediatheq.core.designsystem.tv.component.MqTvMenu
 import io.github.kentprodan.mediatheq.core.designsystem.tv.component.MqTvMenuEntry
 import io.github.kentprodan.mediatheq.core.designsystem.tv.component.MqTvPinDialog
+import io.github.kentprodan.mediatheq.core.designsystem.tv.component.mqTvPointer
 import io.github.kentprodan.mediatheq.core.navigation.HomeKey
 import io.github.kentprodan.mediatheq.core.navigation.NowPlayingKey
 import io.github.kentprodan.mediatheq.core.navigation.VideoPlayerKey
@@ -485,6 +486,7 @@ private fun Island(
                     modifier =
                         Modifier
                             .focusRequester(requesters.getValue(TvDestination.NowPlaying))
+                            .mqTvPointer()
                             .semantics {
                                 stateDescription = playState
                                 this.selected = selected == TvDestination.NowPlaying
@@ -530,7 +532,7 @@ private fun ProfileEntry(
     val label = stringResource(R.string.tv_nav_profile, name)
     Surface(
         onClick = onClick,
-        modifier = Modifier.semantics { contentDescription = label },
+        modifier = Modifier.mqTvPointer().semantics { contentDescription = label },
         shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(20.dp)),
         colors = entryColors(selected = false),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.05f),
@@ -566,7 +568,7 @@ private fun MenuEntry(
 ) {
     Surface(
         onClick = onClick,
-        modifier = modifier.semantics { this.selected = selected },
+        modifier = modifier.mqTvPointer().semantics { this.selected = selected },
         shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(20.dp)),
         colors = entryColors(selected),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.05f),

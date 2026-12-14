@@ -19,6 +19,7 @@ import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
+import io.github.kentprodan.mediatheq.core.designsystem.tv.component.mqTvPointer
 
 /** The A-Z strip (#237): one round key per letter; selecting one jumps to the letter's first card and focuses it. */
 @Composable
@@ -36,7 +37,7 @@ fun MqTvLetterStrip(
         items(letters, key = { it.letter }) { letter ->
             Surface(
                 onClick = { onJump(letter) },
-                modifier = Modifier.size(32.dp),
+                modifier = Modifier.size(32.dp).mqTvPointer(),
                 shape = ClickableSurfaceDefaults.shape(CircleShape),
             ) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {

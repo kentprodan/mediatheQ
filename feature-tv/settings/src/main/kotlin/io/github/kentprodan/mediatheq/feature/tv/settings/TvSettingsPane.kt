@@ -52,6 +52,7 @@ import androidx.tv.material3.SwitchDefaults
 import androidx.tv.material3.Text
 import io.github.kentprodan.mediatheq.core.designsystem.tv.MqTvIcons
 import io.github.kentprodan.mediatheq.core.designsystem.tv.component.MqTvControl
+import io.github.kentprodan.mediatheq.core.designsystem.tv.component.mqTvPointer
 
 /**
  * One row of a Settings page (#580), drawn like the Google TV system Settings: an optional round icon, the title and a
@@ -176,6 +177,7 @@ internal fun SettingRow(
         onLongClick = entry.onLongClick,
         modifier =
             modifier
+                .mqTvPointer()
                 .fillMaxWidth()
                 .onFocusChanged {
                     focused = it.isFocused

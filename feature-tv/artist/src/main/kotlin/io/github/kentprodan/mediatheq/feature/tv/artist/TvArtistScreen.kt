@@ -53,6 +53,7 @@ import io.github.kentprodan.mediatheq.core.designsystem.tv.MqTvIcons
 import io.github.kentprodan.mediatheq.core.designsystem.tv.component.MqTvButton
 import io.github.kentprodan.mediatheq.core.designsystem.tv.component.MqTvButtonStyle
 import io.github.kentprodan.mediatheq.core.designsystem.tv.component.MqTvMessage
+import io.github.kentprodan.mediatheq.core.designsystem.tv.component.mqTvPointer
 import io.github.kentprodan.mediatheq.core.designsystem.tv.focusMemory
 import io.github.kentprodan.mediatheq.core.designsystem.tv.rememberFocusMemory
 import io.github.kentprodan.mediatheq.core.model.Album
@@ -227,6 +228,7 @@ private fun Biography(
         onClick = { expanded = !expanded },
         modifier =
             modifier
+                .mqTvPointer()
                 .widthIn(max = 640.dp)
                 .semantics { stateDescription = hint }
                 .onPreviewKeyEvent { event ->
