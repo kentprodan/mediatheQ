@@ -80,6 +80,8 @@ class TvSettingsViewModel
                     titleStyles = TvTitlePage.entries.associateWith(plain::tvTitleOf),
                     logoSizes = TvTitlePage.entries.associateWith(plain::tvLogoSizeOf),
                     posterAccent = plain.tvPosterAccent,
+                    mergeNextUp = plain.tvMergeNextUp,
+                    cardScore = plain.tvCardScore,
                     homeMusic = plain.tvHomeMusic,
                     musicCarousel = plain.tvMusicHome.carousel,
                     musicCarouselPicked =
@@ -135,6 +137,14 @@ class TvSettingsViewModel
 
                 TvSettingsAction.TogglePosterAccent -> {
                     updateNavigation { it.copy(tvPosterAccent = !it.tvPosterAccent) }
+                }
+
+                TvSettingsAction.ToggleMergeNextUp -> {
+                    updateNavigation { it.copy(tvMergeNextUp = !it.tvMergeNextUp) }
+                }
+
+                is TvSettingsAction.SetCardScore -> {
+                    updateNavigation { it.copy(tvCardScore = action.score) }
                 }
 
                 TvSettingsAction.ToggleFrameRate -> {

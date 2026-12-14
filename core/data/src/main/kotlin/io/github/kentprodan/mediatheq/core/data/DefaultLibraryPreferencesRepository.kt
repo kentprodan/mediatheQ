@@ -136,6 +136,8 @@ class DefaultLibraryPreferencesRepository
                     tvTitles = navigation.tvTitles.entries.associate { (k, v) -> k.name to v.name },
                     tvLogoSizes = navigation.tvLogoSizes.entries.associate { (k, v) -> k.name to v.name },
                     tvPosterAccent = navigation.tvPosterAccent,
+                    tvMergeNextUp = navigation.tvMergeNextUp,
+                    tvCardScore = navigation.tvCardScore.name,
                     tvCardStyles = navigation.tvCardStyles.entries.associate { (k, v) -> k.name to v.name },
                     tvCardsPerScreen = navigation.tvCardsPerScreen.entries.associate { (k, v) -> k.name to "$v" },
                     tvMusicHome = navigation.tvMusicHome.toJson(),
@@ -188,6 +190,8 @@ class DefaultLibraryPreferencesRepository
                 tvTitles = byPage(stored.tvTitles) { enumOrNull<TvTitleStyle>(it) },
                 tvLogoSizes = byPage(stored.tvLogoSizes) { enumOrNull<TvLogoSize>(it) },
                 tvPosterAccent = stored.tvPosterAccent ?: defaults.tvPosterAccent,
+                tvMergeNextUp = stored.tvMergeNextUp ?: defaults.tvMergeNextUp,
+                tvCardScore = enumOrNull<TvCardScore>(stored.tvCardScore) ?: defaults.tvCardScore,
                 // Unknown names (a section or variant removed later) are dropped.
                 tvCardStyles =
                     stored.tvCardStyles

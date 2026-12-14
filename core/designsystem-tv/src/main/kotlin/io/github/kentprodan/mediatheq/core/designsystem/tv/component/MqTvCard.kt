@@ -1,7 +1,14 @@
 package io.github.kentprodan.mediatheq.core.designsystem.tv.component
 
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -10,6 +17,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -79,7 +88,10 @@ fun MqTvCard(
     image: @Composable () -> Unit,
 ) {
     val scale = CardDefaults.scale(focusedScale = FOCUSED_SCALE)
-    val border = focusBorder()
+    // Classic, Compact and Wide classic: the card's own focus drives its pulsing outline.
+    val source = remember { MutableInteractionSource() }
+    val border = pulsingBorder(source)
+    val colors = translucentColors()
     // Standard and Wide standard keep their text outside the focusable card: the card itself carries it for
     // TalkBack, and the visible text is left out of the semantics.
     val outside = style == MqTvCardStyle.Standard || style == MqTvCardStyle.WideStandard
@@ -116,7 +128,7 @@ fun MqTvCard(
     when (style) {
         MqTvCardStyle.Standard -> {
             StandardCardContainer(
-                imageCard = { source -> ImageCard(label, onClick, onLongClick, scale, border, source, picture) },
+                imageCard = { source -> ImageCard(label, onClick, onLongClick, scale, source, picture) },
                 title = titleText,
                 modifier = sized,
                 subtitle = subtitleText,
@@ -126,6 +138,8 @@ fun MqTvCard(
         MqTvCardStyle.Classic -> {
             ClassicCard(
                 onClick = onClick,
+                interactionSource = source,
+                colors = colors,
                 image = { picture() },
                 title = titleText,
                 modifier = sized.mqTvPointer(),
@@ -139,6 +153,8 @@ fun MqTvCard(
         MqTvCardStyle.Compact -> {
             CompactCard(
                 onClick = onClick,
+                interactionSource = source,
+                colors = colors,
                 image = { picture() },
                 title = titleText,
                 modifier = sized.mqTvPointer(),
@@ -151,7 +167,7 @@ fun MqTvCard(
 
         MqTvCardStyle.WideStandard -> {
             WideCardContainer(
-                imageCard = { source -> ImageCard(label, onClick, onLongClick, scale, border, source, picture) },
+                imageCard = { source -> ImageCard(label, onClick, onLongClick, scale, source, picture) },
                 title = titleText,
                 modifier = sized,
                 subtitle = subtitleText,
@@ -161,6 +177,8 @@ fun MqTvCard(
         MqTvCardStyle.WideClassic -> {
             WideClassicCard(
                 onClick = onClick,
+                interactionSource = source,
+                colors = colors,
                 image = { picture() },
                 title = titleText,
                 modifier = sized.mqTvPointer(),
@@ -179,7 +197,6 @@ private fun ImageCard(
     onClick: () -> Unit,
     onLongClick: (() -> Unit)?,
     scale: CardScale,
-    border: CardBorder,
     source: MutableInteractionSource,
     picture: @Composable () -> Unit,
 ) = Card(
@@ -187,7 +204,7 @@ private fun ImageCard(
     modifier = Modifier.mqTvPointer().semantics { contentDescription = label },
     onLongClick = onLongClick,
     scale = scale,
-    border = border,
+    border = pulsingBorder(source),
     interactionSource = source,
 ) { picture() }
 
@@ -224,10 +241,37 @@ private fun ContentBlock(
     }
 }
 
+/**
+ * The focused card's thin white outline breathes (owner 2026-12-14, as on Google TV): bright, then dimmer, and back.
+ * Only the focused card runs the animation.
+ */
 @Composable
-private fun focusBorder(): CardBorder =
-    CardDefaults.border(
-        focusedBorder = Border(BorderStroke(FOCUS_BORDER, Color.White), shape = MaterialTheme.shapes.medium),
+private fun pulsingBorder(source: InteractionSource): CardBorder {
+    val focused by source.collectIsFocusedAsState()
+    val alpha =
+        if (focused) {
+            rememberInfiniteTransition(label = "focusPulse")
+                .animateFloat(
+                    1f,
+                    PULSE_LOW,
+                    infiniteRepeatable(tween(PULSE_MILLIS), RepeatMode.Reverse),
+                    label = "focusPulse",
+                ).value
+        } else {
+            1f
+        }
+    return CardDefaults.border(
+        focusedBorder =
+            Border(BorderStroke(FOCUS_BORDER, Color.White.copy(alpha = alpha)), shape = MaterialTheme.shapes.medium),
+    )
+}
+
+/** Translucent cards (owner 2026-12-14): the page's color shows through, as on Google TV. */
+@Composable
+private fun translucentColors() =
+    CardDefaults.colors(
+        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+        focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.75f),
     )
 
 // Guideline widths (#507): 124 dp for six cards per screen, 268 dp for three.
@@ -241,3 +285,5 @@ private val STANDARD_GAP = 8.dp
 private val INNER_PADDING = 12.dp
 private val WIDE_PADDING_H = 16.dp
 private val FOCUS_BORDER = 2.dp
+private const val PULSE_LOW = 0.35f
+private const val PULSE_MILLIS = 1000
