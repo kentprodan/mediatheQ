@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -51,6 +50,7 @@ import io.github.kentprodan.mediatheq.core.designsystem.tv.component.MqTvListIte
 import io.github.kentprodan.mediatheq.core.designsystem.tv.component.MqTvMessage
 import io.github.kentprodan.mediatheq.core.designsystem.tv.component.MqTvSidePanel
 import io.github.kentprodan.mediatheq.core.designsystem.tv.component.MqTvTabs
+import io.github.kentprodan.mediatheq.core.designsystem.tv.component.rememberMqTvGridState
 import io.github.kentprodan.mediatheq.core.designsystem.tv.focusMemory
 import io.github.kentprodan.mediatheq.core.designsystem.tv.rememberFocusMemory
 import io.github.kentprodan.mediatheq.core.model.MediaId
@@ -232,7 +232,7 @@ private fun Grid(
     sort: LibrarySort,
 ) {
     val focus = rememberFocusMemory()
-    val grid = rememberLazyGridState()
+    val grid = rememberMqTvGridState()
     // A new sort starts at the top; the cards keep their keys, so the grid would stay on the old first card.
     var shownSort by rememberSaveable { mutableStateOf(sort) }
     LaunchedEffect(sort) {
