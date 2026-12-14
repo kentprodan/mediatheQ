@@ -1,0 +1,6 @@
+# The TV app's baseline profile, by hand until it has a generator like the phone's (#71): every method of the app and
+# of the TV UI libraries is compiled ahead of time once profileinstaller hands this to Android, instead of running
+# interpreted until the JIT warms up (D-pad moves stuttered on a fresh install). Compose ships its own profiles.
+HPLio/github/kentprodan/mediatheq/**;->**(**)**
+HPLandroidx/tv/material3/**;->**(**)**
+HPLcoil3/**;->**(**)**
