@@ -138,4 +138,5 @@
     <string name="smart_server_copy_lost_body">Someone deleted this playlist\'s copy on the server. The smart playlist stays on this phone.</string>
     <string name="smart_server_copy_recreate">Recreate</string>
     <string name="smart_server_copy_keep_phone">Keep on phone only</string>
+    <string name="smart_remove_download">Remove download</string>
 </resources>

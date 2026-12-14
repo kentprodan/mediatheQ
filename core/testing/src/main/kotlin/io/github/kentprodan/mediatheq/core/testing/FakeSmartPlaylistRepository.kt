@@ -54,6 +54,11 @@ class FakeSmartPlaylistRepository : SmartPlaylistRepository {
         return MqResult.Success(Unit)
     }
 
+    override suspend fun setDownloaded(
+        id: Long,
+        on: Boolean,
+    ) = stored.update { list -> list.map { if (it.id == id) it.copy(downloaded = on) else it } }
+
     override suspend fun answerServerCopyLost(
         id: Long,
         recreate: Boolean,

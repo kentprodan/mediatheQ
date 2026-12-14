@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 26,
-    "identityHash": "b181d63cc4123ad8994a10fd4bcd33b8",
+    "identityHash": "30fc82c5eb45625d8244d63920082f92",
     "entities": [
       {
         "tableName": "artist",
@@ -3648,7 +3648,7 @@
       },
       {
         "tableName": "smart_playlist",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `definition` TEXT NOT NULL, `seed` INTEGER NOT NULL, `server_copy` TEXT, `server_copy_lost` INTEGER NOT NULL DEFAULT 0)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `definition` TEXT NOT NULL, `seed` INTEGER NOT NULL, `server_copy` TEXT, `server_copy_lost` INTEGER NOT NULL DEFAULT 0, `downloaded` INTEGER NOT NULL DEFAULT 0)",
         "fields": [
           {
             "fieldPath": "id",
@@ -3682,6 +3682,13 @@
           {
             "fieldPath": "serverCopyLost",
             "columnName": "server_copy_lost",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "downloaded",
+            "columnName": "downloaded",
             "affinity": "INTEGER",
             "notNull": true,
             "defaultValue": "0"
@@ -3728,7 +3735,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'b181d63cc4123ad8994a10fd4bcd33b8')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '30fc82c5eb45625d8244d63920082f92')"
     ]
   }
 }

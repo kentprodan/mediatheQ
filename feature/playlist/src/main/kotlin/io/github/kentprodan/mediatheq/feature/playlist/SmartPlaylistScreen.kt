@@ -105,8 +105,12 @@ fun SmartPlaylistScreen(
                             MenuItem(R.string.smart_refresh, MqIcons.Refresh) {
                                 close().also { onAction(SmartPlaylistAction.Refresh) }
                             }
-                            MenuItem(R.string.smart_download, MqIcons.Download) {
-                                close().also { onAction(SmartPlaylistAction.Download) }
+                            val downloaded = content.playlist.downloaded
+                            MenuItem(
+                                if (downloaded) R.string.smart_remove_download else R.string.smart_download,
+                                if (downloaded) MqIcons.Delete else MqIcons.Download,
+                            ) {
+                                close().also { onAction(SmartPlaylistAction.SetDownloaded(!downloaded)) }
                             }
                             val onServer = content.playlist.serverCopy != null
                             DropdownMenuItem(

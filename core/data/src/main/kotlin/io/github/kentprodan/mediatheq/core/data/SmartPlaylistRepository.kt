@@ -73,6 +73,12 @@ interface SmartPlaylistRepository {
         on: Boolean,
     ): MqResult<Unit>
 
+    /** Downloads the playlist and keeps it downloaded (#699), or removes the downloads no other origin keeps. */
+    suspend fun setDownloaded(
+        id: Long,
+        on: Boolean,
+    )
+
     /** The "server copy was deleted" notice was answered: [recreate] makes a new one. */
     suspend fun answerServerCopyLost(
         id: Long,
@@ -100,6 +106,8 @@ class DefaultSmartPlaylistRepository
         private val filter: OfflineFilter,
         /** The server copies (#698); `null` in tests that do not need them. */
         private val serverPlaylists: PlaylistRepository? = null,
+        /** Downloaded smart playlists (#699); `null` in tests that do not need them. */
+        private val downloads: SmartDownloadSync? = null,
     ) : SmartPlaylistRepository {
         override fun playlists(): Flow<List<SmartPlaylist>> = dao.playlists().map { rows -> rows.map { it.toDomain() } }
 
@@ -149,6 +157,7 @@ class DefaultSmartPlaylistRepository
             alsoServerCopy: Boolean,
         ) {
             val copy = dao.playlist(id)?.toDomain()?.serverCopy
+            downloads?.release(id)
             dao.delete(id)
             if (alsoServerCopy && copy != null) serverPlaylists?.delete(copy)
         }
@@ -177,6 +186,16 @@ class DefaultSmartPlaylistRepository
             }
         }
 
+        override suspend fun setDownloaded(
+            id: Long,
+            on: Boolean,
+        ) {
+            val stored = dao.playlist(id) ?: return
+            dao.update(stored.copy(downloaded = on))
+            val sync = downloads ?: return
+            if (on) sync.keep(id, allTracks(id)) else sync.release(id)
+        }
+
         override suspend fun answerServerCopyLost(
             id: Long,
             recreate: Boolean,
@@ -199,6 +218,7 @@ class DefaultSmartPlaylistRepository
             val previous = if (reshuffle) emptyList() else dao.trackIds(id)
             val ordered = smartOrder(playlist, matches(playlist), previous, stored.seed)
             if (ordered != previous) dao.replaceTracks(id, ordered)
+            if (stored.downloaded) downloads?.keep(id, allTracks(id))
             val copy = playlist.serverCopy
             if (copy != null && serverPlaylists != null) {
                 val desired = ordered.map { MediaId(copy.serverId, it) }
@@ -209,6 +229,10 @@ class DefaultSmartPlaylistRepository
             }
             return ordered
         }
+
+        /** Every track of the list, offline mode or not: what the downloads follow. */
+        private suspend fun allTracks(id: Long): List<Track> =
+            dao.tracks(id, true, emptyList()).first().map { it.toDomain() }
 
         private suspend fun matches(playlist: SmartPlaylist): List<SmartMatchRow> {
             val (sql, args) = smartQuery(playlist, clock.now())
@@ -240,6 +264,7 @@ private fun SmartPlaylistEntity.toDomain(): SmartPlaylist =
                 MediaId(ServerId(it.substringBeforeLast(':')), it.substringAfterLast(':'))
             },
         serverCopyLost = serverCopyLost,
+        downloaded = downloaded,
     )
 
 /** The rules as stored: JSON, so a field added later reads as its default. */

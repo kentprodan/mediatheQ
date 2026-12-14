@@ -17,6 +17,8 @@ data class SmartPlaylist(
     val serverCopy: MediaId? = null,
     /** The server copy was deleted by someone: the page tells once. */
     val serverCopyLost: Boolean = false,
+    /** Downloaded (#699): its tracks stay downloaded as the rules change. */
+    val downloaded: Boolean = false,
 ) {
     /** The same rules, order and limit: what the playlist is, whatever its name or server copy. */
     fun sameRulesAs(other: SmartPlaylist): Boolean =

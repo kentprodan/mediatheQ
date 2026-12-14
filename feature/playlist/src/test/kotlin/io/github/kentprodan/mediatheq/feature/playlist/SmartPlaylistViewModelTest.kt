@@ -61,7 +61,7 @@ class SmartPlaylistViewModelTest {
         runTest(mainDispatcherRule.testDispatcher) {
             repository.stored.value = listOf(rock)
             repository.tracks.value = mapOf(1L to tracks)
-            val viewModel = SmartPlaylistViewModel(1, repository, playback, commands, downloads)
+            val viewModel = SmartPlaylistViewModel(1, repository, playback, commands)
             backgroundScope.launch { viewModel.uiState.collect() }
 
             val content = viewModel.uiState.value as SmartPlaylistUiState.Content
@@ -77,7 +77,7 @@ class SmartPlaylistViewModelTest {
     fun `deleting closes the page`() =
         runTest(mainDispatcherRule.testDispatcher) {
             repository.stored.value = listOf(rock)
-            val viewModel = SmartPlaylistViewModel(1, repository, playback, commands, downloads)
+            val viewModel = SmartPlaylistViewModel(1, repository, playback, commands)
             backgroundScope.launch { viewModel.uiState.collect() }
 
             viewModel.onAction(SmartPlaylistAction.Delete(alsoServerCopy = true))

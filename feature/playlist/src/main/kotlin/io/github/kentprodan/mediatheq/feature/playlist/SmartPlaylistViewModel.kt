@@ -6,8 +6,6 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
-import io.github.kentprodan.mediatheq.core.data.DownloadOrigin
-import io.github.kentprodan.mediatheq.core.data.DownloadRepository
 import io.github.kentprodan.mediatheq.core.data.SmartPlaylistRepository
 import io.github.kentprodan.mediatheq.core.model.SmartPlaylist
 import io.github.kentprodan.mediatheq.core.model.Track
@@ -55,7 +53,10 @@ sealed interface SmartPlaylistAction {
     /** Matches again now and draws a new random order. */
     data object Refresh : SmartPlaylistAction
 
-    data object Download : SmartPlaylistAction
+    /** Download it and keep it downloaded (#699), or remove that download. */
+    data class SetDownloaded(
+        val on: Boolean,
+    ) : SmartPlaylistAction
 
     data class Rename(
         val name: String,
@@ -86,7 +87,6 @@ class SmartPlaylistViewModel
         private val repository: SmartPlaylistRepository,
         private val playback: PlaybackConnection,
         private val commands: TrackCommands,
-        private val downloads: DownloadRepository,
     ) : ViewModel() {
         private val deleted = MutableStateFlow(false)
 
@@ -129,8 +129,8 @@ class SmartPlaylistViewModel
                     viewModelScope.launch { repository.refresh(id, reshuffle = true) }
                 }
 
-                SmartPlaylistAction.Download -> {
-                    downloads.download(tracks, DownloadOrigin.Single)
+                is SmartPlaylistAction.SetDownloaded -> {
+                    viewModelScope.launch { repository.setDownloaded(id, action.on) }
                 }
 
                 is SmartPlaylistAction.Rename -> {
