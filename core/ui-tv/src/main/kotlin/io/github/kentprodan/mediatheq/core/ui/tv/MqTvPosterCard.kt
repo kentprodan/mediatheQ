@@ -41,7 +41,6 @@ fun MqTvPosterCard(
     onLongClick: (() -> Unit)? = null,
     /** The guideline card variant (#518). */
     style: MqTvCardStyle = MqTvCardStyle.Classic,
-    /** The wide variants' two lines under the title (#603). */
     /** The card's width (#604). */
     width: Dp = style.width,
 ) {

@@ -825,8 +825,8 @@ private fun minimalScroll(
 // The row title and its padding above the cards, kept in view with the cards.
 private val ROW_HEADER = 70.dp
 
-// How much of the next row shows under the focused one: the gap, its title and the top of its cards.
-private val PEEK = 110.dp
+// How much of the next row shows under the focused one: the gap, its title and a thin strip of its cards (#713).
+private val PEEK = 90.dp
 
 /**
  * A card asking to be shown brings its whole immersive row instead (#521), so the details above the cards stay on screen,
