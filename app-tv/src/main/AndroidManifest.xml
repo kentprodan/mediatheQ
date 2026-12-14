@@ -53,6 +53,17 @@
             android:authorities="${applicationId}.search"
             android:exported="true"
             android:readPermission="android.permission.GLOBAL_SEARCH" />
+        <!-- The system screensaver (#387): now playing, else the library's covers. -->
+        <service
+            android:name=".TvDreamService"
+            android:exported="true"
+            android:label="@string/tv_dream_label"
+            android:permission="android.permission.BIND_DREAM_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.dreams.DreamService" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </service>
     </application>
 
 </manifest>
