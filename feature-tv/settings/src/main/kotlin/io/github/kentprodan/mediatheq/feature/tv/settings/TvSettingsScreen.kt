@@ -536,6 +536,16 @@ private class Pages(
                             onClick = { onAction(TvSettingsAction.ToggleSimpleTransitions) },
                         ),
                     )
+                    b.row(
+                        SettingEntry(
+                            "frameRate",
+                            stringResource(R.string.tv_settings_frame_rate),
+                            stringResource(R.string.tv_settings_frame_rate_detail),
+                            control = MqTvControl.Switch,
+                            checked = state.showFrameRate,
+                            onClick = { onAction(TvSettingsAction.ToggleFrameRate) },
+                        ),
+                    )
                     stringResource(R.string.tv_settings_display)
                 }
 

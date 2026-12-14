@@ -51,6 +51,8 @@ sealed interface TvSettingsUiState {
                 .seekBack,
         /** Transitions between pages (#444): Simple when on. */
         val simpleTransitions: Boolean = false,
+        /** Display -> Show frame rate (#510). */
+        val showFrameRate: Boolean = false,
         /**
          * Home's featured carousel (#521): its style, the sections it mixes (#575: the chosen ones, else the default)
          * and whether it skips watched.
@@ -128,6 +130,9 @@ sealed interface TvSettingsAction {
 
     /** Display -> Accent from the poster (#517). */
     data object TogglePosterAccent : TvSettingsAction
+
+    /** Display -> Show frame rate (#510). */
+    data object ToggleFrameRate : TvSettingsAction
 
     data class SetSeekStep(
         val forward: Boolean,

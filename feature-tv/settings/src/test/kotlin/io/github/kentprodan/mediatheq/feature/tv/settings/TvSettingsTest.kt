@@ -354,6 +354,36 @@ class TvSettingsTest {
         }
 
     @Test
+    fun `show frame rate is stored and shown (#510)`() =
+        test {
+            val library = FakeLibraryPreferencesRepository()
+            val viewModel =
+                TvSettingsViewModel(
+                    outputs,
+                    preferences,
+                    sync,
+                    accounts,
+                    playback,
+                    appMode,
+                    FakeVideoPreferencesRepository(),
+                    library,
+                )
+            backgroundScope.launch { viewModel.uiState.collect() }
+            runCurrent()
+            assertThat(viewModel.content().showFrameRate).isFalse()
+
+            viewModel.onAction(TvSettingsAction.ToggleFrameRate)
+            runCurrent()
+
+            assertThat(
+                library.preferences
+                    .first()
+                    .navigation.showFrameRate,
+            ).isTrue()
+            assertThat(viewModel.content().showFrameRate).isTrue()
+        }
+
+    @Test
     fun `Title on pages takes Logo, Logo and name or Name only and is stored for that page (#523, #619)`() =
         test {
             val library = FakeLibraryPreferencesRepository()
