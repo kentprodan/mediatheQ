@@ -550,7 +550,7 @@ private class Cards(
             onClick,
             Modifier
                 .focusMemory(focus, key)
-                .onFocusChanged { if (it.isFocused) onFocused(HeroInfo(title, subtitle, null, artwork)) }
+                .onFocusChanged { if (it.isFocused) onFocused(HeroInfo(title, subtitle, artwork)) }
                 .onPreviewKeyEvent { event ->
                     // The remote's menu key does what a long-press does.
                     val isMenu = event.key == Key.Menu && open != null
@@ -737,7 +737,6 @@ private val SAFE_VERTICAL = 28.dp
 private data class HeroInfo(
     val title: String,
     val facts: String?,
-    val overview: String?,
     /** A video's backdrop, else the card's own picture. */
     val backdrop: Artwork?,
 )
@@ -756,7 +755,6 @@ private fun heroInfo(video: Video): HeroInfo {
     return HeroInfo(
         if (episode) video.seriesName ?: video.title else video.title,
         facts,
-        video.overview,
         video.backdrop ?: video.artwork,
     )
 }
@@ -772,7 +770,6 @@ private fun heroInfo(series: Series): HeroInfo =
                 .ifEmpty { null },
         ).joinToString(" · ")
             .ifEmpty { null },
-        series.overview,
         series.backdrop ?: series.artwork,
     )
 
@@ -928,7 +925,7 @@ private fun ImmersiveRow(
 
 private const val GROW_MILLIS = 250
 
-/** The immersive row's details: the focused card's title, facts and two lines of overview. */
+/** The immersive row's details: the focused card's title and facts, no overview (owner, #715). */
 @Composable
 private fun Details(
     info: HeroInfo,
@@ -944,9 +941,6 @@ private fun Details(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-        }
-        info.overview?.let {
-            Text(it, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }
