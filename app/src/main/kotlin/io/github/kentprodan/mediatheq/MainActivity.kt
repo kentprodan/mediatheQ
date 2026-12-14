@@ -41,6 +41,7 @@ import io.github.kentprodan.mediatheq.core.navigation.DownloadsKey
 import io.github.kentprodan.mediatheq.core.navigation.SearchKey
 import io.github.kentprodan.mediatheq.core.navigation.SeriesKey
 import io.github.kentprodan.mediatheq.core.navigation.VideoPlayerKey
+import io.github.kentprodan.mediatheq.core.playback.EXTRA_OPEN_PLAYER
 import io.github.kentprodan.mediatheq.core.playback.RadioStarter
 import io.github.kentprodan.mediatheq.core.playback.RemoteControl
 import io.github.kentprodan.mediatheq.core.ui.LocalMediaListStyle
@@ -90,10 +91,18 @@ class MainActivity : ComponentActivity() {
     // A new-episode notification (#446): the series it names.
     private val openSeries = MutableStateFlow<MediaId?>(null)
 
+    // The widget or the media notification: Now Playing on the current track.
+    private val openPlayer = MutableStateFlow(false)
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         intent.series()?.let { openSeries.value = it }
+        if (intent.wantsPlayer()) openPlayer.value = true
     }
+
+    // Recents relaunches with the intent that first started the app: not a new request for the player.
+    private fun Intent.wantsPlayer() =
+        getBooleanExtra(EXTRA_OPEN_PLAYER, false) && flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0
 
     private fun Intent.series(): MediaId? =
         getStringExtra(EXTRA_OPEN_SERIES)
@@ -106,7 +115,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (savedInstanceState == null) openSeries.value = intent.series()
+        if (savedInstanceState == null) {
+            openSeries.value = intent.series()
+            openPlayer.value = intent.wantsPlayer()
+        }
         enableEdgeToEdge()
         setContent {
             // Read from disk in a few milliseconds; until then nothing is drawn, rather than the wrong colors.
@@ -305,6 +317,8 @@ class MainActivity : ComponentActivity() {
                                     keepScreenOn = advanced.keepScreenOn,
                                     // Video mode (ADR 0051): only a playing video shows, as the mini player.
                                     videoOnly = !appMode.music,
+                                    openPlayer = openPlayer.collectAsStateWithLifecycle().value,
+                                    onPlayerOpened = { openPlayer.value = false },
                                 )
                             }
                         }

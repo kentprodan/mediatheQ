@@ -82,17 +82,25 @@ fun NowPlayingHost(
     keepScreenOn: KeepScreenOn = KeepScreenOn.Off,
     /** Video mode (ADR 0051): only a playing video shows, as the mini player; music never does. */
     videoOnly: Boolean = false,
+    /** The widget or the media notification asked for the player; [onPlayerOpened] once it shows. */
+    openPlayer: Boolean = false,
+    onPlayerOpened: () -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     NowPlayingLayout(
         state,
         viewModel.position,
-        viewModel::onAction,
+        { action ->
+            if (action == NowPlayingAction.AutoExpanded) onPlayerOpened()
+            viewModel.onAction(action)
+        },
         content,
         queue = viewModel.queue,
         lyrics = viewModel.lyrics,
         snackbarHost = snackbarHost,
-        autoExpand = viewModel.autoExpand.collectAsStateWithLifecycle().value,
+        autoExpand =
+            viewModel.autoExpand.collectAsStateWithLifecycle().value ||
+                (openPlayer && state is NowPlayingUiState.Playing),
         onNavigate = onNavigate,
         keepScreenOn = keepScreenOn,
         videoOnly = videoOnly,
