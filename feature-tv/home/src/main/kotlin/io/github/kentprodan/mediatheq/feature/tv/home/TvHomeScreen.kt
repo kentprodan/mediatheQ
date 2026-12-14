@@ -21,13 +21,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListPrefetchStrategy
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -91,6 +89,8 @@ import io.github.kentprodan.mediatheq.core.designsystem.tv.component.MqTvMenu
 import io.github.kentprodan.mediatheq.core.designsystem.tv.component.MqTvMenuEntry
 import io.github.kentprodan.mediatheq.core.designsystem.tv.component.MqTvMessage
 import io.github.kentprodan.mediatheq.core.designsystem.tv.component.cardWidth
+import io.github.kentprodan.mediatheq.core.designsystem.tv.component.rememberMqTvRowState
+import io.github.kentprodan.mediatheq.core.designsystem.tv.component.rememberMqTvRowsState
 import io.github.kentprodan.mediatheq.core.designsystem.tv.focusMemory
 import io.github.kentprodan.mediatheq.core.designsystem.tv.rememberFocusMemory
 import io.github.kentprodan.mediatheq.core.model.Artist
@@ -270,12 +270,7 @@ private fun Rows(
             }
         }
     }
-    // The rows a screen below are kept composed even at rest (the grids' cache window, #507): the default prefetch
-    // starts only once the column scrolls, so each Down composed the row coming in during the scroll's first frames.
-    val list =
-        rememberLazyListState(
-            cacheWindow = remember { LazyLayoutCacheWindow(aheadFraction = 1f, behindFraction = 0.5f) },
-        )
+    val list = rememberMqTvRowsState()
     val density = LocalDensity.current
     val scrolling =
         remember(density) { minimalScroll(with(density) { ROW_HEADER.toPx() }, with(density) { PEEK.toPx() }) }
@@ -368,13 +363,9 @@ private fun CardRow(
         MqTvRowHeader(title, Modifier.padding(horizontal = EDGE))
         // Focus coming back into a row lands on the card it left (the column position is kept).
         FirstPlace(EDGE) {
-            // While Home is idle, the row below is composed with all the cards it shows (#700): moving down then finds
-            // it ready instead of composing them in the first frames of the scroll (35-75 ms on the Streamer). The
-            // count belongs to the nested row's state: on the column it did nothing.
-            val row = rememberLazyListState(prefetchStrategy = remember { LazyListPrefetchStrategy(ROW_PREFETCH) })
             LazyRow(
                 Modifier.fillMaxWidth().focusProperties { onEnter = { focus.restoreIn(group) } },
-                state = row,
+                state = rememberMqTvRowState(),
                 contentPadding = PaddingValues(horizontal = EDGE, vertical = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(20.dp),
                 content = content,
@@ -1122,9 +1113,6 @@ private fun episodeLabel(video: Video): String =
 // Guideline card width (#507): 6 posters per screen, 20 dp apart; the wide variants size themselves (#518).
 private val POSTER_CARD = 124.dp
 private val HERO_DELAY = 500.milliseconds
-
-// Cards of a row composed ahead: the most a row shows (six per screen) plus the one peeking.
-private const val ROW_PREFETCH = 7
 
 /** Continue watching and Next up, the two large cards on top. */
 private val PAIR_SECTIONS = setOf(HomeSection.ContinueWatching, HomeSection.NextUp)
