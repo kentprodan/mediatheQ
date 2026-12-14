@@ -145,8 +145,8 @@ class TvShellViewModel
 
         /** TV Settings -> Transitions (#444). */
         val simpleTransitions: StateFlow<Boolean> =
-            (preferences?.preferences?.map { it.navigation.simpleTransitions } ?: flowOf(false))
-                .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+            (preferences?.preferences?.map { it.navigation.simpleTransitions } ?: flowOf(true))
+                .stateIn(viewModelScope, SharingStarted.Eagerly, true)
 
         /** TV Settings -> Display -> Show frame rate (#510). */
         val showFrameRate: StateFlow<Boolean> =

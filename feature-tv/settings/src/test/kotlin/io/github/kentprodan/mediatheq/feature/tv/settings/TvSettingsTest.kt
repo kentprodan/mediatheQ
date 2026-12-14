@@ -164,7 +164,8 @@ class TvSettingsTest {
                 )
             backgroundScope.launch { viewModel.uiState.collect() }
             runCurrent()
-            assertThat(viewModel.content().simpleTransitions).isFalse()
+            // The default since #509.
+            assertThat(viewModel.content().simpleTransitions).isTrue()
 
             viewModel.onAction(TvSettingsAction.ToggleSimpleTransitions)
             runCurrent()
@@ -173,8 +174,8 @@ class TvSettingsTest {
                 library.preferences
                     .first()
                     .navigation.simpleTransitions,
-            ).isTrue()
-            assertThat(viewModel.content().simpleTransitions).isTrue()
+            ).isFalse()
+            assertThat(viewModel.content().simpleTransitions).isFalse()
         }
 
     @Test
