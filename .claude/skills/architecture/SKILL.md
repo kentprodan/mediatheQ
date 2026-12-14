@@ -24,6 +24,7 @@ Base package placeholder below: `{base}` (decided in ADR 0001).
 | Network | OkHttp + kotlinx.serialization | own thin client, see `jellyfin` skill |
 | Images | Coil 3 | |
 | Playback | Media3 (ExoPlayer, session, downloads; `media3-inspector` for waveform analysis, ADR 0027) | |
+| Widget | Glance (`glance-appwidget` 1.2.x), in `:feature:widget` only | ADR 0057 |
 | Licenses | AboutLibraries Gradle plugin (15.x), in `:app` only, offline | the app parses its JSON with kotlinx.serialization (ADR 0022) |
 | No | Firebase, analytics, crash SaaS, RxJava, LiveData, Gson, Moshi, KAPT, Room 2.x | |
 
@@ -69,6 +70,7 @@ Any change to this table = ADR in `docs/decisions/`.
 :feature:nowplaying      full player, queue, lyrics
 :feature:settings
 :feature:video           Movies and Series poster grids (#270), the video player (#272), the movie and series pages (#273)
+:feature:widget          the home screen widget (Glance, ADR 0057): now playing from NowPlayingWidgetState, media buttons
 ```
 
 `:feature-tv:onboarding` server, Quick Connect first, password (ADR 0040); `:feature-tv:home` rows of the Home sections

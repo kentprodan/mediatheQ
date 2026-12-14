@@ -12,6 +12,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import dagger.multibindings.Multibinds
 import io.github.kentprodan.mediatheq.core.common.DownloadCache
 import io.github.kentprodan.mediatheq.core.common.DownloadSource
 import okhttp3.OkHttpClient
@@ -22,6 +23,10 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 internal interface PlaybackModule {
+    /** Empty unless the widget module binds one. */
+    @Multibinds
+    fun nowPlayingWatchers(): Set<NowPlayingWatcher>
+
     @Binds
     fun playbackConnection(connection: MediaControllerPlaybackConnection): PlaybackConnection
 
