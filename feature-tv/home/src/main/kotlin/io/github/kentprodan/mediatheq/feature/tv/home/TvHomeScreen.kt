@@ -890,14 +890,14 @@ private fun ImmersiveRow(
     focus: FocusMemory,
     content: LazyListScope.() -> Unit,
 ) {
-    var open by remember { mutableStateOf(false) }
+    // Open while it is the last focused row, so the focus going to the menu leaves it as it is (#714).
+    val open = focused.row == key
     Box(
         Modifier
             .fillMaxWidth()
             .animateContentSize(tween(GROW_MILLIS))
             .then(if (open) Modifier.height(IMMERSIVE_ROW_HEIGHT) else Modifier)
             .rowFocus(focused, key)
-            .onFocusChanged { open = it.hasFocus }
             .showsWholeRow(IMMERSIVE_ROW_HEIGHT),
     ) {
         // Hidden at once when the focus leaves the row, shown only after it rested on a card here.
