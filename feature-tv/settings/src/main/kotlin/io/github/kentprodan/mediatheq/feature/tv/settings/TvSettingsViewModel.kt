@@ -70,6 +70,7 @@ class TvSettingsViewModel
                     seekForward = video.seekForward,
                     seekBack = video.seekBack,
                     simpleTransitions = plain.simpleTransitions,
+                    showFrameRate = plain.showFrameRate,
                     carousel = plain.tvCarousel,
                     // What Home mixes (#575): the chosen sections the mode has, else the default.
                     carouselPicked = carouselPicked(plain.tvCarouselSources, carouselSources(mode)),
@@ -134,6 +135,10 @@ class TvSettingsViewModel
 
                 TvSettingsAction.TogglePosterAccent -> {
                     updateNavigation { it.copy(tvPosterAccent = !it.tvPosterAccent) }
+                }
+
+                TvSettingsAction.ToggleFrameRate -> {
+                    updateNavigation { it.copy(showFrameRate = !it.showFrameRate) }
                 }
 
                 is TvSettingsAction.SetLogoSize -> {

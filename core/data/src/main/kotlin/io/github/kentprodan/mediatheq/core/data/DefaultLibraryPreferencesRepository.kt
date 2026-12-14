@@ -120,6 +120,7 @@ class DefaultLibraryPreferencesRepository
                     trackAction = navigation.trackAction.name,
                     expandPlayer = navigation.expandPlayer,
                     simpleTransitions = navigation.simpleTransitions,
+                    showFrameRate = navigation.showFrameRate,
                     tvCarousel = navigation.tvCarousel.name,
                     // Comma-separated names in the old one-section key: a single old choice reads as a list of one.
                     tvCarouselSource = navigation.tvCarouselSources?.joinToString(",") { it.name }.orEmpty(),
@@ -158,6 +159,7 @@ class DefaultLibraryPreferencesRepository
                 trackAction = enumOrNull<TrackAction>(stored.trackAction) ?: defaults.trackAction,
                 expandPlayer = stored.expandPlayer ?: defaults.expandPlayer,
                 simpleTransitions = stored.simpleTransitions ?: defaults.simpleTransitions,
+                showFrameRate = stored.showFrameRate ?: defaults.showFrameRate,
                 tvCarousel = enumOrNull<TvCarousel>(stored.tvCarousel) ?: defaults.tvCarousel,
                 // Empty = the default; unknown names (sections removed later) are dropped.
                 tvCarouselSources =
