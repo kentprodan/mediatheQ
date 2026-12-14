@@ -30,8 +30,10 @@ android {
 
     defaultConfig {
         applicationId = "io.github.kentprodan.mediatheq"
-        versionCode = 1
-        versionName = libs.versions.mediatheqVersionName.get()
+        // The release workflow sets both from the tag and its run number; local builds stay 1 / the catalog's name.
+        versionCode = providers.environmentVariable("MQ_VERSION_CODE").orNull?.toInt() ?: 1
+        versionName =
+            providers.environmentVariable("MQ_VERSION_NAME").orNull ?: libs.versions.mediatheqVersionName.get()
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

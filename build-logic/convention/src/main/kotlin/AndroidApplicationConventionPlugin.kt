@@ -20,6 +20,17 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
                 androidResources.generateLocaleConfig = true
                 // Only these languages: libraries' other translations would otherwise show in the language list.
                 androidResources.localeFilters += setOf("en", "ro")
+                // The release key, only where the release workflow provides it; elsewhere release stays unsigned.
+                System.getenv("MQ_KEYSTORE")?.let { keystore ->
+                    val release =
+                        signingConfigs.create("release") {
+                            storeFile = target.file(keystore)
+                            storePassword = System.getenv("MQ_KEYSTORE_PASSWORD")
+                            keyAlias = System.getenv("MQ_KEY_ALIAS")
+                            keyPassword = System.getenv("MQ_KEY_PASSWORD")
+                        }
+                    buildTypes.getByName("release").signingConfig = release
+                }
                 buildTypes {
                     // R8 (#398): Compose and the app run optimized; names stay, so logs and crashes read as written.
                     getByName("release") {
