@@ -31,7 +31,7 @@ internal class SubsonicHttp(
 ) {
     /**
      * GET `rest/<endpoint>` and parse the `subsonic-response` object with [serializer]; a `failed` status is the error
-     * it names (R2). [tag], when not null, rides on the request under its own class. [map] returning `null` means an
+     * it names (R2), unless [acceptFailed] (the envelope still says what the server is). [tag], when not null, rides on the request under its own class. [map] returning `null` means an
      * unusable response.
      */
     suspend fun <Dto, R : Any> get(
@@ -40,11 +40,12 @@ internal class SubsonicHttp(
         serializer: KSerializer<Dto>,
         query: List<Pair<String, String>> = emptyList(),
         tag: Any? = null,
+        acceptFailed: Boolean = false,
         map: (Dto) -> R?,
     ): MqResult<R> {
         var attempt = 1
         while (true) {
-            val result = send(connection, endpoint, query, tag, serializer, map)
+            val result = send(connection, endpoint, query, tag, acceptFailed, serializer, map)
             val retryable = (result as? MqResult.Failure)?.error.let { it == MqError.Network || it is MqError.Server }
             if (!retryable || attempt == GET_ATTEMPTS) return result
             delay(RETRY_DELAY_MILLIS * attempt)
@@ -57,6 +58,7 @@ internal class SubsonicHttp(
         endpoint: String,
         query: List<Pair<String, String>>,
         tag: Any?,
+        acceptFailed: Boolean,
         serializer: KSerializer<Dto>,
         map: (Dto) -> R?,
     ): MqResult<R> {
@@ -72,7 +74,7 @@ internal class SubsonicHttp(
             try {
                 client.newCall(request).execute().use { response ->
                     if (!response.isSuccessful) return@use MqResult.Failure(httpError(response.code))
-                    parse(response.body.string(), endpoint, serializer, map)
+                    parse(response.body.string(), endpoint, acceptFailed, serializer, map)
                 }
             } catch (_: IOException) {
                 MqResult.Failure(MqError.Network)
@@ -88,13 +90,14 @@ internal class SubsonicHttp(
     private fun <Dto, R : Any> parse(
         body: String,
         endpoint: String,
+        acceptFailed: Boolean,
         serializer: KSerializer<Dto>,
         map: (Dto) -> R?,
     ): MqResult<R> {
         val envelope =
             json.parseToJsonElement(body).jsonObject[ENVELOPE] as? JsonObject
                 ?: return MqResult.Failure(MqError.Unknown(UnexpectedResponse(endpoint)))
-        if (envelope["status"]?.jsonPrimitive?.contentOrNull == "failed") {
+        if (!acceptFailed && envelope["status"]?.jsonPrimitive?.contentOrNull == "failed") {
             val error = envelope["error"] as? JsonObject
             return MqResult.Failure(
                 subsonicError(

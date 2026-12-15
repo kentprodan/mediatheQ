@@ -24,4 +24,10 @@ class ServerInfoTest {
         assertThat(info("unstable").majorVersion).isNull()
         assertThat(info("").isSupported).isFalse()
     }
+
+    @Test
+    fun `a provider decides support itself (Subsonic, #248)`() {
+        assertThat(ServerInfo(ServerId("subsonic"), "Navidrome", "0.65.0", isSupported = true).isSupported).isTrue()
+        assertThat(ServerInfo(ServerId("subsonic"), "Subsonic", "6.1", isSupported = false).isSupported).isFalse()
+    }
 }
