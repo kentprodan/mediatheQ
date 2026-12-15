@@ -39,7 +39,8 @@ internal class SubsonicHttp(
 
     /**
      * GET `rest/<endpoint>` and parse the `subsonic-response` object with [serializer]; a `failed` status is the error
-     * it names (R2), unless [acceptFailed] (the envelope still says what the server is). [tag], when not null, rides on the request under its own class. [map] returning `null` means an
+     * it names (R2), unless [acceptFailed]. Network and server failures are tried again unless [retry] is off (a
+     * write that may have landed) (the envelope still says what the server is). [tag], when not null, rides on the request under its own class. [map] returning `null` means an
      * unusable response.
      */
     suspend fun <Dto, R : Any> get(
@@ -49,13 +50,14 @@ internal class SubsonicHttp(
         query: List<Pair<String, String>> = emptyList(),
         tag: Any? = null,
         acceptFailed: Boolean = false,
+        retry: Boolean = true,
         map: (Dto) -> R?,
     ): MqResult<R> {
         var attempt = 1
         while (true) {
             val result = send(connection, endpoint, query, tag, acceptFailed, serializer, map)
             val retryable = (result as? MqResult.Failure)?.error.let { it == MqError.Network || it is MqError.Server }
-            if (!retryable || attempt == GET_ATTEMPTS) return result
+            if (!retry || !retryable || attempt == GET_ATTEMPTS) return result
             delay(RETRY_DELAY_MILLIS * attempt)
             attempt++
         }

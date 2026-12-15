@@ -162,3 +162,9 @@ internal data class PlaylistDto(
     val readonly: Boolean? = null,
     val entry: List<SongDto> = emptyList(),
 )
+
+/** `getSong`. */
+@Serializable
+internal data class SongResponseDto(
+    val song: SongDto? = null,
+)

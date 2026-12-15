@@ -64,8 +64,15 @@ unsupported. All Subsonic code lives in `:provider:subsonic` and implements the 
   project.
 - Covers: `Artwork(coverArt, tag = "")`; `imageUrl` = `rest/getCoverArt?v&c&id&size` (size rounded up to 100) with no
   credentials, which the interceptor adds per request (R1).
-- Not built yet: #252 (stream selection, `playbackReport`, `transcodeOffset`), #253 (favorites, 1-5 ratings, lyrics),
-  #254 (playlist edits). Each issue writes its section here.
+- Playback (#252, `SubsonicPlaybackSource`): `getSong`, then the app chooses (`chooseStream`; the server does not):
+  the file's `suffix` (as container and, mapped, codec) in the profile and its `bitRate` under the cap = `stream?id&format=raw`
+  (`DirectPlay`, seekable, `sizeBytes`), else `stream?id&format=<profile codec>&maxBitRate=<kbps>` (`Transcode`, one live
+  stream: `canSeek = false`, `segmented = false`). Nothing in headers or the URL; the interceptor signs each request.
+- Reports: start = `scrobble?id&submission=false` (Now Playing), no progress calls (`reportsProgress = false`), stop =
+  `scrobble?id&submission=true&time=<ms>` only once half the track or 4 minutes were heard and the play did not fail; a
+  play from the cache or a download (unknown session) asks `getSong` for the length first. `stream` never counts a play.
+- Not built yet: seeking in conversions (`transcodeOffset` = `timeOffset` in seconds), `reportPlayback`
+  (OpenSubsonic, would replace the scrobble pair), #253 (favorites, 1-5 ratings, lyrics), #254 (playlist edits).
 
 ## 5. Errors
 

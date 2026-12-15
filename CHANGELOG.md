@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 ## [Unreleased]
 
 ### Added
+- Navidrome playback: tracks play as their original files on Wi-Fi and as Opus at the chosen quality on mobile data or when the phone cannot play the file; plays show in Navidrome's Now Playing and count on the server once half the track (or 4 minutes) was heard.
 - Navidrome library: a Navidrome account syncs its artists, albums, tracks, genres, labels and playlists with covers, and shows them in Home, Library, Search and every page like a Jellyfin library.
 - Navidrome sign-in: Add media provider (and the first start) asks Jellyfin or Navidrome, then the address, user and password; the accounts list says which kind each one is. Navidrome accounts have no Quick Connect.
 - TV player: Audio, Subtitles and Playback details are icon buttons in the player bar; audio and subtitles open side panels on the right (the subtitles one also holds Second subtitles and Subtitle timing). Playback details shows what the player decided over the picture (video and its decoder, frame rate stated, measured and on the display, sound and how it leaves, dropped frames, buffer, subtitles), and the app log keeps one line per change.

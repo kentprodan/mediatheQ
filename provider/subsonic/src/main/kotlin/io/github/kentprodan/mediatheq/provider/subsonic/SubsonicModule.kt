@@ -20,6 +20,8 @@ internal val SubsonicCapabilities =
         liveEvents = false,
         ratingSteps = 5,
         spatialAudioInfo = false,
+        reportsProgress = false,
+        seekableConversions = false,
     )
 
 @Module
@@ -35,13 +37,14 @@ internal interface SubsonicModule {
         fun mediaServer(
             auth: SubsonicAuthSource,
             library: SubsonicLibrarySource,
+            playback: SubsonicPlaybackSource,
         ): MediaServer =
             MediaServer(
                 ProviderKind.Subsonic,
                 SubsonicCapabilities,
                 auth,
                 library,
-                SubsonicPlaybackSourceStub,
+                playback,
                 SubsonicUserDataSinkStub,
                 SubsonicPlaylistEditorStub,
                 SubsonicLyricsSourceStub,
