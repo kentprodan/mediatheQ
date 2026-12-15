@@ -4,12 +4,14 @@ import com.google.common.truth.Truth.assertThat
 import io.github.kentprodan.mediatheq.core.common.MqError
 import io.github.kentprodan.mediatheq.core.data.Account
 import io.github.kentprodan.mediatheq.core.data.ServerCheck
+import io.github.kentprodan.mediatheq.core.model.ProviderKind
 import io.github.kentprodan.mediatheq.core.model.ServerId
 import io.github.kentprodan.mediatheq.core.model.ServerInfo
 import io.github.kentprodan.mediatheq.core.playback.PlayerUiModel
 import io.github.kentprodan.mediatheq.core.testing.FakeAccountRepository
 import io.github.kentprodan.mediatheq.core.testing.FakeLibrarySyncRepository
 import io.github.kentprodan.mediatheq.core.testing.FakePlaybackConnection
+import io.github.kentprodan.mediatheq.core.testing.FakeSessionRepository
 import io.github.kentprodan.mediatheq.core.testing.MainDispatcherRule
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -26,7 +28,8 @@ class ProvidersViewModelTest {
     private val accounts = FakeAccountRepository(listOf(home, office))
     private val sync = FakeLibrarySyncRepository()
     private val playback = FakePlaybackConnection()
-    private val viewModel by lazy { ProvidersViewModel(accounts, sync, playback) }
+    private val session = FakeSessionRepository()
+    private val viewModel by lazy { ProvidersViewModel(accounts, sync, playback, session) }
 
     private suspend fun content() =
         viewModel.uiState.first { it is ProvidersUiState.Content } as ProvidersUiState.Content
@@ -34,7 +37,30 @@ class ProvidersViewModelTest {
     @Test
     fun `the accounts show in order`() =
         runTest {
-            assertThat(content()).isEqualTo(ProvidersUiState.Content(listOf(home, office)))
+            assertThat(content().accounts).containsExactly(home, office).inOrder()
+        }
+
+    @Test
+    fun `each server says its version, asked as its own kind`() =
+        runTest {
+            accounts.accounts.value = listOf(home, office.copy(provider = ProviderKind.Subsonic))
+
+            val versions = viewModel.uiState.first { (it as? ProvidersUiState.Content)?.versions?.size == 2 }
+
+            assertThat(
+                (versions as ProvidersUiState.Content).versions,
+            ).containsExactly(home.id, "12.2.0", office.id, "12.2.0")
+            assertThat(session.kinds).containsExactly(ProviderKind.Jellyfin, ProviderKind.Subsonic)
+        }
+
+    @Test
+    fun `a server that does not answer shows no version`() =
+        runTest {
+            session.serverCheck = ServerCheck.Failed(MqError.Network)
+
+            advanceUntilIdle()
+
+            assertThat(content().versions).isEmpty()
         }
 
     @Test

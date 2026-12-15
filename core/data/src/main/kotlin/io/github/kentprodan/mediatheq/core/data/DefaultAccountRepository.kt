@@ -34,6 +34,8 @@ internal class DefaultAccountRepository(
     private val downloads: DownloadRepository,
     private val restarter: AppRestarter,
     private val ioDispatcher: CoroutineDispatcher,
+    /** What each provider kind's servers cannot do (#256). */
+    private val gaps: (ProviderKind) -> List<ServerGap> = { emptyList() },
 ) : AccountRepository {
     @Inject
     constructor(
@@ -44,7 +46,16 @@ internal class DefaultAccountRepository(
         downloads: DownloadRepository,
         restarter: AppRestarter,
         @IoDispatcher ioDispatcher: CoroutineDispatcher,
-    ) : this(store, databases, session, { registry[it].auth }, downloads, restarter, ioDispatcher)
+    ) : this(
+        store,
+        databases,
+        session,
+        { registry[it].auth },
+        downloads,
+        restarter,
+        ioDispatcher,
+        { registry[it].capabilities.gaps() },
+    )
 
     override val accounts: Flow<List<Account>> =
         combine(store.saved, store.syncRecords) { saved, records ->
@@ -64,6 +75,7 @@ internal class DefaultAccountRepository(
                     alternateUrls = it.alternateUrls,
                     imageUrl = auth(it.provider).userImageUrl(it.baseUrl, it.userId, AVATAR_WIDTH),
                     provider = it.provider,
+                    gaps = gaps(it.provider),
                 )
             }
         }

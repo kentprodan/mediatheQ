@@ -37,6 +37,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.kentprodan.mediatheq.core.data.Account
+import io.github.kentprodan.mediatheq.core.data.ServerGap
 import io.github.kentprodan.mediatheq.core.designsystem.component.MqDialog
 import io.github.kentprodan.mediatheq.core.designsystem.component.mqReorderHandle
 import io.github.kentprodan.mediatheq.core.designsystem.component.mqReorderItem
@@ -109,6 +110,7 @@ fun ProvidersScreen(
         itemsIndexed(rows, key = { _, account -> account.id }) { index, account ->
             ProviderRow(
                 account = account,
+                version = content.versions[account.id],
                 index = index,
                 count = rows.size,
                 onMove = { to ->
@@ -172,10 +174,14 @@ fun ProvidersScreen(
     }
 }
 
-/** One account: drag handle, server icon, name, "user · address", Active; a menu; Move up / Move down for TalkBack. */
+/**
+ * One account: drag handle, server icon, name, "user · address", the server kind and [version], what the server cannot
+ * do, Active; a menu; Move up / Move down for TalkBack.
+ */
 @Composable
 internal fun ProviderRow(
     account: Account,
+    version: String?,
     index: Int,
     count: Int,
     onMove: (to: Int) -> Unit,
@@ -218,10 +224,17 @@ internal fun ProviderRow(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(
-                    stringResource(account.provider.label),
+                    listOfNotNull(stringResource(account.provider.label), version).joinToString(" "),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                account.gaps.forEach { gap ->
+                    Text(
+                        stringResource(gap.sentence),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 if (account.active) {
                     Text(
                         stringResource(R.string.settings_providers_active),
@@ -411,3 +424,14 @@ private val AddressError.message: Int
         }
 
 private val OTHERS_HINT = R.string.settings_providers_other_addresses_hint
+
+/** One sentence per thing the server cannot do (#256). */
+private val ServerGap.sentence: Int
+    get() =
+        when (this) {
+            ServerGap.LiveUpdates -> R.string.settings_providers_gap_live
+            ServerGap.SyncedLyrics -> R.string.settings_providers_gap_synced_lyrics
+            ServerGap.HalfStars -> R.string.settings_providers_gap_half_stars
+            ServerGap.AtmosInfo -> R.string.settings_providers_gap_atmos
+            ServerGap.ConversionSeek -> R.string.settings_providers_gap_seek
+        }

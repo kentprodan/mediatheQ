@@ -695,6 +695,11 @@
     <string name="settings_video_skip_auto">Skip automatically</string>
     <string name="settings_st_download_quality_videos">%1$s · Videos download as originals</string>
     <string name="settings_pb_online_lyrics">Lyrics from LRCLIB</string>
+    <string name="settings_providers_gap_live">No live updates: changes made elsewhere show after the next sync.</string>
+    <string name="settings_providers_gap_synced_lyrics">No synced lyrics from this server.</string>
+    <string name="settings_providers_gap_half_stars">Ratings in whole stars only.</string>
+    <string name="settings_providers_gap_atmos">Does not mark Dolby Atmos tracks.</string>
+    <string name="settings_providers_gap_seek">A converted stream cannot be sought; the original file can.</string>
     <string name="settings_pb_battery_saving">Battery saving playback (offload)</string>
     <string name="settings_pb_battery_saving_summary">The phone\'s audio chip plays the music while the processor sleeps, so long listening uses less battery. Seeking or pausing may make a short click. Off: the processor decodes, seeking is clean. The equalizer, crossfade and a raised volume turn it off by themselves.</string>
     <string name="settings_pb_online_lyrics_summary">When the server has no lyrics for a track, look them up on lrclib.net. The track title, artist, album and length are sent there.</string>
