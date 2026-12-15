@@ -12,6 +12,7 @@ import io.github.kentprodan.mediatheq.core.server.LiveEvents
 import io.github.kentprodan.mediatheq.core.server.LyricsSource
 import io.github.kentprodan.mediatheq.core.server.PlaybackSource
 import io.github.kentprodan.mediatheq.core.server.PlaylistEditor
+import io.github.kentprodan.mediatheq.core.server.SavedServers
 import io.github.kentprodan.mediatheq.core.server.UserDataSink
 
 /** The server sources the repositories inject: each routes a call to the provider of its server (ADR 0043). */
@@ -35,6 +36,9 @@ internal interface ProviderModule {
 
     @Binds
     fun liveEvents(events: RoutingLiveEvents): LiveEvents
+
+    @Binds
+    fun savedServers(directory: AccountDirectory): SavedServers
 
     companion object {
         // shortcut: sign-in and the account list still use Jellyfin's AuthSource; Task 5 of #249 picks it per account.

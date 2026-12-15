@@ -7,6 +7,7 @@ import io.github.kentprodan.mediatheq.core.common.MqError
 import io.github.kentprodan.mediatheq.core.common.MqResult
 import io.github.kentprodan.mediatheq.core.datastore.AccountStore
 import io.github.kentprodan.mediatheq.core.datastore.SavedAccount
+import io.github.kentprodan.mediatheq.core.model.ProviderKind
 import io.github.kentprodan.mediatheq.core.model.QuickConnectCode
 import io.github.kentprodan.mediatheq.core.model.ServerId
 import io.github.kentprodan.mediatheq.core.model.ServerInfo
@@ -30,9 +31,10 @@ class DefaultSessionRepositoryTest {
     private val queue = FakeQueueRepository()
     private val databases = FakeAccountDatabases()
     private val restarts = mutableListOf<Unit>()
+    private val subsonic = FakeAuthSource()
     private val repository =
         DefaultSessionRepository(
-            authSource,
+            { kind -> if (kind == ProviderKind.Subsonic) subsonic else authSource },
             accountStore,
             databases,
             { restarts += Unit },
@@ -137,7 +139,7 @@ class DefaultSessionRepositoryTest {
             val log = FakeAppLog()
             val repository =
                 DefaultSessionRepository(
-                    authSource,
+                    { authSource },
                     accountStore,
                     databases,
                     { restarts += Unit },
@@ -341,5 +343,80 @@ class DefaultSessionRepositoryTest {
         runTest {
             assertThat(repository.checkServer("   ")).isEqualTo(ServerCheck.InvalidAddress)
             assertThat(repository.checkServer("ftp://nas")).isEqualTo(ServerCheck.InvalidAddress)
+        }
+
+    private fun subsonicSession(
+        id: String,
+        user: String = "mq",
+    ) = MqResult.Success(AuthSession(ServerId(id), user, user, "pw"))
+
+    private suspend fun subsonicLogin(
+        address: String,
+        user: String = "mq",
+    ) = repository.login(address, "Navidrome", user, "pw", ProviderKind.Subsonic)
+
+    @Test
+    fun `subsonic sign-in saves its sub- id, so the account is a Subsonic one`() =
+        runTest {
+            subsonic.login = subsonicSession("sub-1")
+
+            subsonicLogin("http://192.168.1.10:4533")
+
+            val account = (accountStore.account.first() as MqResult.Success).value!!
+            assertThat(account.serverId).isEqualTo(ServerId("sub-1"))
+            assertThat(account.provider).isEqualTo(ProviderKind.Subsonic)
+            assertThat(authSource.connections).isEmpty()
+        }
+
+    @Test
+    fun `the same subsonic host and user reuses the account and its id`() =
+        runTest {
+            subsonic.login = subsonicSession("sub-1")
+            subsonicLogin("http://192.168.1.10:4533")
+
+            subsonicLogin("http://192.168.1.10:4533/")
+
+            assertThat(subsonic.existingServerIds).containsExactly(null, ServerId("sub-1")).inOrder()
+            assertThat((accountStore.accounts.first() as MqResult.Success).value).hasSize(1)
+        }
+
+    @Test
+    fun `an address differing only in case, scheme or trailing slash is the same subsonic host`() {
+        assertThat(normalizedHost("http://Nas:4533/nd/")).isEqualTo(normalizedHost("https://nas:4533/nd"))
+        assertThat(normalizedHost("http://nas:4533")).isNotEqualTo(normalizedHost("http://nas:4534"))
+    }
+
+    @Test
+    fun `another user on the same subsonic host is a new account`() =
+        runTest {
+            subsonic.login = subsonicSession("sub-1")
+            subsonicLogin("http://192.168.1.10:4533")
+            subsonic.login = subsonicSession("sub-2", "bo")
+
+            subsonicLogin("http://192.168.1.10:4533", user = "bo")
+
+            assertThat(subsonic.existingServerIds).containsExactly(null, null).inOrder()
+            assertThat((accountStore.accounts.first() as MqResult.Success).value).hasSize(2)
+        }
+
+    @Test
+    fun `check server asks the chosen provider`() =
+        runTest {
+            repository.checkServer("http://192.168.1.10:4533", ProviderKind.Subsonic)
+
+            assertThat(subsonic.connections).hasSize(1)
+            assertThat(authSource.connections).isEmpty()
+        }
+
+    @Test
+    fun `logout of a subsonic account goes to the subsonic provider`() =
+        runTest {
+            subsonic.login = subsonicSession("sub-1")
+            subsonicLogin("http://192.168.1.10:4533")
+
+            repository.logout()
+
+            assertThat(subsonic.connections).hasSize(2)
+            assertThat(authSource.connections).isEmpty()
         }
 }

@@ -1,6 +1,9 @@
 package io.github.kentprodan.mediatheq.provider.subsonic
 
+import io.github.kentprodan.mediatheq.core.model.ProviderKind
+import io.github.kentprodan.mediatheq.core.server.SavedServers
 import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import java.security.MessageDigest
 import java.security.SecureRandom
 
@@ -54,3 +57,21 @@ internal fun newSalt(): String {
 
 private val random = SecureRandom()
 private const val SALT_BYTES = 8
+
+/** Credentials of the saved Subsonic account (its token is the password, ADR 0046) whose address [url] is under. */
+internal fun savedCredentials(servers: SavedServers) =
+    SubsonicCredentialSource { url ->
+        servers.signedIn().firstNotNullOfOrNull { server ->
+            val token = server.connection.accessToken
+            val base = server.connection.baseUrl.toHttpUrlOrNull()
+            if (ProviderKind.of(server.serverId) != ProviderKind.Subsonic || token == null ||
+                base == null
+            ) {
+                return@firstNotNullOfOrNull null
+            }
+            // shortcut: password tokens and GET only; API keys and formPost per account come with #250 onboarding.
+            SubsonicCredentials(base, server.userId, token, apiKey = false, formPost = false).takeIf {
+                url.scheme == base.scheme && url.host == base.host && url.port == base.port
+            }
+        }
+    }

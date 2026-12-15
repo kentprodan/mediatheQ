@@ -853,8 +853,10 @@ class DefaultLibrarySyncRepositoryTest {
             signIn()
             val sessions =
                 DefaultSessionRepository(
-                    io.github.kentprodan.mediatheq.core.testing
-                        .FakeAuthSource(),
+                    {
+                        io.github.kentprodan.mediatheq.core.testing
+                            .FakeAuthSource()
+                    },
                     accountStore,
                     io.github.kentprodan.mediatheq.core.testing
                         .FakeAccountDatabases(),

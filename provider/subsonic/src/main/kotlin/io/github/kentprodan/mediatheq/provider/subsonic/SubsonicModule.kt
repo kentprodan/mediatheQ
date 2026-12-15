@@ -8,6 +8,7 @@ import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.IntoSet
 import io.github.kentprodan.mediatheq.core.model.ProviderKind
 import io.github.kentprodan.mediatheq.core.server.MediaServer
+import io.github.kentprodan.mediatheq.core.server.SavedServers
 import io.github.kentprodan.mediatheq.core.server.ServerCapabilities
 import okhttp3.Interceptor
 
@@ -44,8 +45,7 @@ internal interface SubsonicModule {
                 SubsonicLiveEventsStub,
             )
 
-        // shortcut: no saved Subsonic accounts are read yet, so only sign-in requests are authenticated; Task 5 of #249.
         @Provides
-        fun credentialSource(): SubsonicCredentialSource = SubsonicCredentialSource { null }
+        fun credentialSource(servers: SavedServers): SubsonicCredentialSource = savedCredentials(servers)
     }
 }

@@ -7,6 +7,7 @@ import io.github.kentprodan.mediatheq.core.datastore.AccountStore
 import io.github.kentprodan.mediatheq.core.datastore.SavedAccount
 import io.github.kentprodan.mediatheq.core.datastore.StoredAccount
 import io.github.kentprodan.mediatheq.core.datastore.StoredSyncRecord
+import io.github.kentprodan.mediatheq.core.model.ProviderKind
 import io.github.kentprodan.mediatheq.core.model.ServerId
 import io.github.kentprodan.mediatheq.core.model.ServerInfo
 import io.github.kentprodan.mediatheq.core.testing.FakeAccountDatabases
@@ -29,6 +30,7 @@ class DefaultAccountRepositoryTest {
     private val store = AccountStore(dataStore, cipher, databases.open)
     private val session = FakeSessionRepository()
     private val authSource = FakeAuthSource()
+    private val subsonicAuth = FakeAuthSource()
     private val downloads = FakeDownloadRepository()
     private var restarts = 0
     private val repository =
@@ -36,7 +38,7 @@ class DefaultAccountRepositoryTest {
             store,
             databases,
             session,
-            authSource,
+            { kind -> if (kind == ProviderKind.Subsonic) subsonicAuth else authSource },
             downloads,
             { restarts++ },
             Dispatchers.Unconfined,
@@ -250,5 +252,24 @@ class DefaultAccountRepositoryTest {
             repository.cleanUp()
 
             assertThat(databases.files).containsExactly("mediatheq.db", "mediatheq-2.db", "orphan.db")
+        }
+
+    @Test
+    fun `a subsonic account says its provider and signs out on its own provider`() =
+        runTest {
+            val navidrome =
+                StoredAccount("http://nas:4533", ServerId("sub-1"), "Navidrome", "mq", "mq", "pw", "mediatheq-2.db")
+            store.save(home)
+            store.save(navidrome)
+
+            assertThat(
+                repository.accounts.first().map {
+                    it.provider
+                },
+            ).containsExactly(ProviderKind.Jellyfin, ProviderKind.Subsonic).inOrder()
+            repository.remove("mediatheq-2.db", deleteDownloads = false)
+
+            assertThat(subsonicAuth.connections.map { it.baseUrl }).containsExactly("http://nas:4533")
+            assertThat(authSource.connections).isEmpty()
         }
 }
