@@ -1,5 +1,9 @@
 package io.github.kentprodan.mediatheq.core.data
 
+import io.github.kentprodan.mediatheq.core.data.provider.ProviderRegistry
+import io.github.kentprodan.mediatheq.core.model.ProviderKind
+import io.github.kentprodan.mediatheq.core.testing.FakeMediaServer
+
 import com.google.common.truth.Truth.assertThat
 import io.github.kentprodan.mediatheq.core.common.AppLog
 import io.github.kentprodan.mediatheq.core.common.MqError
@@ -66,6 +70,9 @@ class LiveSyncTest {
     private val log = FakeAppLog()
     private val playbackSource = FakePlaybackSource()
 
+    /** What the account's provider can do; a test may take its live events away. */
+    private var capabilities = ServerCapabilities(video = false)
+
     private fun TestScope.liveSync(): LiveSync {
         userData =
             DefaultUserDataRepository(
@@ -100,12 +107,15 @@ class LiveSyncTest {
             backgroundScope,
             log,
             playbackSource,
+            registry = ProviderRegistry(mapOf(ProviderKind.Jellyfin to FakeMediaServer(capabilities = capabilities))) { emptyList() },
         ).apply {
             random = noJitter
             setForeground(true)
             start()
-        }
+        }.also { liveSyncInstance = it }
     }
+
+    private lateinit var liveSyncInstance: LiveSync
 
     private fun syncs() = source.calls.count { it.startsWith("albumArtists@") }
 
@@ -181,6 +191,29 @@ class LiveSyncTest {
 
             assertThat(sink.calls).containsExactly("favorite:t1:true")
         }
+
+    @Test
+    fun `a provider without live events never connects, yet sends the changes made offline each time the app comes back`() =
+        runTest(dispatcher) {
+            capabilities = ServerCapabilities(video = false, liveEvents = false)
+            liveSync()
+            runCurrent()
+            sink.failure = MqError.Network
+            userData.setFavorite(track, true)
+            sink.failure = null
+            sink.calls.clear()
+
+            lifecycle(foreground = false)
+            lifecycle(foreground = true)
+
+            assertThat(sink.calls).containsExactly("favorite:t1:true")
+            assertThat(events.open.value).isEqualTo(0)
+        }
+
+    private fun TestScope.lifecycle(foreground: Boolean) {
+        liveSyncInstance.setForeground(foreground)
+        runCurrent()
+    }
 
     @Test
     fun `events keep coming while waiting changes are sent`() =

@@ -5,6 +5,7 @@ import io.github.kentprodan.mediatheq.core.common.ApplicationScope
 import io.github.kentprodan.mediatheq.core.common.MqError
 import io.github.kentprodan.mediatheq.core.common.MqResult
 import io.github.kentprodan.mediatheq.core.common.NetworkMonitor
+import io.github.kentprodan.mediatheq.core.data.provider.ProviderRegistry
 import io.github.kentprodan.mediatheq.core.datastore.AccountStore
 import io.github.kentprodan.mediatheq.core.model.RemoteCommand
 import io.github.kentprodan.mediatheq.core.server.LiveEvent
@@ -57,6 +58,7 @@ class LiveSync
         private val log: AppLog,
         private val playbackSource: PlaybackSource? = null,
         private val playlists: DefaultPlaylistRepository? = null,
+        private val registry: ProviderRegistry? = null,
     ) {
         private val remote = MutableSharedFlow<RemoteCommand>(extraBufferCapacity = REMOTE_BUFFER)
 
@@ -100,6 +102,7 @@ class LiveSync
         }
 
         private suspend fun listen(server: SignedInServer) {
+            if (registry?.capabilities(server.serverId)?.liveEvents == false) return withoutLiveEvents()
             var failures = 0
             var caughtUp = false
             while (true) {
@@ -158,6 +161,16 @@ class LiveSync
                 log.info("WebSocket", "Reconnecting in $wait")
                 delay(wait)
             }
+        }
+
+        /**
+         * A server that pushes nothing (Subsonic): what a connection would start runs once each time the app comes back
+         * (start, foreground, online): the waiting changes go out and a stale library syncs (the 15-minute rule).
+         */
+        private suspend fun withoutLiveEvents() {
+            scope.launch { userData.flushPending() }
+            scope.launch { playlists?.flushPending() }
+            scope.launch { librarySync.catchUp() }
         }
 
         /** 1 s doubling up to 60 s, each +/- 20 %, so many phones do not come back at the same moment. */
