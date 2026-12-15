@@ -36,7 +36,9 @@ class SubsonicAuthSource internal constructor(
     override suspend fun serverInfo(connection: ServerConnection): MqResult<ServerInfo> {
         val extensions = http.get(connection, "getOpenSubsonicExtensions", ExtensionsDto.serializer()) { it }
         if (extensions is MqResult.Success) {
-            return MqResult.Success(info(extensions.value.type, extensions.value.serverVersion, extensions.value.openSubsonic))
+            return MqResult.Success(
+                info(extensions.value.type, extensions.value.serverVersion, extensions.value.openSubsonic),
+            )
         }
         // A plain Subsonic server may not know the endpoint; its anonymous ping still says it is a Subsonic server.
         if (extensions.errorOrNull() == MqError.Network) return MqResult.Failure(MqError.Network)
@@ -53,7 +55,12 @@ class SubsonicAuthSource internal constructor(
     ): MqResult<AuthSession> =
         http.get(connection, "ping", PingDto.serializer(), tag = SubsonicLogin(userName, password, apiKey = false)) {
             // shortcut: a fresh id at every sign-in; #249 passes the saved account's id (ADR 0044).
-            AuthSession(ServerId("sub-${UUID.randomUUID()}"), userId = userName, userName = userName, accessToken = password)
+            AuthSession(
+                ServerId("sub-${UUID.randomUUID()}"),
+                userId = userName,
+                userName = userName,
+                accessToken = password,
+            )
         }
 
     /** The extensions the server lists (public, no credentials). */

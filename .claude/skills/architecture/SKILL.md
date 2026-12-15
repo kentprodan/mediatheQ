@@ -45,6 +45,7 @@ Any change to this table = ADR in `docs/decisions/`.
 :core:network            OkHttp client factory, interceptors, Json config, connectivity monitor
 :core:server             MediaServer provider INTERFACES + capabilities (no implementation)
 :provider:jellyfin       Jellyfin implementation of :core:server (DTOs, mappers, auth, websocket)
+:provider:subsonic       OpenSubsonic (Navidrome) implementation of :core:server (ADR 0042, #248; subsonic skill)
 :provider:lrclib         LRCLIB (lrclib.net) lyrics for tracks the server has none for (#381), behind :core:server's OnlineLyricsSource
 :provider:github         GitHub Releases: the newest app release for the update check, behind :core:server's AppReleaseSource
 :core:database           Room 3 database, entities, DAOs, FTS, migrations
@@ -79,7 +80,7 @@ playlist pages (#238); `:feature-tv:artist` the artist page (#239);
 `:feature-tv:nowplaying` the full-screen player and queue (#240); `:feature-tv:search` Search with result rows and recent searches (#244); `:feature-tv:settings` Settings and the licenses (#243,
 the licenses report parsed by `:core:common`'s `licenseEntries`, shared with the phone); more `:feature-tv:*` come with TV 1.
 
-Later phases add (do not create early): `:provider:subsonic`, `:auto`, `:wear`. No Plex provider (owner, 2026-11-18): Jellyfin and Navidrome only.
+Later phases add (do not create early): `:auto`, `:wear`. No Plex provider (owner, 2026-11-18): Jellyfin and Navidrome only.
 A module is created in the issue that first needs it, never "for later".
 
 ## 2. Dependency rules (enforced, not suggested)
@@ -210,6 +211,7 @@ AlbumEntry.kt          Navigation 3 entry registration for AlbumKey
 - Access tokens never in logs, crash output, screenshots, or test fixtures.
 - Tokens stored encrypted with an Android Keystore AES-GCM key (ADR 0013), not in plain DataStore. App backup is off.
 - Several addresses per server (#382, ADR 0053): `AddressFailover` in `:core:network` routes every request for the active account's addresses to the one that answers; `ServerAddressSource` (`:core:common`) is implemented in `:core:data`. Build URLs from the account's address as before.
+- Subsonic credentials (#248, ADR 0046) are request parameters: only `SubsonicAuthInterceptor`, contributed to the shared client through `:core:network`'s `Set<Interceptor>` multibinding, adds them at request time, so URLs the app keeps, logs or caches never hold them.
 - Cleartext HTTP only to LAN/Tailscale IPs, enforced on every connection by `CleartextPolicyInterceptor` in `:core:network` (ADR 0013; network security config cannot express IP ranges); HTTPS otherwise. Every HTTP stack (OkHttp, Media3) must go through it.
 - No telemetry. Logs stay on device: code logs through `AppLog` (`:core:common`, injected; never `android.util.Log`), which redacts tokens, `ApiKey`, passwords and query strings and writes a rotating file (`FileAppLog`, 2 x 1 MB in `files/logs`, logcat too in debug builds, #169). It leaves the phone only through Settings -> About -> Export logs. Never log a `Request`, a full URL with its query, or a header.
 

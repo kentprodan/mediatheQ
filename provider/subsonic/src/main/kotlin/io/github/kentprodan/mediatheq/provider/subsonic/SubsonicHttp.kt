@@ -62,7 +62,8 @@ internal class SubsonicHttp(
         serializer: KSerializer<Dto>,
         map: (Dto) -> R?,
     ): MqResult<R> {
-        val url = url(connection, endpoint, query) ?: return MqResult.Failure(MqError.Client(0, "invalid server address"))
+        val url =
+            url(connection, endpoint, query) ?: return MqResult.Failure(MqError.Client(0, "invalid server address"))
         val request =
             Request
                 .Builder()
@@ -107,7 +108,13 @@ internal class SubsonicHttp(
             )
         }
         val value = map(json.decodeFromJsonElement(serializer, envelope))
-        return if (value != null) MqResult.Success(value) else MqResult.Failure(MqError.Unknown(UnexpectedResponse(endpoint)))
+        return if (value !=
+            null
+        ) {
+            MqResult.Success(value)
+        } else {
+            MqResult.Failure(MqError.Unknown(UnexpectedResponse(endpoint)))
+        }
     }
 
     private fun url(

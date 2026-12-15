@@ -7,7 +7,11 @@ import org.junit.Test
 class SubsonicExtensionsTest {
     @Test
     fun `unknown extensions are ignored and missing ones are off`() {
-        val extensions = listOf(ExtensionDto("songLyrics", listOf(1)), ExtensionDto("somethingNew", listOf(3))).toExtensions()
+        val extensions =
+            listOf(
+                ExtensionDto("songLyrics", listOf(1)),
+                ExtensionDto("somethingNew", listOf(3)),
+            ).toExtensions()
         assertThat(extensions).isEqualTo(SubsonicExtensions(songLyrics = true))
     }
 

@@ -35,8 +35,7 @@ class SubsonicAuthSourceTest {
                     builtUrls += chain.request().url.toString()
                     chain.proceed(chain.request())
                 },
-            )
-            .addInterceptor(SubsonicAuthInterceptor { null })
+            ).addInterceptor(SubsonicAuthInterceptor { null })
             .build()
 
     private val source = SubsonicAuthSource(SubsonicHttp(client, MediatheqJson, Dispatchers.Unconfined))
@@ -54,7 +53,9 @@ class SubsonicAuthSourceTest {
             enqueue("get_open_subsonic_extensions/navidrome_0_65_0.json")
 
             assertThat(source.serverInfo(connection))
-                .isEqualTo(MqResult.Success(ServerInfo(SUBSONIC_SERVER_INFO_ID, "Navidrome", "0.65.0", isSupported = true)))
+                .isEqualTo(
+                    MqResult.Success(ServerInfo(SUBSONIC_SERVER_INFO_ID, "Navidrome", "0.65.0", isSupported = true)),
+                )
             val url = server.takeRequest().url
             assertThat(url.encodedPath).isEqualTo("/rest/getOpenSubsonicExtensions")
             assertThat(listOf("u", "t", "s").map(url::queryParameter)).containsExactly(null, null, null)

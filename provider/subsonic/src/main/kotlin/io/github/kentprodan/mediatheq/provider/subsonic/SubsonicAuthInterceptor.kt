@@ -32,7 +32,15 @@ class SubsonicAuthInterceptor
             if (credentials == null) return chain.proceed(request)
             val params = parameters(credentials)
             val apiCall = request.tag(ServerConnection::class) != null && request.method == "GET"
-            return chain.proceed(if (credentials.formPost && apiCall) asForm(request, params) else withQuery(request, params))
+            return chain.proceed(
+                if (credentials.formPost &&
+                    apiCall
+                ) {
+                    asForm(request, params)
+                } else {
+                    withQuery(request, params)
+                },
+            )
         }
 
         private fun parameters(credentials: SubsonicCredentials): List<Pair<String, String>> {
@@ -45,7 +53,11 @@ class SubsonicAuthInterceptor
             request: Request,
             params: List<Pair<String, String>>,
         ): Request {
-            val url = request.url.newBuilder().apply { params.forEach { (k, v) -> addQueryParameter(k, v) } }.build()
+            val url =
+                request.url
+                    .newBuilder()
+                    .apply { params.forEach { (k, v) -> addQueryParameter(k, v) } }
+                    .build()
             return request.newBuilder().url(url).build()
         }
 

@@ -48,13 +48,14 @@ Rule: push every test as low in the pyramid as it can go. Device tests only for 
 - Cover for every ViewModel: initial/loading, success, empty, error, retry, and each user action.
 - No Android framework in domain modules -> plain JVM tests, no Robolectric.
 
-## 4. Contract tests (Jellyfin, later Subsonic)
+## 4. Contract tests (Jellyfin, Subsonic)
 
 - OkHttp `MockWebServer`. Responses come from **recorded fixtures** of a real Jellyfin 12 server, stored in `src/test/resources/jellyfin/<endpoint>/<case>.json`. Strip personal data (names, paths, tokens) before committing.
 - Every test asserts both sides: the **request** we send (path, query, headers, body) and how we **parse** the response.
 - Every known server behavior has a named regression test. The list (R1, R2, ...) lives in the `jellyfin` skill, section 12 - that is the single source of truth; do not duplicate it here.
 - Test names reference the item: `` `R3 playlist add chunks requests above 200 ids`() ``.
 - When a new server quirk is found: fixture + test + new `R<n>` line in the provider skill, same PR.
+- Subsonic (#248): fixtures in `provider/subsonic/src/test/resources/subsonic/<endpoint_in_snake_case>/<case>.json`, recorded only from the local Navidrome test server (`docs/dev/navidrome-test-server.md`: `tools/navidrome/run.sh`, generated CC0 audio, `record.sh` strips credentials and hosts). Its R list is in the `subsonic` skill.
 
 ## 5. Database tests (Room 3)
 

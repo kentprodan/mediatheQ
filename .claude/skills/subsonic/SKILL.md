@@ -1,0 +1,84 @@
+---
+name: subsonic
+description: Rules and known behaviors of the OpenSubsonic API (Navidrome) for mediatheQ's :provider:subsonic module - auth (token, API key), the credentials interceptor, discovery and extensions, library sync, cover art, stream selection, reporting, user data, playlists, lyrics, errors and server quirks. Use for any code that talks to Navidrome or another Subsonic server, or maps its data.
+---
+
+# mediatheQ - Subsonic provider (Navidrome)
+
+Target: **OpenSubsonic servers, Navidrome 0.65+** (the owner's server runs 0.65.0 as of 2026-12-15; the local test
+server is pinned to the same, `docs/dev/navidrome-test-server.md`). Plain Subsonic servers without OpenSubsonic are
+unsupported. All Subsonic code lives in `:provider:subsonic` and implements the interfaces in `:core:server` (see
+`architecture`). Plan: `docs/plans/servers1-navidrome.md`, design `docs/plans/2026-12-15-libraries-navidrome-audiomuse-design.md`.
+
+## 0. Source of truth
+
+- OpenSubsonic API reference and extensions: https://opensubsonic.netlify.app/docs/ (checked 2026-11-11, 2026-12-15).
+- Navidrome's Subsonic compatibility: https://www.navidrome.org/docs/developers/subsonic-api/
+- Behavior is confirmed against the local test server before it becomes a fixture; never against the owner's server
+  or library (personal data).
+
+## 1. Client design
+
+- `SubsonicHttp` is the one place calls are built: `<base>/rest/<endpoint>` with `v=1.16.1`, `c=mediatheQ`, `f=json`
+  (the `c` value is the player name on Navidrome's Players page). It unwraps `subsonic-response` and maps a `failed`
+  status to `MqError` (R2). GETs retry 3 times on network errors and 5xx like `JellyfinHttp`; writes never.
+- DTOs (`dto/`) never leave the module; mappers produce `:core:model` types.
+- Ids are Navidrome's strings (MD5 hashes or UUIDs); inside the provider they get a kind prefix (`s/`, `al/`, `ar/`,
+  `pl/`, plan section 5) so `UserDataSink` / `PlaylistEditor` know which parameter to send (#251).
+
+## 2. Authentication (ADR 0046)
+
+- Token auth: `u`, `t = md5(password + s)` (lower-case hex, UTF-8), `s` = 16 random hex characters, new for every
+  request. Never `p`. With `apiKeyAuthentication` the secret may be an API key: `apiKey=<key>`, no `u`/`t`/`s`.
+- `SubsonicAuthInterceptor` (in the shared OkHttp client through `:core:network`'s `Set<Interceptor>`) is the only
+  code that writes credentials (R1). It acts on `<base>/rest/*` requests whose scheme, host, port and base path match
+  a saved account (`SubsonicCredentialSource`, #249), or on a request tagged `SubsonicLogin` (sign-in). Everything
+  else (Jellyfin, LRCLIB, GitHub, `/auth/*`) passes untouched.
+- `SubsonicHttp` calls go as a POST form when the server lists `formPost`; Coil and Media3 requests stay GET with
+  query credentials (R5).
+- `login` = `ping` with the credentials; the session's secret is the password (stored encrypted, ADR 0013). Quick
+  Connect does not exist: those methods answer `Client(0, "unsupported")`. `logout` is local only.
+- The `ServerId` is generated at the first sign-in (`sub-<uuid>`, ADR 0044); before that `ServerInfo.id` is
+  `SUBSONIC_SERVER_INFO_ID`, never saved.
+
+## 3. Discovery
+
+- `serverInfo` = `getOpenSubsonicExtensions` without credentials (public on OpenSubsonic). Name = `type` capitalized,
+  version = `serverVersion` before the first space (R4), supported = `openSubsonic == true`. A server that does not
+  know the endpoint is asked `ping` anonymously (its `failed` answer still identifies it) and reported unsupported.
+- `SubsonicExtensions` lists the extensions the app uses: `songLyrics`, `formPost`, `transcodeOffset`, `transcoding`,
+  `playbackReport`, `apiKeyAuthentication`, `topSongsByArtistId`, `sonicSimilarity`. Unknown names are ignored.
+
+## 4. Library, images, stream, reporting, user data, playlists, lyrics
+
+Not built yet: #251 (library sync per music folder, cover art), #252 (stream selection, `playbackReport`,
+`transcodeOffset`), #253 (favorites, 1-5 ratings, lyrics), #254 (playlists). Each issue writes its section here.
+
+## 5. Errors
+
+| Subsonic code | `MqError` |
+|---|---|
+| 40 wrong credentials, 41 token auth not supported, 42 mechanism not supported, 44 invalid API key | `Unauthorized` (R3) |
+| 50 not authorized | `Forbidden` |
+| 70 not found | `NotFound` |
+| 0, 10, 20, 30, 43, others | `Client(code, message)` |
+
+HTTP statuses outside the envelope: 401 `Unauthorized`, 403 `Forbidden`, 404 `NotFound`, 5xx `Server`, others `Client`.
+
+## 6. Regression list (each has a named test - see `testing` skill)
+
+- **R1 No header auth.** Credentials are request parameters, added only by `SubsonicAuthInterceptor`; no URL the
+  provider returns, logs or hands to Coil / Media3 contains `u`, `t`, `s`, `p` or `apiKey`
+  (`no url leaves the module with credentials`).
+- **R2 Errors arrive as HTTP 200** with `status: failed` (`failed envelope on HTTP 200 maps the code`).
+- **R3 Error 44 (invalid API key) is `Unauthorized`**, unlike ADR 0046's first table (amended).
+- **R4 `serverVersion` carries a commit suffix**: "0.65.0 (b2debbb3)" (`server info from navidrome 0_65_0`).
+- **R5 Coil and Media3 requests keep GET** with query credentials even with `formPost`: they may resend with `Range`
+  (`untagged request to the account host gets query credentials`).
+
+## 7. Done checklist
+
+- [ ] Every new endpoint has a recorded fixture from the local test server and a contract test of request and parse.
+- [ ] No credentials in any URL the provider returns (R1 test covers the new request shapes).
+- [ ] Capability-gated: a feature that needs an extension checks `SubsonicExtensions`.
+- [ ] New quirk = fixture + test + R line here, same PR.
