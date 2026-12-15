@@ -272,4 +272,26 @@ class DefaultAccountRepositoryTest {
             assertThat(subsonicAuth.connections.map { it.baseUrl }).containsExactly("http://nas:4533")
             assertThat(authSource.connections).isEmpty()
         }
+
+    @Test
+    fun `a subsonic account's new address is checked as subsonic and saved (the protocol has no server id)`() =
+        runTest {
+            val navidrome =
+                StoredAccount("http://nas:4533", ServerId("sub-1"), "Navidrome", "mq", "mq", "pw", "mediatheq-2.db")
+            store.save(home)
+            store.save(navidrome)
+            session.serverCheck =
+                ServerCheck.Supported("http://100.1.2.3:4533", ServerInfo(ServerId("subsonic"), "Navidrome", "0.65.0"))
+
+            val check = repository.editAddress("mediatheq-2.db", "100.1.2.3:4533")
+
+            assertThat(check).isInstanceOf(ServerCheck.Supported::class.java)
+            assertThat(session.kinds).containsExactly(ProviderKind.Subsonic)
+            assertThat(
+                store.saved
+                    .first()
+                    .first { it.id == "mediatheq-2.db" }
+                    .baseUrl,
+            ).isEqualTo("http://100.1.2.3:4533")
+        }
 }

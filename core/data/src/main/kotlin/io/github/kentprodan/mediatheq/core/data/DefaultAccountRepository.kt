@@ -86,9 +86,14 @@ internal class DefaultAccountRepository(
         address: String,
     ): ServerCheck {
         val account = saved().firstOrNull { it.id == id } ?: return ServerCheck.Failed(MqError.Storage)
-        val check = session.checkServer(address)
+        val check = session.checkServer(address, account.provider)
         if (check !is ServerCheck.Supported) return check
-        if (check.info.id != account.serverId) return ServerCheck.OtherServer
+        // A Subsonic server has no id to compare (ADR 0044): a supported answer is taken as the same server.
+        if (account.provider == ProviderKind.Jellyfin &&
+            check.info.id != account.serverId
+        ) {
+            return ServerCheck.OtherServer
+        }
         return try {
             store.save(account.copy(baseUrl = check.baseUrl))
             check
