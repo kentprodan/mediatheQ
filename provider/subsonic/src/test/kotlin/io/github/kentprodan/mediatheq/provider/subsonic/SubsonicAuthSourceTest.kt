@@ -183,7 +183,15 @@ class SubsonicAuthSourceTest {
         runTest {
             enqueue("ping/open_subsonic.json")
 
-            val session = (source.login(connection, "mq", "pw", existingServerId = ServerId("sub-saved")) as MqResult.Success<AuthSession>).value
+            val session =
+                (
+                    source.login(
+                        connection,
+                        "mq",
+                        "pw",
+                        existingServerId = ServerId("sub-saved"),
+                    ) as MqResult.Success<AuthSession>
+                ).value
 
             assertThat(session.serverId).isEqualTo(ServerId("sub-saved"))
         }

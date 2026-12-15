@@ -85,6 +85,7 @@ dependencies {
     implementation(projects.core.server)
     implementation(projects.core.network)
     implementation(projects.provider.jellyfin)
+    implementation(projects.provider.subsonic)
     implementation(projects.provider.lrclib)
     implementation(projects.provider.github)
     implementation(projects.feature.onboarding)
