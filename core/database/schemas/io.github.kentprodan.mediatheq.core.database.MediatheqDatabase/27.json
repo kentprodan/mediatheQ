@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 27,
-    "identityHash": "b5d92d04ae1c00d2c6652f65c4f9ab8d",
+    "identityHash": "0d0a19771c0437c0b3516334feb7486f",
     "entities": [
       {
         "tableName": "artist",
@@ -507,7 +507,7 @@
       },
       {
         "tableName": "playlist",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`server_id` TEXT NOT NULL, `id` TEXT NOT NULL, `name` TEXT NOT NULL, `sort_name` TEXT NOT NULL, `track_count` INTEGER NOT NULL, `duration_ms` INTEGER NOT NULL, `date_added` INTEGER, `read_only` INTEGER NOT NULL DEFAULT 0, `image_item_id` TEXT, `image_tag` TEXT, `blur_hash` TEXT, `is_favorite` INTEGER NOT NULL, `rating` REAL, `play_count` INTEGER NOT NULL, `last_played_at` INTEGER, `played` INTEGER NOT NULL, PRIMARY KEY(`server_id`, `id`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`server_id` TEXT NOT NULL, `id` TEXT NOT NULL, `name` TEXT NOT NULL, `sort_name` TEXT NOT NULL, `track_count` INTEGER NOT NULL, `duration_ms` INTEGER NOT NULL, `date_added` INTEGER, `image_item_id` TEXT, `image_tag` TEXT, `blur_hash` TEXT, `is_favorite` INTEGER NOT NULL, `rating` REAL, `play_count` INTEGER NOT NULL, `last_played_at` INTEGER, `played` INTEGER NOT NULL, PRIMARY KEY(`server_id`, `id`))",
         "fields": [
           {
             "fieldPath": "serverId",
@@ -549,13 +549,6 @@
             "fieldPath": "dateAddedMillis",
             "columnName": "date_added",
             "affinity": "INTEGER"
-          },
-          {
-            "fieldPath": "readOnly",
-            "columnName": "read_only",
-            "affinity": "INTEGER",
-            "notNull": true,
-            "defaultValue": "0"
           },
           {
             "fieldPath": "image.itemId",
@@ -1120,7 +1113,7 @@
       },
       {
         "tableName": "playlist_staging",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`server_id` TEXT NOT NULL, `id` TEXT NOT NULL, `name` TEXT NOT NULL, `sort_name` TEXT NOT NULL, `track_count` INTEGER NOT NULL, `duration_ms` INTEGER NOT NULL, `date_added` INTEGER, `read_only` INTEGER NOT NULL DEFAULT 0, `image_item_id` TEXT, `image_tag` TEXT, `blur_hash` TEXT, `is_favorite` INTEGER NOT NULL, `rating` REAL, `play_count` INTEGER NOT NULL, `last_played_at` INTEGER, `played` INTEGER NOT NULL, PRIMARY KEY(`server_id`, `id`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`server_id` TEXT NOT NULL, `id` TEXT NOT NULL, `name` TEXT NOT NULL, `sort_name` TEXT NOT NULL, `track_count` INTEGER NOT NULL, `duration_ms` INTEGER NOT NULL, `date_added` INTEGER, `image_item_id` TEXT, `image_tag` TEXT, `blur_hash` TEXT, `is_favorite` INTEGER NOT NULL, `rating` REAL, `play_count` INTEGER NOT NULL, `last_played_at` INTEGER, `played` INTEGER NOT NULL, PRIMARY KEY(`server_id`, `id`))",
         "fields": [
           {
             "fieldPath": "row.serverId",
@@ -1162,13 +1155,6 @@
             "fieldPath": "row.dateAddedMillis",
             "columnName": "date_added",
             "affinity": "INTEGER"
-          },
-          {
-            "fieldPath": "row.readOnly",
-            "columnName": "read_only",
-            "affinity": "INTEGER",
-            "notNull": true,
-            "defaultValue": "0"
           },
           {
             "fieldPath": "row.image.itemId",
@@ -2144,7 +2130,7 @@
       },
       {
         "tableName": "series",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`server_id` TEXT NOT NULL, `id` TEXT NOT NULL, `title` TEXT NOT NULL, `sort_name` TEXT NOT NULL, `overview` TEXT, `year` INTEGER, `date_added` INTEGER, `genres` TEXT, `studios` TEXT, `community_rating` REAL, `official_rating` TEXT, `image_item_id` TEXT, `image_tag` TEXT, `blur_hash` TEXT, `backdrop_image_item_id` TEXT, `backdrop_image_tag` TEXT, `backdrop_blur_hash` TEXT, `logo_image_item_id` TEXT, `logo_image_tag` TEXT, `logo_blur_hash` TEXT, `thumb_image_item_id` TEXT, `thumb_image_tag` TEXT, `thumb_blur_hash` TEXT, `is_favorite` INTEGER NOT NULL, `rating` REAL, `play_count` INTEGER NOT NULL, `last_played_at` INTEGER, `played` INTEGER NOT NULL, `position_ms` INTEGER NOT NULL, `played_percentage` REAL, `unplayed_count` INTEGER, PRIMARY KEY(`server_id`, `id`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`server_id` TEXT NOT NULL, `id` TEXT NOT NULL, `title` TEXT NOT NULL, `sort_name` TEXT NOT NULL, `overview` TEXT, `year` INTEGER, `date_added` INTEGER, `genres` TEXT, `studios` TEXT, `community_rating` REAL, `critic_rating` INTEGER, `official_rating` TEXT, `image_item_id` TEXT, `image_tag` TEXT, `blur_hash` TEXT, `backdrop_image_item_id` TEXT, `backdrop_image_tag` TEXT, `backdrop_blur_hash` TEXT, `logo_image_item_id` TEXT, `logo_image_tag` TEXT, `logo_blur_hash` TEXT, `thumb_image_item_id` TEXT, `thumb_image_tag` TEXT, `thumb_blur_hash` TEXT, `is_favorite` INTEGER NOT NULL, `rating` REAL, `play_count` INTEGER NOT NULL, `last_played_at` INTEGER, `played` INTEGER NOT NULL, `position_ms` INTEGER NOT NULL, `played_percentage` REAL, `unplayed_count` INTEGER, PRIMARY KEY(`server_id`, `id`))",
         "fields": [
           {
             "fieldPath": "serverId",
@@ -2199,6 +2185,11 @@
             "fieldPath": "communityRating",
             "columnName": "community_rating",
             "affinity": "REAL"
+          },
+          {
+            "fieldPath": "criticRating",
+            "columnName": "critic_rating",
+            "affinity": "INTEGER"
           },
           {
             "fieldPath": "officialRating",
@@ -2433,7 +2424,7 @@
       },
       {
         "tableName": "video",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`server_id` TEXT NOT NULL, `id` TEXT NOT NULL, `kind` TEXT NOT NULL, `title` TEXT NOT NULL, `sort_name` TEXT NOT NULL, `overview` TEXT, `year` INTEGER, `premiere_date` INTEGER, `date_added` INTEGER, `duration_ms` INTEGER NOT NULL, `series_id` TEXT, `series_name` TEXT, `season_id` TEXT, `season_number` INTEGER, `episode_number` INTEGER, `genres` TEXT, `studios` TEXT, `tagline` TEXT, `official_rating` TEXT, `community_rating` REAL, `video_codec` TEXT, `width` INTEGER, `height` INTEGER, `video_range` TEXT, `bitrate_kbps` INTEGER, `frame_rate` REAL, `size_bytes` INTEGER, `image_item_id` TEXT, `image_tag` TEXT, `blur_hash` TEXT, `backdrop_image_item_id` TEXT, `backdrop_image_tag` TEXT, `backdrop_blur_hash` TEXT, `logo_image_item_id` TEXT, `logo_image_tag` TEXT, `logo_blur_hash` TEXT, `thumb_image_item_id` TEXT, `thumb_image_tag` TEXT, `thumb_blur_hash` TEXT, `is_favorite` INTEGER NOT NULL, `rating` REAL, `play_count` INTEGER NOT NULL, `last_played_at` INTEGER, `played` INTEGER NOT NULL, `position_ms` INTEGER NOT NULL, `played_percentage` REAL, `unplayed_count` INTEGER, PRIMARY KEY(`server_id`, `id`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`server_id` TEXT NOT NULL, `id` TEXT NOT NULL, `kind` TEXT NOT NULL, `title` TEXT NOT NULL, `sort_name` TEXT NOT NULL, `overview` TEXT, `year` INTEGER, `premiere_date` INTEGER, `date_added` INTEGER, `duration_ms` INTEGER NOT NULL, `series_id` TEXT, `series_name` TEXT, `season_id` TEXT, `season_number` INTEGER, `episode_number` INTEGER, `genres` TEXT, `studios` TEXT, `tagline` TEXT, `official_rating` TEXT, `community_rating` REAL, `critic_rating` INTEGER, `video_codec` TEXT, `width` INTEGER, `height` INTEGER, `video_range` TEXT, `bitrate_kbps` INTEGER, `frame_rate` REAL, `size_bytes` INTEGER, `image_item_id` TEXT, `image_tag` TEXT, `blur_hash` TEXT, `backdrop_image_item_id` TEXT, `backdrop_image_tag` TEXT, `backdrop_blur_hash` TEXT, `logo_image_item_id` TEXT, `logo_image_tag` TEXT, `logo_blur_hash` TEXT, `thumb_image_item_id` TEXT, `thumb_image_tag` TEXT, `thumb_blur_hash` TEXT, `is_favorite` INTEGER NOT NULL, `rating` REAL, `play_count` INTEGER NOT NULL, `last_played_at` INTEGER, `played` INTEGER NOT NULL, `position_ms` INTEGER NOT NULL, `played_percentage` REAL, `unplayed_count` INTEGER, PRIMARY KEY(`server_id`, `id`))",
         "fields": [
           {
             "fieldPath": "serverId",
@@ -2540,6 +2531,11 @@
             "fieldPath": "communityRating",
             "columnName": "community_rating",
             "affinity": "REAL"
+          },
+          {
+            "fieldPath": "criticRating",
+            "columnName": "critic_rating",
+            "affinity": "INTEGER"
           },
           {
             "fieldPath": "videoCodec",
@@ -2794,7 +2790,7 @@
       },
       {
         "tableName": "series_staging",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`server_id` TEXT NOT NULL, `id` TEXT NOT NULL, `title` TEXT NOT NULL, `sort_name` TEXT NOT NULL, `overview` TEXT, `year` INTEGER, `date_added` INTEGER, `genres` TEXT, `studios` TEXT, `community_rating` REAL, `official_rating` TEXT, `image_item_id` TEXT, `image_tag` TEXT, `blur_hash` TEXT, `backdrop_image_item_id` TEXT, `backdrop_image_tag` TEXT, `backdrop_blur_hash` TEXT, `logo_image_item_id` TEXT, `logo_image_tag` TEXT, `logo_blur_hash` TEXT, `thumb_image_item_id` TEXT, `thumb_image_tag` TEXT, `thumb_blur_hash` TEXT, `is_favorite` INTEGER NOT NULL, `rating` REAL, `play_count` INTEGER NOT NULL, `last_played_at` INTEGER, `played` INTEGER NOT NULL, `position_ms` INTEGER NOT NULL, `played_percentage` REAL, `unplayed_count` INTEGER, PRIMARY KEY(`server_id`, `id`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`server_id` TEXT NOT NULL, `id` TEXT NOT NULL, `title` TEXT NOT NULL, `sort_name` TEXT NOT NULL, `overview` TEXT, `year` INTEGER, `date_added` INTEGER, `genres` TEXT, `studios` TEXT, `community_rating` REAL, `critic_rating` INTEGER, `official_rating` TEXT, `image_item_id` TEXT, `image_tag` TEXT, `blur_hash` TEXT, `backdrop_image_item_id` TEXT, `backdrop_image_tag` TEXT, `backdrop_blur_hash` TEXT, `logo_image_item_id` TEXT, `logo_image_tag` TEXT, `logo_blur_hash` TEXT, `thumb_image_item_id` TEXT, `thumb_image_tag` TEXT, `thumb_blur_hash` TEXT, `is_favorite` INTEGER NOT NULL, `rating` REAL, `play_count` INTEGER NOT NULL, `last_played_at` INTEGER, `played` INTEGER NOT NULL, `position_ms` INTEGER NOT NULL, `played_percentage` REAL, `unplayed_count` INTEGER, PRIMARY KEY(`server_id`, `id`))",
         "fields": [
           {
             "fieldPath": "row.serverId",
@@ -2849,6 +2845,11 @@
             "fieldPath": "row.communityRating",
             "columnName": "community_rating",
             "affinity": "REAL"
+          },
+          {
+            "fieldPath": "row.criticRating",
+            "columnName": "critic_rating",
+            "affinity": "INTEGER"
           },
           {
             "fieldPath": "row.officialRating",
@@ -3071,7 +3072,7 @@
       },
       {
         "tableName": "video_staging",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`server_id` TEXT NOT NULL, `id` TEXT NOT NULL, `kind` TEXT NOT NULL, `title` TEXT NOT NULL, `sort_name` TEXT NOT NULL, `overview` TEXT, `year` INTEGER, `premiere_date` INTEGER, `date_added` INTEGER, `duration_ms` INTEGER NOT NULL, `series_id` TEXT, `series_name` TEXT, `season_id` TEXT, `season_number` INTEGER, `episode_number` INTEGER, `genres` TEXT, `studios` TEXT, `tagline` TEXT, `official_rating` TEXT, `community_rating` REAL, `video_codec` TEXT, `width` INTEGER, `height` INTEGER, `video_range` TEXT, `bitrate_kbps` INTEGER, `frame_rate` REAL, `size_bytes` INTEGER, `image_item_id` TEXT, `image_tag` TEXT, `blur_hash` TEXT, `backdrop_image_item_id` TEXT, `backdrop_image_tag` TEXT, `backdrop_blur_hash` TEXT, `logo_image_item_id` TEXT, `logo_image_tag` TEXT, `logo_blur_hash` TEXT, `thumb_image_item_id` TEXT, `thumb_image_tag` TEXT, `thumb_blur_hash` TEXT, `is_favorite` INTEGER NOT NULL, `rating` REAL, `play_count` INTEGER NOT NULL, `last_played_at` INTEGER, `played` INTEGER NOT NULL, `position_ms` INTEGER NOT NULL, `played_percentage` REAL, `unplayed_count` INTEGER, PRIMARY KEY(`server_id`, `id`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`server_id` TEXT NOT NULL, `id` TEXT NOT NULL, `kind` TEXT NOT NULL, `title` TEXT NOT NULL, `sort_name` TEXT NOT NULL, `overview` TEXT, `year` INTEGER, `premiere_date` INTEGER, `date_added` INTEGER, `duration_ms` INTEGER NOT NULL, `series_id` TEXT, `series_name` TEXT, `season_id` TEXT, `season_number` INTEGER, `episode_number` INTEGER, `genres` TEXT, `studios` TEXT, `tagline` TEXT, `official_rating` TEXT, `community_rating` REAL, `critic_rating` INTEGER, `video_codec` TEXT, `width` INTEGER, `height` INTEGER, `video_range` TEXT, `bitrate_kbps` INTEGER, `frame_rate` REAL, `size_bytes` INTEGER, `image_item_id` TEXT, `image_tag` TEXT, `blur_hash` TEXT, `backdrop_image_item_id` TEXT, `backdrop_image_tag` TEXT, `backdrop_blur_hash` TEXT, `logo_image_item_id` TEXT, `logo_image_tag` TEXT, `logo_blur_hash` TEXT, `thumb_image_item_id` TEXT, `thumb_image_tag` TEXT, `thumb_blur_hash` TEXT, `is_favorite` INTEGER NOT NULL, `rating` REAL, `play_count` INTEGER NOT NULL, `last_played_at` INTEGER, `played` INTEGER NOT NULL, `position_ms` INTEGER NOT NULL, `played_percentage` REAL, `unplayed_count` INTEGER, PRIMARY KEY(`server_id`, `id`))",
         "fields": [
           {
             "fieldPath": "row.serverId",
@@ -3178,6 +3179,11 @@
             "fieldPath": "row.communityRating",
             "columnName": "community_rating",
             "affinity": "REAL"
+          },
+          {
+            "fieldPath": "row.criticRating",
+            "columnName": "critic_rating",
+            "affinity": "INTEGER"
           },
           {
             "fieldPath": "row.videoCodec",
@@ -3749,7 +3755,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'b5d92d04ae1c00d2c6652f65c4f9ab8d')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '0d0a19771c0437c0b3516334feb7486f')"
     ]
   }
 }

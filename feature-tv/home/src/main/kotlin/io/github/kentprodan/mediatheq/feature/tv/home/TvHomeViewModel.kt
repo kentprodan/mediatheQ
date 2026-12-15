@@ -214,6 +214,8 @@ class TvHomeViewModel
                             layout.rowOrder,
                             emptyMap(),
                             emptyMap(),
+                            nav.tvMergeNextUp,
+                            nav.tvCardScore,
                         )
                     } else {
                         Looks(
@@ -224,6 +226,8 @@ class TvHomeViewModel
                             nav.tvRowOrder,
                             nav.tvGenreCardStyles,
                             nav.tvGenreCardsPerScreen,
+                            nav.tvMergeNextUp,
+                            nav.tvCardScore,
                         )
                     }
                 }.distinctUntilChanged()
@@ -258,6 +262,8 @@ class TvHomeViewModel
                             looks.rowOrder,
                             looks.genreCardStyles,
                             looks.genreCardsPerScreen,
+                            looks.mergeNextUp,
+                            looks.score,
                         )
                     }
 
@@ -436,4 +442,6 @@ private data class Looks(
     val rowOrder: List<String>,
     val genreCardStyles: Map<String, io.github.kentprodan.mediatheq.core.data.TvCardStyle>,
     val genreCardsPerScreen: Map<String, Int>,
+    val mergeNextUp: Boolean,
+    val score: io.github.kentprodan.mediatheq.core.data.TvCardScore,
 )

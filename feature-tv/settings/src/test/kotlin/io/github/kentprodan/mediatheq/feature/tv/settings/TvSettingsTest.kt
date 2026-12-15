@@ -28,6 +28,7 @@ import io.github.kentprodan.mediatheq.core.data.RememberedOutputs
 import io.github.kentprodan.mediatheq.core.data.StreamingQuality
 import io.github.kentprodan.mediatheq.core.data.SyncStatus
 import io.github.kentprodan.mediatheq.core.data.SyncStep
+import io.github.kentprodan.mediatheq.core.data.TvCardScore
 import io.github.kentprodan.mediatheq.core.data.TvCarousel
 import io.github.kentprodan.mediatheq.core.data.TvMenuStyle
 import io.github.kentprodan.mediatheq.core.designsystem.tv.MediatheqTvTheme
@@ -527,18 +528,36 @@ class TvSettingsTest {
     }
 
     @Test
-    fun `the Home carousel design is picked under Screens, each design with its description (#619)`() {
+    fun `the Music Home carousel design is picked under Screens, each design with its description (#619)`() {
         val actions = mutableListOf<TvSettingsAction>()
-        show(content(), actions::add)
+        show(content().copy(appMode = AppMode.Both), actions::add)
         click("Screens")
-        click("Home")
+        click("Music")
+        click("Music Home")
         click("Home carousel")
         click("Design")
 
         composeRule.onNodeWithText("Card").assertIsFocused()
         composeRule.onNodeWithText("Featured titles across", substring = true).assertExists()
         click("Immersive")
-        assertThat(actions).containsExactly(TvSettingsAction.SetCarousel(TvCarousel.Immersive))
+        assertThat(actions).containsExactly(TvSettingsAction.SetCarousel(TvCarousel.Immersive, music = true))
+    }
+
+    @Test
+    fun `Home has the Next up switch and the score under cards, no carousel (owner 2026-12-14)`() {
+        val actions = mutableListOf<TvSettingsAction>()
+        show(content(), actions::add)
+        click("Screens")
+        click("Home")
+        composeRule.onNodeWithText("Home carousel").assertDoesNotExist()
+
+        click("Next up with Continue watching")
+        click("Score under cards")
+        click("IMDb")
+
+        assertThat(actions)
+            .containsExactly(TvSettingsAction.ToggleMergeNextUp, TvSettingsAction.SetCardScore(TvCardScore.Public))
+            .inOrder()
     }
 
     @Test

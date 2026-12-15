@@ -33,6 +33,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -72,6 +73,7 @@ import io.github.kentprodan.mediatheq.core.ui.tv.MqTvLetterStrip
 import io.github.kentprodan.mediatheq.core.ui.tv.MqTvPosterCard
 import io.github.kentprodan.mediatheq.core.ui.tv.POSTER_RATIO
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 /** Where the Movies and Series tabs lead (#522). */
@@ -454,9 +456,12 @@ private fun Grid(
     var focused by remember { mutableIntStateOf(0) }
     var heldAt by remember { mutableLongStateOf(0L) }
     var holding by remember { mutableStateOf(false) }
-    LaunchedEffect(heldAt) {
-        delay(HOLD_LETTER_MS)
-        holding = false
+    // Read in a flow, not in composition: every Up / Down press writes it, and the grid must not recompose for that.
+    LaunchedEffect(Unit) {
+        snapshotFlow { heldAt }.collectLatest {
+            delay(HOLD_LETTER_MS)
+            holding = false
+        }
     }
     Box(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxSize()) {

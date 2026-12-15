@@ -665,9 +665,72 @@ class MigrationTest {
         }
 
     @Test
-    fun `26 to 27 keeps the playlists editable and makes the next start sync`() =
+    fun `26 to 27 adds the critics score, keeps the videos and makes the next start sync`() =
         runTest {
             helper.createDatabase(26).apply {
+                execSQL(
+                    "INSERT INTO sync_state (id, last_full_sync_at, owner_server_id, owner_user_id, " +
+                        "checkpoint_server_id, checkpoint_user_id, checkpoint_started_at, checkpoint_step, " +
+                        "checkpoint_index) VALUES (0, 1760000000000, 's', 'u', 's', 'u', 1760000000000, 'Movies', 50)",
+                )
+                execSQL(
+                    "INSERT INTO video (server_id, id, kind, title, sort_name, duration_ms, is_favorite, play_count, " +
+                        "played, position_ms) VALUES ('s', 'm1', 'Movie', 'Alien', 'Alien', 1000, 0, 0, 0, 0)",
+                )
+                close()
+            }
+
+            val connection = helper.runMigrationsAndValidate(27)
+
+            connection.prepare("SELECT last_full_sync_at FROM sync_state").use {
+                assertThat(it.step()).isTrue()
+                assertThat(it.getLong(0)).isEqualTo(0)
+            }
+            connection.prepare("SELECT title, critic_rating FROM video").use {
+                assertThat(it.step()).isTrue()
+                assertThat(it.getText(0)).isEqualTo("Alien")
+                assertThat(it.isNull(1)).isTrue()
+            }
+            connection.close()
+        }
+
+    @Test
+    fun `27 to 28 adds the file facts, keeps the videos and makes the next start sync`() =
+        runTest {
+            helper.createDatabase(27).apply {
+                execSQL(
+                    "INSERT INTO sync_state (id, last_full_sync_at, owner_server_id, owner_user_id, " +
+                        "checkpoint_server_id, checkpoint_user_id, checkpoint_started_at, checkpoint_step, " +
+                        "checkpoint_index) VALUES (0, 1760000000000, 's', 'u', 's', 'u', 1760000000000, 'Movies', 50)",
+                )
+                execSQL(
+                    "INSERT INTO video (server_id, id, kind, title, sort_name, duration_ms, is_favorite, play_count, " +
+                        "played, position_ms) VALUES ('s', 'm1', 'Movie', 'Alien', 'Alien', 1000, 0, 0, 0, 0)",
+                )
+                close()
+            }
+
+            val connection = helper.runMigrationsAndValidate(28)
+
+            connection.prepare("SELECT last_full_sync_at FROM sync_state").use {
+                assertThat(it.step()).isTrue()
+                assertThat(it.getLong(0)).isEqualTo(0)
+            }
+            connection.prepare("SELECT title, video_profile, bit_depth, aspect_ratio FROM video").use {
+                assertThat(it.step()).isTrue()
+                assertThat(it.getText(0)).isEqualTo("Alien")
+                assertThat(it.isNull(1)).isTrue()
+            }
+            connection.prepare("SELECT bitrate_kbps, sample_rate FROM video_stream").use {
+                assertThat(it.step()).isFalse()
+            }
+            connection.close()
+        }
+
+    @Test
+    fun `28 to 29 keeps the playlists editable and makes the next start sync`() =
+        runTest {
+            helper.createDatabase(28).apply {
                 execSQL(
                     "INSERT INTO sync_state (id, last_full_sync_at, owner_server_id, owner_user_id, " +
                         "checkpoint_index) VALUES (0, 1760000000000, 's', 'u', 0)",
@@ -679,7 +742,7 @@ class MigrationTest {
                 close()
             }
 
-            val connection = helper.runMigrationsAndValidate(27)
+            val connection = helper.runMigrationsAndValidate(29)
 
             connection.prepare("SELECT read_only FROM playlist").use {
                 assertThat(it.step()).isTrue()

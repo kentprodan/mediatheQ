@@ -28,6 +28,8 @@ internal data class MediaStreamDto(
     @SerialName("Height") val height: Int? = null,
     /** `SDR`, `HDR10`, `HDR10Plus`, `HLG`, `DOVI`, `DOVIWithHDR10`, `DOVIWithHLG`, `DOVIWithSDR`, `Unknown`. */
     @SerialName("VideoRangeType") val videoRangeType: String? = null,
+    @SerialName("Profile") val profile: String? = null,
+    @SerialName("AspectRatio") val aspectRatio: String? = null,
     /** How a subtitle reaches the device in a `PlaybackInfo` answer: `Embed`, `External`, `Hls`, `Encode`, `Drop`. */
     @SerialName("DeliveryMethod") val deliveryMethod: String? = null,
     /** The file of an `External` subtitle, server-relative; it may carry `ApiKey` (R25). */

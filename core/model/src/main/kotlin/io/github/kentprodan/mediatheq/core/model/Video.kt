@@ -17,6 +17,10 @@ data class VideoFormat(
     val bitrateKbps: Int? = null,
     /** Frames per second as the server measured them (#631, the display mode chosen before playback). */
     val frameRate: Float? = null,
+    /** The codec profile ("Main 10", "High"), the bit depth and the aspect ratio ("16:9"): the movie page's file facts. */
+    val profile: String? = null,
+    val bitDepth: Int? = null,
+    val aspectRatio: String? = null,
 )
 
 enum class StreamType { Audio, Subtitle }
@@ -30,6 +34,9 @@ data class MediaStreamInfo(
     val title: String? = null,
     val displayTitle: String? = null,
     val channels: Int? = null,
+    /** An audio stream's bitrate and sample rate (the movie page's file facts). */
+    val bitrateKbps: Int? = null,
+    val sampleRate: Int? = null,
     val isDefault: Boolean = false,
     val isForced: Boolean = false,
     val isExternal: Boolean = false,
@@ -62,6 +69,8 @@ data class Video(
     val officialRating: String? = null,
     /** The public rating, 0-10 (#426: the TV's Rating sort, the movie page). */
     val communityRating: Double? = null,
+    /** The critics' score, 0-100 (Rotten Tomatoes on Jellyfin; the TV cards). */
+    val criticRating: Int? = null,
     val format: VideoFormat? = null,
     val sizeBytes: Long? = null,
     val artwork: Artwork? = null,
@@ -86,6 +95,8 @@ data class Series(
     /** Studios and networks (#522): the Series Networks tab. */
     val studios: List<String> = emptyList(),
     val communityRating: Double? = null,
+    /** The critics' score, 0-100 (Rotten Tomatoes on Jellyfin; the TV cards). */
+    val criticRating: Int? = null,
     val artwork: Artwork? = null,
     val backdrop: Artwork? = null,
     /** The title as an image (#523). */

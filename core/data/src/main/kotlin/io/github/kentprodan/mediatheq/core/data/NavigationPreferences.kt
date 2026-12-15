@@ -89,6 +89,10 @@ data class NavigationPreferences(
     val tvLogoSizes: Map<TvTitlePage, TvLogoSize> = emptyMap(),
     /** TV (#517): detail pages take their accent from the poster or cover; off keeps Iris. */
     val tvPosterAccent: Boolean = false,
+    /** TV (owner 2026-12-14): Next up joins Continue watching in the two large cards on top of Home. */
+    val tvMergeNextUp: Boolean = true,
+    /** TV (owner 2026-12-14): the score under a movie's or a series' card. */
+    val tvCardScore: TvCardScore = TvCardScore.Critics,
     /** TV (#518): the card variant a Home row uses; a row missing here keeps its own default. */
     val tvCardStyles: Map<HomeSection, TvCardStyle> = emptyMap(),
     /** TV (#604): how many cards of a Home row fit on screen ([CARDS_PER_SCREEN]); a row missing here keeps its default. */
@@ -183,7 +187,10 @@ enum class TvCarousel { Off, Card, Immersive }
  * The TV side menu's style (#520, Google TV guidelines): Modal floats over the dimmed screen (the default), Standard
  * pushes the screen aside while open.
  */
-enum class TvMenuStyle { Modal, Standard }
+enum class TvMenuStyle { Modal, Standard, Top }
+
+/** The score under a TV card: the critics' (Rotten Tomatoes), the public one (IMDb on most servers), or none. */
+enum class TvCardScore { Critics, Public, Off }
 
 /** The TV carousel's sections when none are chosen (#575, owner): new movies, new episodes, Continue watching. */
 val DefaultTvCarouselSources: List<HomeSection> =

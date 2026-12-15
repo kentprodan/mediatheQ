@@ -72,6 +72,10 @@ sealed interface TvSettingsUiState {
         val logoSizes: Map<TvTitlePage, TvLogoSize> = emptyMap(),
         /** Display -> Accent from the poster (#517). */
         val posterAccent: Boolean = false,
+        /** Next up joins Continue watching on top of Home (owner 2026-12-14). */
+        val mergeNextUp: Boolean = true,
+        val cardScore: io.github.kentprodan.mediatheq.core.data.TvCardScore =
+            io.github.kentprodan.mediatheq.core.data.TvCardScore.Critics,
         /** Screens -> Home -> Home shows (#621): music too, or movies and series only. */
         val homeMusic: Boolean = true,
         /** Screens -> Music -> Music Home's carousel (#622): its style and the music sections it mixes. */
@@ -130,6 +134,12 @@ sealed interface TvSettingsAction {
 
     /** Display -> Accent from the poster (#517). */
     data object TogglePosterAccent : TvSettingsAction
+
+    data object ToggleMergeNextUp : TvSettingsAction
+
+    data class SetCardScore(
+        val score: io.github.kentprodan.mediatheq.core.data.TvCardScore,
+    ) : TvSettingsAction
 
     /** Display -> Show frame rate (#510). */
     data object ToggleFrameRate : TvSettingsAction

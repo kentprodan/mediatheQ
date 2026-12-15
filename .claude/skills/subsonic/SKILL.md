@@ -90,7 +90,7 @@ unsupported. All Subsonic code lives in `:provider:subsonic` and implements the 
   id is its track's (`s/<id>`), so edits act as on Jellyfin (jellyfin R13) and stay right after other and queued edits:
   remove = `getPlaylist`, then every copy's index as `songIndexToRemove`, one request; move = `getPlaylist`, the first
   copy to the new index, then `createPlaylist?playlistId&songId...` with the whole new order (replaces the songs).
-  `readonly` (another user's, and Navidrome's smart playlists) = `Playlist.readOnly` (Room `read_only`, schema 27): listed
+  `readonly` (another user's, and Navidrome's smart playlists) = `Playlist.readOnly` (Room `read_only`, schema 29): listed
   and played, no Edit / Rename / Delete / reorder, not offered in Add to playlist.
 
 ## 5. Errors

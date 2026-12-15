@@ -30,6 +30,8 @@ import io.github.kentprodan.mediatheq.core.data.PersonVideos
 import io.github.kentprodan.mediatheq.core.data.VideoRepository
 import io.github.kentprodan.mediatheq.core.designsystem.tv.MqTvIcons
 import io.github.kentprodan.mediatheq.core.designsystem.tv.component.MqTvMessage
+import io.github.kentprodan.mediatheq.core.designsystem.tv.component.rememberMqTvRowState
+import io.github.kentprodan.mediatheq.core.designsystem.tv.component.rememberMqTvRowsState
 import io.github.kentprodan.mediatheq.core.model.MediaId
 import io.github.kentprodan.mediatheq.core.navigation.PersonKey
 import io.github.kentprodan.mediatheq.core.ui.tv.FirstPlace
@@ -79,6 +81,7 @@ fun TvPersonScreen(
 ) {
     LazyColumn(
         Modifier.fillMaxSize(),
+        state = rememberMqTvRowsState(),
         contentPadding = PaddingValues(vertical = 48.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
@@ -145,6 +148,7 @@ private fun Row(
         )
         FirstPlace(EDGE) {
             LazyRow(
+                state = rememberMqTvRowState(),
                 contentPadding = PaddingValues(horizontal = EDGE, vertical = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
                 content = content,

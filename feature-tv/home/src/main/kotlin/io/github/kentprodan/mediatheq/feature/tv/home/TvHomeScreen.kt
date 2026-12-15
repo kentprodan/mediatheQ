@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListPrefetchStrategy
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
@@ -74,6 +73,7 @@ import io.github.kentprodan.mediatheq.core.data.GenreItem
 import io.github.kentprodan.mediatheq.core.data.GenreRow
 import io.github.kentprodan.mediatheq.core.data.HomeItems
 import io.github.kentprodan.mediatheq.core.data.Mix
+import io.github.kentprodan.mediatheq.core.data.TvCardScore
 import io.github.kentprodan.mediatheq.core.data.TvCardStyle
 import io.github.kentprodan.mediatheq.core.data.TvCarousel
 import io.github.kentprodan.mediatheq.core.data.genreRows
@@ -89,6 +89,8 @@ import io.github.kentprodan.mediatheq.core.designsystem.tv.component.MqTvMenu
 import io.github.kentprodan.mediatheq.core.designsystem.tv.component.MqTvMenuEntry
 import io.github.kentprodan.mediatheq.core.designsystem.tv.component.MqTvMessage
 import io.github.kentprodan.mediatheq.core.designsystem.tv.component.cardWidth
+import io.github.kentprodan.mediatheq.core.designsystem.tv.component.rememberMqTvRowState
+import io.github.kentprodan.mediatheq.core.designsystem.tv.component.rememberMqTvRowsState
 import io.github.kentprodan.mediatheq.core.designsystem.tv.focusMemory
 import io.github.kentprodan.mediatheq.core.designsystem.tv.rememberFocusMemory
 import io.github.kentprodan.mediatheq.core.model.Artist
@@ -132,7 +134,7 @@ fun TvHomeRoute(
         },
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    TvHomeScreen(state, viewModel::onAction, navigation)
+    TvHomeScreen(state, viewModel::onAction, navigation, music = music)
 }
 
 /**
@@ -145,6 +147,8 @@ fun TvHomeScreen(
     onAction: (TvHomeAction) -> Unit,
     navigation: TvHomeNavigation,
     modifier: Modifier = Modifier,
+    /** The Music page's Home: it keeps its carousel. */
+    music: Boolean = false,
 ) {
     when (state) {
         TvHomeUiState.Loading -> {
@@ -183,7 +187,7 @@ fun TvHomeScreen(
         }
 
         is TvHomeUiState.Content -> {
-            Rows(state, onAction, navigation, modifier)
+            Rows(state, onAction, navigation, modifier, music)
         }
     }
 }
@@ -202,6 +206,7 @@ private fun Rows(
     onAction: (TvHomeAction) -> Unit,
     navigation: TvHomeNavigation,
     modifier: Modifier,
+    music: Boolean,
 ) {
     val rows = state.rows
     val genreRows = state.genreRows
@@ -215,11 +220,23 @@ private fun Rows(
     // it touches only.
     val focused = remember { HeroFocus() }
     val hero = rememberHero(focused)
-    val showCarousel = state.carousel != TvCarousel.Off && state.featured.isNotEmpty()
+    // The simple Home (owner 2026-12-14): no carousel, two large cards on top, then rows of small ones; the Music page
+    // keeps its carousel until its own redesign.
+    val showCarousel = music && state.carousel != TvCarousel.Off && state.featured.isNotEmpty()
     val cards =
-        remember(focus, onAction, navigation, cardStyles, perScreen, state.immersiveRows, state.genreCardStyles) {
+        remember(
+            focus,
+            onAction,
+            navigation,
+            cardStyles,
+            perScreen,
+            state.immersiveRows,
+            state.genreCardStyles,
+            state.score,
+        ) {
             Cards(
                 focus,
+                state.score,
                 cardStyles,
                 perScreen,
                 state.immersiveRows,
@@ -232,9 +249,12 @@ private fun Rows(
             ) { menu = it }
         }
     // Sections and genre rows (#431) in the order from Settings -> Home rows (#621).
+    val merge = state.mergeNextUp
+    val pair = remember(rows, merge) { topPair(rows, merge) }
     val ordered =
-        remember(rows, genreRows, state.rowOrder) {
-            val bySection = rows.associateBy { tvRowId(it.section) }
+        remember(rows, genreRows, state.rowOrder, merge) {
+            val onTop = if (merge) PAIR_SECTIONS else setOf(HomeSection.ContinueWatching)
+            val bySection = rows.filterNot { it.section in onTop }.associateBy { tvRowId(it.section) }
             val byGenre = genreRows.associateBy { tvRowId(it.genre) }
             tvRowIds(rows.map { it.section }, genreRows.map { it.genre }, state.rowOrder)
                 .mapNotNull { bySection[it] ?: byGenre[it] }
@@ -250,10 +270,7 @@ private fun Rows(
             }
         }
     }
-    // While Home is idle, the row below is composed with all the cards it shows (#700): moving down then finds it
-    // ready instead of composing 6-7 cards in the first frames of the scroll (35-75 ms on the Streamer).
-    val list =
-        rememberLazyListState(prefetchStrategy = LazyListPrefetchStrategy(nestedPrefetchItemCount = ROW_PREFETCH))
+    val list = rememberMqTvRowsState()
     val density = LocalDensity.current
     val scrolling =
         remember(density) { minimalScroll(with(density) { ROW_HEADER.toPx() }, with(density) { PEEK.toPx() }) }
@@ -280,6 +297,16 @@ private fun Rows(
                         navigation,
                         Modifier.rowFocus(focused, FEATURED_KEY).showsWholeRow(0.dp, above = top),
                     )
+                }
+            }
+            pair?.let { row ->
+                item(key = "pair", contentType = "pair") {
+                    CardRow(
+                        stringResource(row.section.title),
+                        focus,
+                        row.section.name,
+                        Modifier.rowFocus(focused, row.section.name),
+                    ) { with(cards) { pair(row) } }
                 }
             }
             items(
@@ -313,7 +340,7 @@ private fun Rows(
         if (showCarousel) {
             focus.restore(FEATURED_KEY)
         } else {
-            rows.firstNotNullOfOrNull(::firstKey)?.let(focus::restore)
+            (listOfNotNull(pair) + rows).firstNotNullOfOrNull(::firstKey)?.let(focus::restore)
         }
     }
     menu?.let { shown -> CoverMenu(shown, onAction, navigation.onOpenArtist) { menu = null } }
@@ -338,6 +365,7 @@ private fun CardRow(
         FirstPlace(EDGE) {
             LazyRow(
                 Modifier.fillMaxWidth().focusProperties { onEnter = { focus.restoreIn(group) } },
+                state = rememberMqTvRowState(),
                 contentPadding = PaddingValues(horizontal = EDGE, vertical = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(20.dp),
                 content = content,
@@ -365,6 +393,7 @@ private fun firstKey(row: TvHomeRow): String? =
 /** The cards of one row, by what the section holds. */
 private class Cards(
     val focus: FocusMemory,
+    val scoreKind: TvCardScore,
     val cardStyles: Map<HomeSection, TvCardStyle>,
     val perScreen: Map<HomeSection, Int>,
     val immersive: Set<HomeSection>,
@@ -495,6 +524,14 @@ private class Cards(
         }
     }
 
+    /** The two large cards on top (owner 2026-12-14): the title over the picture, Select plays. */
+    fun LazyListScope.pair(row: TvHomeRow) {
+        val videos = (row.items as? HomeItems.Videos)?.videos.orEmpty()
+        itemsIndexed(videos, key = { _, it -> it.id.toString() }) { _, video ->
+            VideoCard(row, video, stills = true, plays = true, large = true)
+        }
+    }
+
     /**
      * A genre row (#431): posters, or the variant and size from Settings (#621), a wide one with the backdrop; Select
      * opens the movie or the series.
@@ -521,7 +558,15 @@ private class Cards(
                         .onFocusChanged {
                             if (it.isFocused) onFocused(movie?.let(::heroInfo) ?: series?.let(::heroInfo))
                         },
-                subtitle = (movie?.year ?: series?.year)?.toString(),
+                subtitle =
+                    listOfNotNull(
+                        (movie?.year ?: series?.year)?.toString(),
+                        score(
+                            scoreKind,
+                            movie?.criticRating ?: series?.criticRating,
+                            movie?.communityRating ?: series?.communityRating,
+                        ),
+                    ).joinToString(" · ").ifEmpty { null },
                 watched = (movie?.userData ?: series?.userData)?.played == true,
                 placeholder = if (movie != null) MqTvIcons.Movie else MqTvIcons.Series,
                 aspectRatio = if (style.wide) 16f / 9f else POSTER_RATIO,
@@ -577,20 +622,28 @@ private class Cards(
         video: Video,
         stills: Boolean,
         plays: Boolean,
+        /** The pair on top: two Compact 16:9 cards across, whatever the row's settings. */
+        large: Boolean = false,
     ) {
         // The row's variant (#518): 16:9 stills as Wide classic, posters as Standard; a wide choice shows the backdrop.
-        val cardStyle = style(row, if (stills) MqTvCardStyle.WideClassic else MqTvCardStyle.Standard)
+        val cardStyle =
+            if (large) {
+                MqTvCardStyle.Compact
+            } else {
+                style(
+                    row,
+                    if (stills) MqTvCardStyle.WideClassic else MqTvCardStyle.Standard,
+                )
+            }
         // An immersive row shows 16:9 pictures (#601), four across unless the row says otherwise.
-        val immersiveRow = row.section in immersive
-        val wide = cardStyle.wide || immersiveRow
+        val immersiveRow = row.section in immersive && !large
+        val wide = cardStyle.wide || immersiveRow || large
         // A wide variant keeps its own width: half of it is the picture, the rest its text.
         val size =
-            if (immersiveRow && !cardStyle.wide &&
-                count(row, cardStyle) == null
-            ) {
-                cardWidth(4)
-            } else {
-                width(row, cardStyle)
+            when {
+                large -> cardWidth(2)
+                immersiveRow && !cardStyle.wide && count(row, cardStyle) == null -> cardWidth(4)
+                else -> width(row, cardStyle)
             }
         val episode = video.kind == VideoKind.Episode
         val newCount = video.seriesId?.let { row.newEpisodes[it] }
@@ -617,11 +670,16 @@ private class Cards(
                 }
 
                 else -> {
-                    video.year?.toString()
+                    listOfNotNull(video.year?.toString(), score(scoreKind, video.criticRating, video.communityRating))
+                        .joinToString(" · ")
+                        .ifEmpty { null }
                 }
             }
         // Continue watching cards have a menu (#431): long-press or the remote's menu key.
-        val open = { openVideoMenu(video) }.takeIf { row.section == HomeSection.ContinueWatching }
+        val open =
+            { openVideoMenu(video) }.takeIf {
+                row.section == HomeSection.ContinueWatching && video.resumePosition() > Duration.ZERO
+            }
         MqTvPosterCard(
             title,
             // A wide card shows the 16:9 thumb with the title art (#605), else the backdrop.
@@ -1056,5 +1114,39 @@ private fun episodeLabel(video: Video): String =
 private val POSTER_CARD = 124.dp
 private val HERO_DELAY = 500.milliseconds
 
-// Cards of a row composed ahead: the most a row shows (six per screen) plus the one peeking.
-private const val ROW_PREFETCH = 7
+/** Continue watching and Next up, the two large cards on top. */
+private val PAIR_SECTIONS = setOf(HomeSection.ContinueWatching, HomeSection.NextUp)
+
+/**
+ * The pair on top (owner 2026-12-14): Continue watching, then Next up, one card per series (the one to watch now);
+ * null when both are empty or hidden.
+ */
+internal fun topPair(
+    rows: List<TvHomeRow>,
+    merge: Boolean = true,
+): TvHomeRow? {
+    fun videos(section: HomeSection) =
+        (rows.firstOrNull { it.section == section }?.items as? HomeItems.Videos)?.videos.orEmpty()
+    val next = if (merge) videos(HomeSection.NextUp) else emptyList()
+    val videos = (videos(HomeSection.ContinueWatching) + next).distinctBy { it.seriesId ?: it.id }
+    if (videos.isEmpty()) return null
+    return TvHomeRow(HomeSection.ContinueWatching, HomeItems.Videos(videos, wide = true))
+}
+
+/**
+ * The score under a card (owner 2026-12-14): the critics' as a tomato (Rotten Tomatoes) or the public one as "IMDb 7.2";
+ * the other one when the chosen one is missing.
+ */
+internal fun score(
+    kind: TvCardScore,
+    critic: Int?,
+    community: Double?,
+): String? {
+    val tomato = critic?.let { "\uD83C\uDF45 $it%" }
+    val imdb = community?.takeIf { it > 0 }?.let { "IMDb ${String.format(java.util.Locale.ROOT, "%.1f", it)}" }
+    return when (kind) {
+        TvCardScore.Critics -> tomato ?: imdb
+        TvCardScore.Public -> imdb ?: tomato
+        TvCardScore.Off -> null
+    }
+}

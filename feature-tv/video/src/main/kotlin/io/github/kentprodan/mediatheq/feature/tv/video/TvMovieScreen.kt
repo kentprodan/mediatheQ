@@ -1,17 +1,25 @@
 package io.github.kentprodan.mediatheq.feature.tv.video
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -20,11 +28,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -32,10 +46,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
+import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
 import io.github.kentprodan.mediatheq.core.common.formatDuration
 import io.github.kentprodan.mediatheq.core.data.VideoTracks
+import io.github.kentprodan.mediatheq.core.data.fileFacts
 import io.github.kentprodan.mediatheq.core.designsystem.tv.MqTvIcons
 import io.github.kentprodan.mediatheq.core.designsystem.tv.component.MqTvButton
 import io.github.kentprodan.mediatheq.core.designsystem.tv.component.MqTvButtonStyle
@@ -44,6 +63,7 @@ import io.github.kentprodan.mediatheq.core.designsystem.tv.component.MqTvImageBu
 import io.github.kentprodan.mediatheq.core.designsystem.tv.component.MqTvMenu
 import io.github.kentprodan.mediatheq.core.designsystem.tv.component.MqTvMenuEntry
 import io.github.kentprodan.mediatheq.core.designsystem.tv.component.MqTvMessage
+import io.github.kentprodan.mediatheq.core.model.Artwork
 import io.github.kentprodan.mediatheq.core.model.MediaId
 import io.github.kentprodan.mediatheq.core.model.MediaStreamInfo
 import io.github.kentprodan.mediatheq.core.model.Person
@@ -100,50 +120,191 @@ fun TvMovieScreen(
                 val movie = state.movie
                 val scroll = rememberScrollState()
                 val scope = rememberCoroutineScope()
-                MqTvBackdrop(movie.backdrop, Modifier.fillMaxSize()) {
+                // Google TV's page (owner 2026-12-14): sharp backdrop at the end while the header has the focus,
+                // a soft, dark one under the rows.
+                var header by remember { mutableStateOf(true) }
+                Box(Modifier.fillMaxSize()) {
+                    MovieBackdrop(movie.backdrop, soft = !header)
                     // Scrolls down to the rows below the buttons; D-pad focus brings each into view.
                     Column(
                         Modifier
                             .fillMaxSize()
                             .verticalScroll(scroll)
-                            .padding(start = 48.dp, end = 48.dp, top = 96.dp, bottom = 48.dp),
+                            .padding(start = 48.dp, end = 48.dp, top = 72.dp, bottom = 48.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        MqTvTitle(movie.title, movie.logo, TvTitlePage.Movie)
-                        facts(movie).takeIf { it.isNotEmpty() }?.let {
-                            Text(
-                                it,
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        Column(
+                            Modifier.onFocusChanged { header = it.hasFocus },
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            MqTvTitle(movie.title, movie.logo, TvTitlePage.Movie)
+                            InfoLine(movie, state.format)
+                            movie.overview?.let { Overview(it) }
+                            // Focus bringing only the buttons into view would leave the title above out (#514).
+                            Buttons(
+                                state,
+                                onAction,
+                                onPlay,
+                                Modifier.padding(top = 12.dp).onFocusChanged {
+                                    if (it.hasFocus) scope.launch { scroll.animateScrollTo(0) }
+                                },
                             )
                         }
-                        state.format?.let {
-                            Text(
-                                it,
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
-                        }
-                        movie.overview?.let {
-                            Text(
-                                it,
-                                Modifier.widthIn(max = 720.dp),
-                                style = MaterialTheme.typography.bodyLarge,
-                                maxLines = 4,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                        // Focus bringing only the buttons into view would leave the title and overview above out (#514).
-                        Buttons(
-                            state,
-                            onAction,
-                            onPlay,
-                            Modifier.padding(top = 12.dp).onFocusChanged {
-                                if (it.hasFocus) scope.launch { scroll.animateScrollTo(0) }
-                            },
-                        )
                         if (state.people.isNotEmpty()) PeopleRow(state.people, onOpenPerson)
                         if (state.similar.isNotEmpty()) SimilarRow(state.similar, onOpenMovie)
+                        FileFactsRow(movie, state.tracks?.streams.orEmpty())
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * The backdrop at the end of the screen, faded into the background toward the start and the bottom; [soft] swaps it
+ * for a tiny copy stretched over the whole screen and darkened: a blur without a per-frame blur.
+ */
+@Composable
+private fun MovieBackdrop(
+    artwork: Artwork?,
+    soft: Boolean,
+) {
+    artwork ?: return
+    val background = MaterialTheme.colorScheme.background
+    val context = LocalContext.current
+    val tiny =
+        remember(artwork) {
+            ImageRequest
+                .Builder(context)
+                .data(artwork)
+                .size(BLUR_WIDTH, BLUR_HEIGHT)
+                .build()
+        }
+    // Read only while drawing: the fade redraws the layer, it does not recompose the page.
+    val softness = animateFloatAsState(if (soft) 1f else 0f, tween(SOFT_MILLIS), label = "soft")
+    Box(Modifier.fillMaxSize()) {
+        Box(Modifier.align(Alignment.TopEnd).fillMaxWidth(BACKDROP_WIDTH).aspectRatio(16 / 9f)) {
+            AsyncImage(artwork, contentDescription = null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .background(
+                        Brush.horizontalGradient(
+                            0f to background,
+                            0.3f to background.copy(alpha = 0.75f),
+                            0.7f to Color.Transparent,
+                        ),
+                    ).background(Brush.verticalGradient(0.55f to Color.Transparent, 1f to background)),
+            )
+        }
+        Box(Modifier.fillMaxSize().graphicsLayer { alpha = softness.value }) {
+            AsyncImage(
+                tiny,
+                contentDescription = null,
+                Modifier.matchParentSize(),
+                contentScale = ContentScale.Crop,
+            )
+            Box(Modifier.matchParentSize().background(background.copy(alpha = SOFT_DIM)))
+        }
+    }
+}
+
+/** "2011 · 1 h 40 min · Comedy, Drama" then badges: the age rating, the scores and the format. */
+@Composable
+private fun InfoLine(
+    movie: Video,
+    format: String?,
+) {
+    val locale = LocalConfiguration.current.locales[0]
+    val badges =
+        listOfNotNull(
+            movie.officialRating,
+            movie.criticRating?.let { "\uD83C\uDF45 $it%" },
+            movie.communityRating?.takeIf { it > 0 }?.let { "IMDb " + String.format(locale, "%.1f", it) },
+        ) + format?.split(" · ").orEmpty()
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        facts(movie).takeIf { it.isNotEmpty() }?.let {
+            Text(it, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        badges.forEach { Badge(it) }
+    }
+}
+
+@Composable
+private fun Badge(text: String) {
+    Text(
+        text,
+        Modifier
+            .background(MaterialTheme.colorScheme.background.copy(alpha = 0.6f), RoundedCornerShape(4.dp))
+            .border(1.dp, MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f), RoundedCornerShape(4.dp))
+            .padding(horizontal = 6.dp, vertical = 2.dp),
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+/** Two lines of the overview; select opens it whole, select again closes it. */
+@Composable
+private fun Overview(text: String) {
+    var open by remember { mutableStateOf(false) }
+    Surface(
+        onClick = { open = !open },
+        modifier = Modifier.widthIn(max = OVERVIEW_WIDTH),
+        colors =
+            ClickableSurfaceDefaults.colors(
+                containerColor = Color.Transparent,
+                focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+            ),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
+    ) {
+        Text(
+            text,
+            Modifier.padding(8.dp).animateContentSize(),
+            style = MaterialTheme.typography.bodyLarge,
+            maxLines = if (open) Int.MAX_VALUE else 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/** "Important information" (owner 2026-12-14): every fact of the file, a card each for video, audio and subtitles. */
+@Composable
+private fun FileFactsRow(
+    movie: Video,
+    streams: List<MediaStreamInfo>,
+) {
+    val default = stringResource(R.string.tv_movie_facts_default)
+    val forced = stringResource(R.string.tv_movie_facts_forced)
+    val facts = remember(movie, streams, default, forced) { fileFacts(movie, streams, default, forced) }
+    val cards =
+        listOf(
+            R.string.tv_movie_facts_video to facts.video,
+            R.string.tv_movie_facts_audio to facts.audio,
+            R.string.tv_movie_subtitles to facts.subtitles,
+        ).filter { it.second.isNotEmpty() }
+    if (cards.isEmpty()) return
+    RowTitle(stringResource(R.string.tv_movie_facts))
+    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        cards.forEach { (title, lines) ->
+            // Focusable, so the D-pad reaches the bottom of the page and reads them.
+            Surface(
+                onClick = {},
+                modifier = Modifier.width(FACTS_WIDTH),
+                colors =
+                    ClickableSurfaceDefaults.colors(
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                        focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.75f),
+                    ),
+                scale = ClickableSurfaceDefaults.scale(focusedScale = 1.02f),
+            ) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(stringResource(title), style = MaterialTheme.typography.titleSmall)
+                    lines.forEach {
+                        Text(
+                            it,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                 }
             }
@@ -243,7 +404,7 @@ private fun TracksMenu(
     MqTvMenu(stringResource(R.string.tv_movie_tracks), entries, onDismiss)
 }
 
-/** "2011 · 1 h 40 min · ★ 7.2 · R · Comedy, Drama"; missing parts are left out. */
+/** "2011 · 1 h 40 min · Comedy, Drama"; missing parts are left out. */
 @Composable
 private fun facts(movie: Video): String {
     val runtime =
@@ -254,13 +415,12 @@ private fun facts(movie: Video): String {
                 stringResource(R.string.tv_movie_runtime_minutes, minutes)
             }
         }
-    val rating = movie.communityRating?.let { "★ " + String.format(LocalConfiguration.current.locales[0], "%.1f", it) }
     val genres =
         movie.genres
             .take(3)
             .joinToString(", ")
             .ifEmpty { null }
-    return listOfNotNull(movie.year?.toString(), runtime, rating, movie.officialRating, genres).joinToString(" · ")
+    return listOfNotNull(movie.year?.toString(), runtime, genres).joinToString(" · ")
 }
 
 /** Cast and crew (#427): actors with their character, then the crew with their job; each opens their page (#432). */
@@ -319,3 +479,10 @@ private fun RowTitle(text: String) {
 private val PERSON_WIDTH = 140.dp
 private const val PERSON_RATIO = 2 / 3f
 private val POSTER_WIDTH = 150.dp
+private val OVERVIEW_WIDTH = 560.dp
+private val FACTS_WIDTH = 360.dp
+private const val BACKDROP_WIDTH = 0.72f
+private const val BLUR_WIDTH = 64
+private const val BLUR_HEIGHT = 36
+private const val SOFT_DIM = 0.72f
+private const val SOFT_MILLIS = 400

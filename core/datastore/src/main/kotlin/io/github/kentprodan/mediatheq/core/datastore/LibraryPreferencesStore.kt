@@ -87,6 +87,8 @@ class LibraryPreferencesStore
                         tvLogoSizes =
                             prefs[TV_LOGO_SIZES]?.associate { it.substringBefore('=') to it.substringAfter('=') },
                         tvPosterAccent = prefs[TV_POSTER_ACCENT],
+                        tvMergeNextUp = prefs[TV_MERGE_NEXT_UP],
+                        tvCardScore = prefs[TV_CARD_SCORE],
                         tvCardStyles =
                             prefs[TV_CARD_STYLES]?.associate { it.substringBefore('=') to it.substringAfter('=') },
                         tvCardsPerScreen =
@@ -297,6 +299,8 @@ class LibraryPreferencesStore
                 prefs.put(TV_TITLES, navigation.tvTitles?.map { (k, v) -> "$k=$v" }?.toSet())
                 prefs.put(TV_LOGO_SIZES, navigation.tvLogoSizes?.map { (k, v) -> "$k=$v" }?.toSet())
                 prefs.put(TV_POSTER_ACCENT, navigation.tvPosterAccent)
+                prefs.put(TV_MERGE_NEXT_UP, navigation.tvMergeNextUp)
+                prefs.put(TV_CARD_SCORE, navigation.tvCardScore)
                 prefs.put(TV_CARD_STYLES, navigation.tvCardStyles?.map { (k, v) -> "$k=$v" }?.toSet())
                 prefs.put(TV_CARDS_PER_SCREEN, navigation.tvCardsPerScreen?.map { (k, v) -> "$k=$v" }?.toSet())
                 prefs.put(TV_MUSIC_HOME, navigation.tvMusicHome)
@@ -729,6 +733,10 @@ class LibraryPreferencesStore
             val TV_TITLES = stringSetPreferencesKey("tv_titles")
             val TV_LOGO_SIZES = stringSetPreferencesKey("tv_logo_sizes")
             val TV_POSTER_ACCENT = booleanPreferencesKey("tv_poster_accent")
+            val TV_MERGE_NEXT_UP = booleanPreferencesKey("tv_merge_next_up")
+
+            /** `TvCardScore` name. */
+            val TV_CARD_SCORE = stringPreferencesKey("tv_card_score")
 
             /** `Section=Style` pairs (#518). */
             val TV_CARD_STYLES = stringSetPreferencesKey("tv_card_styles")
@@ -970,6 +978,10 @@ data class StoredNavigation(
     val tvLogoSizes: Map<String, String>? = null,
     /** TV (#517): accent from the poster. */
     val tvPosterAccent: Boolean? = null,
+    /** TV: Next up joins Continue watching on top of Home. */
+    val tvMergeNextUp: Boolean? = null,
+    /** `TvCardScore` name. */
+    val tvCardScore: String? = null,
     /** `HomeSection` name to `TvCardStyle` name (#518). */
     val tvCardStyles: Map<String, String>? = null,
     /** `HomeSection` name to how many cards fit on screen, 1-5 (#604). */

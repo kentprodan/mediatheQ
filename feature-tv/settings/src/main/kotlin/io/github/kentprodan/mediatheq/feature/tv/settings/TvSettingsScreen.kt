@@ -115,6 +115,7 @@ internal enum class SettingsPage {
     SubtitleColor,
     MenuStyle,
     MenuBehavior,
+    CardScore,
     ScreenHome,
     ScreenMovies,
     ScreenSeries,
@@ -559,6 +560,15 @@ private class Pages(
                     stringResource(R.string.tv_settings_menu_style)
                 }
 
+                SettingsPage.CardScore -> {
+                    io.github.kentprodan.mediatheq.core.data.TvCardScore.entries.forEach {
+                        b.pick(it.name, stringResource(it.label), it == state.cardScore) {
+                            onAction(TvSettingsAction.SetCardScore(it))
+                        }
+                    }
+                    stringResource(R.string.tv_settings_card_score)
+                }
+
                 SettingsPage.MenuBehavior -> {
                     io.github.kentprodan.mediatheq.core.data.TvMenuStyle.entries.forEach {
                         b.pick(it.name, stringResource(it.label), it == state.menuStyle, stringResource(it.detail)) {
@@ -611,11 +621,30 @@ private class Pages(
                             ),
                         )
                     }
-                    b.opens(
-                        scoped(SettingsPage.Carousel),
-                        stringResource(R.string.tv_settings_carousel),
-                        stringResource(carousel.label),
-                    )
+                    if (musicHome) {
+                        b.opens(
+                            scoped(SettingsPage.Carousel),
+                            stringResource(R.string.tv_settings_carousel),
+                            stringResource(carousel.label),
+                        )
+                    } else {
+                        // The simple Home (owner 2026-12-14): the two large cards on top and the score under cards.
+                        b.row(
+                            SettingEntry(
+                                "mergeNextUp",
+                                stringResource(R.string.tv_settings_merge_next_up),
+                                stringResource(R.string.tv_settings_merge_next_up_detail),
+                                control = MqTvControl.Switch,
+                                checked = state.mergeNextUp,
+                                onClick = { onAction(TvSettingsAction.ToggleMergeNextUp) },
+                            ),
+                        )
+                        b.opens(
+                            SettingsPage.CardScore,
+                            stringResource(R.string.tv_settings_card_score),
+                            stringResource(state.cardScore.label),
+                        )
+                    }
                     b.opens(
                         scoped(SettingsPage.HomeRows),
                         stringResource(R.string.tv_settings_home_rows),
@@ -1215,11 +1244,20 @@ private val TvTitleStyle.label: Int
             TvTitleStyle.Text -> R.string.tv_settings_title_text
         }
 
+private val io.github.kentprodan.mediatheq.core.data.TvCardScore.label: Int
+    get() =
+        when (this) {
+            io.github.kentprodan.mediatheq.core.data.TvCardScore.Critics -> R.string.tv_settings_card_score_critics
+            io.github.kentprodan.mediatheq.core.data.TvCardScore.Public -> R.string.tv_settings_card_score_public
+            io.github.kentprodan.mediatheq.core.data.TvCardScore.Off -> R.string.tv_settings_card_score_off
+        }
+
 private val io.github.kentprodan.mediatheq.core.data.TvMenuStyle.label: Int
     get() =
         when (this) {
             io.github.kentprodan.mediatheq.core.data.TvMenuStyle.Modal -> R.string.tv_settings_menu_style_modal
             io.github.kentprodan.mediatheq.core.data.TvMenuStyle.Standard -> R.string.tv_settings_menu_style_standard
+            io.github.kentprodan.mediatheq.core.data.TvMenuStyle.Top -> R.string.tv_settings_menu_style_top
         }
 
 private val TvCarousel.label: Int
@@ -1247,6 +1285,10 @@ private val io.github.kentprodan.mediatheq.core.data.TvMenuStyle.detail: Int
 
             io.github.kentprodan.mediatheq.core.data.TvMenuStyle.Standard -> {
                 R.string.tv_settings_menu_style_standard_detail
+            }
+
+            io.github.kentprodan.mediatheq.core.data.TvMenuStyle.Top -> {
+                R.string.tv_settings_menu_style_top_detail
             }
         }
 
