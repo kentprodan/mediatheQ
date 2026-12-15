@@ -9,6 +9,7 @@ import io.github.kentprodan.mediatheq.core.data.ServerCheck
 import io.github.kentprodan.mediatheq.core.data.SyncRecord
 import io.github.kentprodan.mediatheq.core.data.SyncStatus
 import io.github.kentprodan.mediatheq.core.data.SyncStep
+import io.github.kentprodan.mediatheq.core.model.ProviderKind
 import io.github.kentprodan.mediatheq.core.model.ServerId
 import io.github.kentprodan.mediatheq.core.model.ServerInfo
 import io.github.kentprodan.mediatheq.core.testing.FakeAccountRepository
@@ -39,7 +40,15 @@ class SyncManagerViewModelTest {
     private val clock = TestClock()
     private val record = SyncRecord(clock.now - 5.minutes, null, 3120, 24.seconds)
     private val home = Account("mediatheq.db", "Home", "Ana", "http://nas:8096", active = true, lastSync = record)
-    private val office = Account("mediatheq-2.db", "Office", "Bo", "https://office.org", active = false)
+    private val office =
+        Account(
+            "mediatheq-2.db",
+            "Office",
+            "Bo",
+            "https://office.org",
+            active = false,
+            provider = ProviderKind.Subsonic,
+        )
     private val restored = Account("mediatheq-3.db", "Cabin", "Cy", "http://cabin", active = false, signedIn = false)
     private val accounts = FakeAccountRepository(listOf(home, office, restored))
     private val sync = FakeLibrarySyncRepository()
@@ -83,6 +92,14 @@ class SyncManagerViewModelTest {
 
             assertThat(session.checkedAddresses).containsExactly(home.baseUrl, office.baseUrl)
             assertThat(content.cards.map { it.connection }).containsExactly(Connection.Online, Connection.Online)
+        }
+
+    @Test
+    fun `each server is asked as its own kind, so a Navidrome server shows online`() =
+        runTest {
+            content()
+
+            assertThat(session.kinds).containsExactly(ProviderKind.Jellyfin, ProviderKind.Subsonic)
         }
 
     @Test
