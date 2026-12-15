@@ -1,6 +1,6 @@
 # Design: libraries, Navidrome, AudioMuse-AI
 
-- Status: Draft (owner approval pending)
+- Status: Approved by the owner 2026-12-15 (switch pauses and restores the other library's queue, as proposed)
 - Date: 2026-12-15
 - Builds on: [servers1-navidrome.md](servers1-navidrome.md) (accepted 2026-11-11, issues #248-#257), ADRs 0036, 0042-0046, 0051.
 
