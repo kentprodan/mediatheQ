@@ -4,6 +4,11 @@
     <string name="onboarding_server_body">Enter the address of your Jellyfin server.</string>
     <string name="onboarding_server_address">Server address</string>
     <string name="onboarding_server_hint">e.g. 192.168.1.10:8096</string>
+    <string name="onboarding_server_body_subsonic">Enter the address of your Navidrome or other OpenSubsonic server.</string>
+    <string name="onboarding_server_hint_subsonic">e.g. http://navidrome.local:4533</string>
+    <string name="onboarding_error_not_subsonic">This address doesn\'t answer like an OpenSubsonic server.</string>
+    <string name="onboarding_error_unsupported_subsonic">This server does not answer as an OpenSubsonic server.</string>
+    <string name="onboarding_provider_body">Where is your library?</string>
     <string name="onboarding_connect">Connect</string>
     <string name="onboarding_connecting">Connecting…</string>
     <string name="onboarding_error_invalid_address">This is not a valid server address.</string>

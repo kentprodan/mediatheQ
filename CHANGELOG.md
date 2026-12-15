@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 ## [Unreleased]
 
 ### Added
+- Navidrome sign-in: Add media provider (and the first start) asks Jellyfin or Navidrome, then the address, user and password; the accounts list says which kind each one is. Navidrome accounts have no Quick Connect.
 - TV player: Audio, Subtitles and Playback details are icon buttons in the player bar; audio and subtitles open side panels on the right (the subtitles one also holds Second subtitles and Subtitle timing). Playback details shows what the player decided over the picture (video and its decoder, frame rate stated, measured and on the display, sound and how it leaves, dropped frames, buffer, subtitles), and the app log keeps one line per change.
 - Two subtitle tracks at once, for learning a language: pick Second subtitles in the tracks menu and a second language shows at the top of the picture, kept for the next episodes (text subtitles: SRT, WebVTT, TTML).
 - Subtitles can be moved earlier or later in 0.1 s steps, up to 5 s, from the player's Subtitle timing (TV) or the tracks sheet (phone); each movie and episode remembers its own timing.

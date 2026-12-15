@@ -9,9 +9,19 @@ import io.github.kentprodan.mediatheq.core.data.Account
 import io.github.kentprodan.mediatheq.core.designsystem.component.MqDialogContent
 import io.github.kentprodan.mediatheq.core.designsystem.preview.MqPreviews
 import io.github.kentprodan.mediatheq.core.designsystem.theme.MediatheqTheme
+import io.github.kentprodan.mediatheq.core.model.ProviderKind
+import io.github.kentprodan.mediatheq.core.ui.ProviderPickerBody
 
 private val home = Account("mediatheq.db", "Home", "Ana", "http://192.168.178.34:8096", active = true)
-private val office = Account("mediatheq-2.db", "Office", "Bo", "https://music.example.org", active = false)
+private val office =
+    Account(
+        "mediatheq-2.db",
+        "Navidrome",
+        "Bo",
+        "https://music.example.org",
+        active = false,
+        provider = ProviderKind.Subsonic,
+    )
 
 /** Manage media providers (#147): two accounts, the first active, then Add media provider. */
 @PreviewTest
@@ -66,7 +76,7 @@ fun ProviderMenuActiveScreenshot() {
     }
 }
 
-/** Add media provider: the supported providers (Jellyfin). */
+/** Add media provider: the supported providers (Jellyfin, Navidrome). */
 @PreviewTest
 @MqPreviews
 @Composable

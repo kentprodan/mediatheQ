@@ -166,4 +166,10 @@
     <string name="core_ui_conflict_renamed">Redenumit în „%1$s”</string>
     <string name="core_ui_conflict_nothing">Nicio schimbare</string>
     <string name="core_ui_smart_playlist">Playlist inteligent</string>
+    <string name="core_ui_provider_jellyfin">Jellyfin</string>
+    <string name="core_ui_provider_jellyfin_description">Muzică și video</string>
+    <string name="core_ui_provider_subsonic">Navidrome</string>
+    <string name="core_ui_provider_subsonic_description">Muzică: Navidrome sau alt server OpenSubsonic</string>
+    <string name="core_ui_provider_add">Adaugă furnizor media</string>
+    <string name="core_ui_provider_cancel">Anulează</string>
 </resources>

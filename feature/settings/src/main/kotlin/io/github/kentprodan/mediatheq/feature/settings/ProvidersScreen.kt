@@ -43,12 +43,16 @@ import io.github.kentprodan.mediatheq.core.designsystem.component.mqReorderItem
 import io.github.kentprodan.mediatheq.core.designsystem.component.rememberMqReorderState
 import io.github.kentprodan.mediatheq.core.designsystem.icon.MqIcons
 import io.github.kentprodan.mediatheq.core.designsystem.theme.MediatheqSpacing
+import io.github.kentprodan.mediatheq.core.model.ProviderKind
 import io.github.kentprodan.mediatheq.core.ui.MqMenuItem
 import io.github.kentprodan.mediatheq.core.ui.OverflowMenu
+import io.github.kentprodan.mediatheq.core.ui.ProviderPickerDialog
+import io.github.kentprodan.mediatheq.core.ui.icon
+import io.github.kentprodan.mediatheq.core.ui.label
 
 @Composable
 internal fun ProvidersRoute(
-    onAdd: () -> Unit,
+    onAdd: (ProviderKind) -> Unit,
     onSignInAgain: (Account) -> Unit,
     onBack: () -> Unit,
     viewModel: ProvidersViewModel = hiltViewModel(),
@@ -69,7 +73,7 @@ internal fun ProvidersRoute(
 fun ProvidersScreen(
     state: ProvidersUiState,
     onAction: (ProvidersAction) -> Unit,
-    onAdd: () -> Unit,
+    onAdd: (ProviderKind) -> Unit,
     onSignInAgain: (Account) -> Unit,
     onBack: () -> Unit,
     onOpenSync: () -> Unit = {},
@@ -150,7 +154,7 @@ fun ProvidersScreen(
         ProviderPickerDialog(
             onPick = {
                 picking = false
-                onAdd()
+                onAdd(it)
             },
         ) { picking = false }
     }
@@ -205,11 +209,16 @@ internal fun ProviderRow(
         ) {
             // A drag handle, not a button: the custom actions move the row for TalkBack.
             Icon(MqIcons.DragHandle, contentDescription = null, handle)
-            Icon(MqIcons.Lan, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            Icon(account.provider.icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
             Column(Modifier.weight(1f).padding(vertical = MediatheqSpacing.s)) {
                 Text(account.serverName, style = MaterialTheme.typography.bodyLarge)
                 Text(
                     stringResource(R.string.settings_providers_account_line, account.userName, account.baseUrl),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    stringResource(account.provider.label),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -329,31 +338,6 @@ internal fun RemoveAccountBody(
             modifier = Modifier.toggleable(deleteDownloads, role = Role.Checkbox) { onChange(it) },
         )
     }
-}
-
-@Composable
-private fun ProviderPickerDialog(
-    onPick: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    MqDialog(
-        title = stringResource(R.string.settings_providers_add),
-        confirmLabel = null,
-        onConfirm = {},
-        dismissLabel = stringResource(R.string.settings_cancel),
-        onDismiss = onDismiss,
-    ) { ProviderPickerBody(onPick) }
-}
-
-/** The providers the app supports: Jellyfin for now (others appear when their providers exist). */
-@Composable
-internal fun ProviderPickerBody(onPick: () -> Unit) {
-    ListItem(
-        headlineContent = { Text(stringResource(R.string.settings_providers_jellyfin)) },
-        leadingContent = { Icon(MqIcons.Lan, contentDescription = null) },
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        modifier = Modifier.clickable(role = Role.Button, onClick = onPick),
-    )
 }
 
 @Composable

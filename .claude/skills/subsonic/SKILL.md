@@ -41,6 +41,10 @@ unsupported. All Subsonic code lives in `:provider:subsonic` and implements the 
 - The `ServerId` is generated at the first sign-in (`sub-<uuid>`, ADR 0044); before that `ServerInfo.id` is
   `SUBSONIC_SERVER_INFO_ID`, never saved.
 
+- Onboarding (#250): the picker passes `ProviderKind.Subsonic` through `OnboardingServerKey` / `AddAccountKey` /
+  `OnboardingLoginKey` to `checkServer` and `login`; no Quick Connect. 41 / 42 read as wrong credentials (Navidrome
+  always takes token auth).
+
 ## 3. Discovery
 
 - `serverInfo` = `getOpenSubsonicExtensions` without credentials (public on OpenSubsonic). Name = `type` capitalized,

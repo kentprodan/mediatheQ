@@ -66,6 +66,7 @@ import io.github.kentprodan.mediatheq.core.model.HomeKind
 import io.github.kentprodan.mediatheq.core.model.HomeSection
 import io.github.kentprodan.mediatheq.core.model.HomeSectionSettings
 import io.github.kentprodan.mediatheq.core.model.MediaId
+import io.github.kentprodan.mediatheq.core.model.ProviderKind
 import io.github.kentprodan.mediatheq.core.model.Track
 import io.github.kentprodan.mediatheq.core.ui.AlbumCard
 import io.github.kentprodan.mediatheq.core.ui.ArtistCard
@@ -74,6 +75,7 @@ import io.github.kentprodan.mediatheq.core.ui.FavoriteMenuItem
 import io.github.kentprodan.mediatheq.core.ui.LocalMediaListStyle
 import io.github.kentprodan.mediatheq.core.ui.NothingDownloaded
 import io.github.kentprodan.mediatheq.core.ui.PlaylistCard
+import io.github.kentprodan.mediatheq.core.ui.ProviderPickerDialog
 import io.github.kentprodan.mediatheq.core.ui.QueueMenuItems
 import io.github.kentprodan.mediatheq.core.ui.TrackRow
 import io.github.kentprodan.mediatheq.core.ui.label
@@ -101,7 +103,7 @@ data class HomeNavigation(
     val onOpenMovie: (MediaId) -> Unit = {},
     val onOpenSeries: (MediaId) -> Unit = {},
     /** Add profile (#443): signs in another user, as Settings -> Manage media providers does. */
-    val onAddProfile: () -> Unit = {},
+    val onAddProfile: (ProviderKind) -> Unit = {},
 )
 
 @Composable
@@ -114,6 +116,7 @@ internal fun HomeRoute(
     val mode by viewModel.modeToggle.collectAsStateWithLifecycle()
     val profiles by profilesViewModel.profiles.collectAsStateWithLifecycle()
     var profilesOpen by rememberSaveable { mutableStateOf(false) }
+    var picking by rememberSaveable { mutableStateOf(false) }
     HomeScreen(
         state,
         viewModel::onAction,
@@ -128,9 +131,17 @@ internal fun HomeRoute(
             onSwitch = { profilesViewModel.switchTo(it.id) },
             onAdd = {
                 profilesOpen = false
-                navigation.onAddProfile()
+                picking = true
             },
         ) { profilesOpen = false }
+    }
+    if (picking) {
+        ProviderPickerDialog(
+            onPick = {
+                picking = false
+                navigation.onAddProfile(it)
+            },
+        ) { picking = false }
     }
 }
 

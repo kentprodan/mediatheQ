@@ -51,7 +51,6 @@
     <string name="settings_providers_remove_message">Te deconectează și șterge de pe acest dispozitiv biblioteca, coada și modificările în așteptare ale acestui cont.</string>
     <string name="settings_providers_remove_downloads">Șterge și descărcările lui</string>
     <string name="settings_providers_remove_confirm">Elimină</string>
-    <string name="settings_providers_jellyfin">Jellyfin</string>
     <string name="settings_providers_address">Adresa serverului</string>
     <string name="settings_providers_save">Salvează</string>
     <string name="settings_providers_error_invalid">Adresă invalidă</string>

@@ -5,12 +5,14 @@ import com.android.tools.screenshot.PreviewTest
 import io.github.kentprodan.mediatheq.core.data.LogoutReason
 import io.github.kentprodan.mediatheq.core.designsystem.preview.MqPreviews
 import io.github.kentprodan.mediatheq.core.designsystem.theme.MediatheqTheme
+import io.github.kentprodan.mediatheq.core.model.ProviderKind
 import io.github.kentprodan.mediatheq.feature.onboarding.appmode.AppModeScreen
 import io.github.kentprodan.mediatheq.feature.onboarding.appmode.AppModeUiState
 import io.github.kentprodan.mediatheq.feature.onboarding.login.LoginError
 import io.github.kentprodan.mediatheq.feature.onboarding.login.LoginScreen
 import io.github.kentprodan.mediatheq.feature.onboarding.login.LoginUiState
 import io.github.kentprodan.mediatheq.feature.onboarding.login.QuickConnectAvailability
+import io.github.kentprodan.mediatheq.feature.onboarding.picker.ProviderPickerScreen
 import io.github.kentprodan.mediatheq.feature.onboarding.quickconnect.QuickConnectScreen
 import io.github.kentprodan.mediatheq.feature.onboarding.quickconnect.QuickConnectUiState
 import io.github.kentprodan.mediatheq.feature.onboarding.server.ServerError
@@ -29,7 +31,10 @@ fun ServerEmptyScreenshot() = MediatheqTheme { ServerScreen(ServerUiState(), onA
 @Composable
 fun ServerErrorScreenshot() =
     MediatheqTheme {
-        ServerScreen(ServerUiState("192.168.1.10:8096", error = ServerError.Unsupported("10.11.6")), onAction = {})
+        ServerScreen(
+            ServerUiState(address = "192.168.1.10:8096", error = ServerError.Unsupported("10.11.6")),
+            onAction = {},
+        )
     }
 
 @PreviewTest
@@ -96,3 +101,27 @@ fun QuickConnectErrorScreenshot() =
 @MqPreviews
 @Composable
 fun AppModeStepScreenshot() = MediatheqTheme { AppModeScreen(AppModeUiState(), onAction = {}) }
+
+@PreviewTest
+@MqPreviews
+@Composable
+fun ProviderPickerScreenshot() = MediatheqTheme { ProviderPickerScreen(onPick = {}) }
+
+@PreviewTest
+@MqPreviews
+@Composable
+fun ServerSubsonicErrorScreenshot() =
+    MediatheqTheme {
+        ServerScreen(
+            ServerUiState(ProviderKind.Subsonic, "192.168.1.10", error = ServerError.NotThisProvider),
+            onAction = {},
+        )
+    }
+
+@PreviewTest
+@MqPreviews
+@Composable
+fun LoginSubsonicScreenshot() =
+    MediatheqTheme {
+        LoginScreen(LoginUiState("Navidrome", quickConnect = QuickConnectAvailability.Hidden), onAction = {})
+    }

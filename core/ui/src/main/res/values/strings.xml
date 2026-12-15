@@ -155,4 +155,10 @@
     <string name="core_ui_conflict_renamed">Renamed to “%1$s”</string>
     <string name="core_ui_conflict_nothing">No change</string>
     <string name="core_ui_smart_playlist">Smart playlist</string>
+    <string name="core_ui_provider_jellyfin">Jellyfin</string>
+    <string name="core_ui_provider_jellyfin_description">Music and video</string>
+    <string name="core_ui_provider_subsonic">Navidrome</string>
+    <string name="core_ui_provider_subsonic_description">Music: Navidrome or another OpenSubsonic server</string>
+    <string name="core_ui_provider_add">Add media provider</string>
+    <string name="core_ui_provider_cancel">Cancel</string>
 </resources>

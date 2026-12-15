@@ -4,6 +4,11 @@
     <string name="onboarding_server_body">Introdu adresa serverului tău Jellyfin.</string>
     <string name="onboarding_server_address">Adresa serverului</string>
     <string name="onboarding_server_hint">de ex. 192.168.1.10:8096</string>
+    <string name="onboarding_server_body_subsonic">Introdu adresa serverului tău Navidrome sau a altui server OpenSubsonic.</string>
+    <string name="onboarding_server_hint_subsonic">de ex. http://navidrome.local:4533</string>
+    <string name="onboarding_error_not_subsonic">Adresa nu răspunde ca un server OpenSubsonic.</string>
+    <string name="onboarding_error_unsupported_subsonic">Serverul nu răspunde ca un server OpenSubsonic.</string>
+    <string name="onboarding_provider_body">Unde e biblioteca ta?</string>
     <string name="onboarding_connect">Conectează</string>
     <string name="onboarding_connecting">Se conectează…</string>
     <string name="onboarding_error_invalid_address">Aceasta nu e o adresă de server validă.</string>

@@ -49,7 +49,6 @@
     <string name="settings_providers_remove_message">Signs out and deletes this account\'s library, queue and waiting changes from this device.</string>
     <string name="settings_providers_remove_downloads">Also delete its downloads</string>
     <string name="settings_providers_remove_confirm">Remove</string>
-    <string name="settings_providers_jellyfin">Jellyfin</string>
     <string name="settings_providers_address">Server address</string>
     <string name="settings_providers_save">Save</string>
     <string name="settings_providers_error_invalid">Not a valid address</string>
