@@ -97,6 +97,10 @@ unsupported. All Subsonic code lives in `:provider:subsonic` and implements the 
   `readonly` (another user's, and Navidrome's smart playlists) = `Playlist.readOnly` (Room `read_only`, schema 29): listed
   and played, no Edit / Rename / Delete / reorder, not offered in Add to playlist.
 
+- Settings -> Servers (#256): the row shows "Navidrome 0.65.0" (asked with `checkServer` as its own kind when the page
+  opens) and one sentence per `ServerGap` of the capabilities (no live updates, whole stars, no Atmos info, conversions
+  do not seek). Sign in again opens this provider's login with the user name filled in.
+
 ## 5. Errors
 
 | Subsonic code | `MqError` |

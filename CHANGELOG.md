@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 ## [Unreleased]
 
 ### Added
+- Settings -> Servers: each server shows its kind and version (Navidrome 0.65.0) and what it cannot do. Sign in again fills in the user name. The Sync manager no longer shows a Navidrome server as offline.
 - Settings -> Playback -> Playback: Battery saving playback (offload), on by default. Off, the processor decodes instead of the phone's audio chip: a little more battery, no click when seeking or pausing.
 - Navidrome Now Playing follows the app: pause, seeking and the position show on the server, which counts the play itself once half the track (or 4 minutes) was heard. A Navidrome account no longer shows the Music / Video / Both menu.
 - Navidrome downloads and offline mode: albums, playlists and tracks download as originals or one Opus file at the chosen quality, with their covers, and play without a network; automatic downloads of favorites work too. A Navidrome library syncs again when the app comes back after 15 minutes or more, since Navidrome sends no live updates.
