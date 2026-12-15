@@ -180,6 +180,22 @@ class DefaultLibrarySyncRepositoryTest {
         }
 
     @Test
+    fun `listings that do not know their size (subsonic) are read until a short page, each page once`() =
+        runTest(dispatcher) {
+            fillSource(trackCount = 1_000)
+            source.openEndedListings = setOf("albums", "tracks")
+            signIn()
+
+            assertThat(repository().sync()).isEqualTo(MqResult.Success(Unit))
+
+            assertThat(source.calls.filter { it.startsWith("albums") || it.startsWith("tracks") })
+                .containsExactly("albums@0", "tracks@0", "tracks@500", "tracks@1000")
+                .inOrder()
+            assertThat(count("track")).isEqualTo(1_000)
+            assertThat(count("album")).isEqualTo(2)
+        }
+
+    @Test
     fun `a full sync carries the genres of albums and tracks into the library and search`() =
         runTest(dispatcher) {
             fillSource(trackCount = 3)

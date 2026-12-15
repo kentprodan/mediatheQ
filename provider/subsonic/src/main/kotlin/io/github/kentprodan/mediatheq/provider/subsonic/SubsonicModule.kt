@@ -32,12 +32,15 @@ internal interface SubsonicModule {
     companion object {
         @Provides
         @IntoSet
-        fun mediaServer(auth: SubsonicAuthSource): MediaServer =
+        fun mediaServer(
+            auth: SubsonicAuthSource,
+            library: SubsonicLibrarySource,
+        ): MediaServer =
             MediaServer(
                 ProviderKind.Subsonic,
                 SubsonicCapabilities,
                 auth,
-                SubsonicLibrarySourceStub,
+                library,
                 SubsonicPlaybackSourceStub,
                 SubsonicUserDataSinkStub,
                 SubsonicPlaylistEditorStub,

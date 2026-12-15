@@ -61,6 +61,27 @@ internal class SubsonicHttp(
         }
     }
 
+    /**
+     * GET [url] as raw bytes (covers); the interceptor adds the credentials. A Subsonic error answers 200 with an XML or
+     * JSON body instead of an image, so anything but an image is an error.
+     */
+    suspend fun bytes(url: String): MqResult<ByteArray> {
+        val httpUrl = url.toHttpUrlOrNull() ?: return MqResult.Failure(MqError.Client(0, "invalid url"))
+        return withContext(ioDispatcher) {
+            try {
+                client.newCall(Request.Builder().url(httpUrl).build()).execute().use { response ->
+                    when {
+                        !response.isSuccessful -> MqResult.Failure(httpError(response.code))
+                        response.body.contentType()?.type != "image" -> MqResult.Failure(MqError.NotFound)
+                        else -> MqResult.Success(response.body.bytes())
+                    }
+                }
+            } catch (_: IOException) {
+                MqResult.Failure(MqError.Network)
+            }
+        }
+    }
+
     private suspend fun <Dto, R : Any> send(
         connection: ServerConnection,
         endpoint: String,

@@ -55,8 +55,17 @@ unsupported. All Subsonic code lives in `:provider:subsonic` and implements the 
 
 ## 4. Library, images, stream, reporting, user data, playlists, lyrics
 
-Not built yet: #251 (library sync per music folder, cover art), #252 (stream selection, `playbackReport`,
-`transcodeOffset`), #253 (favorites, 1-5 ratings, lyrics), #254 (playlists). Each issue writes its section here.
+- Library (#251, `SubsonicLibrarySource`): album artists = `getArtists` entries with role `albumartist` (no `roles`:
+  `albumCount > 0`), sliced in memory; albums = `getAlbumList2?type=alphabeticalByName&size&offset`; tracks =
+  `search3?query=&artistCount=0&albumCount=0&songCount&songOffset`; playlists = `getPlaylists` (sliced), entries =
+  `getPlaylist` all at once, an entry's id = its position. Ids carry their kind (`SubsonicId`: `s/`, `al/`, `ar/`, `pl/`,
+  and `ge/` / `lb/` + the name for genres and labels, which have no id). Codec = the file's `suffix`; 0 bit depth,
+  rate or channels = unknown. Ratings 1-5 = 2-10. Whole server for now; `musicFolderId` comes with the libraries
+  project.
+- Covers: `Artwork(coverArt, tag = "")`; `imageUrl` = `rest/getCoverArt?v&c&id&size` (size rounded up to 100) with no
+  credentials, which the interceptor adds per request (R1).
+- Not built yet: #252 (stream selection, `playbackReport`, `transcodeOffset`), #253 (favorites, 1-5 ratings, lyrics),
+  #254 (playlist edits). Each issue writes its section here.
 
 ## 5. Errors
 
@@ -86,6 +95,15 @@ HTTP statuses outside the envelope: 401 `Unauthorized`, 403 `Forbidden`, 404 `No
 - **R7 Discovery errors are errors**: a network or server error on `getOpenSubsonicExtensions` is that error, not
   "unsupported"; only a server that answered without the endpoint is asked `ping`
   (`a server error on discovery is that error, not unsupported`).
+
+- **R8 Listings have no total**: `getAlbumList2` and `search3` say nothing of the size, so a full page reports one
+  more than seen and the last (short or empty) page the exact count; the sync then pages on without restarting
+  (`albums page through getAlbumList2 by name and ask again after a full page`,
+  `listings that do not know their size (subsonic) are read until a short page, each page once`).
+- **R9 `getCoverArt` errors answer 200 with an XML body** (no `f=json` there): only an `image/*` body is a cover
+  (`a cover is fetched with the interceptor's credentials, and an error body is not an image`).
+- Fixtures of #251 are hand-written in the shape of Navidrome 0.65.0 over the test audio, not recorded: re-record them
+  with `record.sh` when the test server runs.
 
 ## 7. Done checklist
 
