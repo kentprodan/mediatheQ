@@ -71,8 +71,14 @@ unsupported. All Subsonic code lives in `:provider:subsonic` and implements the 
 - Reports: start = `scrobble?id&submission=false` (Now Playing), no progress calls (`reportsProgress = false`), stop =
   `scrobble?id&submission=true&time=<ms>` only once half the track or 4 minutes were heard and the play did not fail; a
   play from the cache or a download (unknown session) asks `getSong` for the length first. `stream` never counts a play.
+- User data (#253, `SubsonicUserDataSink`): `star` / `unstar` with `id` (song), `albumId` or `artistId` by the id's
+  kind; `setRating?id&rating=1..5` (the app's 0-10 / 2, half stars round up; 0 clears). Writes never retry. With
+  `ratingSteps = 5` the app shows whole stars only and hides the half-star mode (`LibraryPreferences.halfStarsAvailable`).
+- Lyrics (#253, `SubsonicLyricsSource`): `getLyricsBySongId?id`, the first synced entry with lines, else the first with
+  lines; `start` ms minus `offset` (positive = sooner). No entry, or not found (code 70) = `null`, so LRCLIB
+  may fill in; other errors stay errors. Playlists cannot be starred (no `pl/` in `star`).
 - Not built yet: seeking in conversions (`transcodeOffset` = `timeOffset` in seconds), `reportPlayback`
-  (OpenSubsonic, would replace the scrobble pair), #253 (favorites, 1-5 ratings, lyrics), #254 (playlist edits).
+  (OpenSubsonic, would replace the scrobble pair), the lyrics language choice, #254 (playlist edits).
 
 ## 5. Errors
 

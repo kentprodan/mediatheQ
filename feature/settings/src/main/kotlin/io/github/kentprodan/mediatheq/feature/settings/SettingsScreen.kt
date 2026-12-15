@@ -298,7 +298,9 @@ fun SettingsPageScreen(
                         )
                     }
                 }
-                item(key = "ratings") { RatingsGroup(content.library.ratingMode, onAction) }
+                item(
+                    key = "ratings",
+                ) { RatingsGroup(content.library.ratingMode, onAction, content.library.halfStarsAvailable) }
                 item(key = "advanced") {
                     Group(R.string.settings_advanced) {
                         item { shapes ->
@@ -665,6 +667,7 @@ internal fun AppearanceGroup(
 internal fun RatingsGroup(
     mode: RatingMode,
     onAction: (SettingsAction) -> Unit,
+    halfStarsAvailable: Boolean = true,
 ) {
     Group(R.string.settings_ratings) {
         item { shapes ->
@@ -672,7 +675,8 @@ internal fun RatingsGroup(
                 shapes,
                 stringResource(R.string.settings_rating_mode),
                 stringResource(R.string.settings_rating_mode_summary),
-                RatingMode.entries,
+                // A server with whole stars only (Navidrome, #253) has no half-star mode.
+                RatingMode.entries.filter { halfStarsAvailable || it != RatingMode.HalfStars },
                 selected = mode,
                 label = { stringResource(it.label) },
                 onSelect = { onAction(SettingsAction.SetRatingMode(it)) },

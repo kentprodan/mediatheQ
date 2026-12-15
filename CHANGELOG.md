@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 ## [Unreleased]
 
 ### Added
+- Navidrome favorites, ratings and lyrics: hearts and whole-star ratings of tracks, albums and artists go to the server (offline changes wait as on Jellyfin), and synced lyrics from the server show in Now Playing.
 - Navidrome playback: tracks play as their original files on Wi-Fi and as Opus at the chosen quality on mobile data or when the phone cannot play the file; plays show in Navidrome's Now Playing and count on the server once half the track (or 4 minutes) was heard.
 - Navidrome library: a Navidrome account syncs its artists, albums, tracks, genres, labels and playlists with covers, and shows them in Home, Library, Search and every page like a Jellyfin library.
 - Navidrome sign-in: Add media provider (and the first start) asks Jellyfin or Navidrome, then the address, user and password; the accounts list says which kind each one is. Navidrome accounts have no Quick Connect.

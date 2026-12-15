@@ -38,6 +38,8 @@ internal interface SubsonicModule {
             auth: SubsonicAuthSource,
             library: SubsonicLibrarySource,
             playback: SubsonicPlaybackSource,
+            userData: SubsonicUserDataSink,
+            lyrics: SubsonicLyricsSource,
         ): MediaServer =
             MediaServer(
                 ProviderKind.Subsonic,
@@ -45,9 +47,9 @@ internal interface SubsonicModule {
                 auth,
                 library,
                 playback,
-                SubsonicUserDataSinkStub,
+                userData,
                 SubsonicPlaylistEditorStub,
-                SubsonicLyricsSourceStub,
+                lyrics,
                 SubsonicLiveEventsStub,
             )
 

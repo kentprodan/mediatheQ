@@ -12,6 +12,7 @@ import io.github.kentprodan.mediatheq.core.model.HomeSection
 import io.github.kentprodan.mediatheq.core.model.HomeSectionSettings
 import io.github.kentprodan.mediatheq.core.model.LibraryShortcut
 import io.github.kentprodan.mediatheq.core.testing.InMemoryPreferencesDataStore
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
@@ -19,6 +20,21 @@ import org.junit.Test
 class DefaultLibraryPreferencesRepositoryTest {
     private val dataStore = InMemoryPreferencesDataStore()
     private val repository = DefaultLibraryPreferencesRepository(LibraryPreferencesStore(dataStore))
+
+    @Test
+    fun `a server with whole stars only shows whole stars, keeping the stored choice for others`() =
+        runTest {
+            val halfStars = MutableStateFlow(false)
+            val subsonic = DefaultLibraryPreferencesRepository(LibraryPreferencesStore(dataStore), halfStars)
+            subsonic.setRatingMode(RatingMode.HalfStars)
+
+            assertThat(subsonic.preferences.first().ratingMode).isEqualTo(RatingMode.WholeStars)
+            assertThat(subsonic.preferences.first().halfStarsAvailable).isFalse()
+
+            halfStars.value = true
+            assertThat(subsonic.preferences.first().ratingMode).isEqualTo(RatingMode.HalfStars)
+            assertThat(subsonic.preferences.first().halfStarsAvailable).isTrue()
+        }
 
     @Test
     fun `offline mode keeps its stored value, automatic offline defaults to no network, restore resets both only`() =
