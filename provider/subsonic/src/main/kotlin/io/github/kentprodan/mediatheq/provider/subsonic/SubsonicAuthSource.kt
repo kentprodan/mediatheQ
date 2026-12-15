@@ -54,11 +54,12 @@ class SubsonicAuthSource internal constructor(
         connection: ServerConnection,
         userName: String,
         password: String,
+        existingServerId: ServerId?,
     ): MqResult<AuthSession> =
         http.get(connection, "ping", PingDto.serializer(), tag = SubsonicLogin(userName, password, apiKey = false)) {
-            // shortcut: a fresh id at every sign-in; #249 passes the saved account's id (ADR 0044).
+            // The protocol has no server id: the saved account's, or a new one (ADR 0044).
             AuthSession(
-                ServerId("sub-${UUID.randomUUID()}"),
+                existingServerId ?: ServerId("sub-${UUID.randomUUID()}"),
                 userId = userName,
                 userName = userName,
                 accessToken = password,

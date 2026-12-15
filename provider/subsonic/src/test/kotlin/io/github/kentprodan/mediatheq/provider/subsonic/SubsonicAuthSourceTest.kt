@@ -177,4 +177,14 @@ class SubsonicAuthSourceTest {
                     MqResult.Success(ServerInfo(SUBSONIC_SERVER_INFO_ID, "Navidrome", "0.65.0", isSupported = true)),
                 )
         }
+
+    @Test
+    fun `login keeps the saved server id`() =
+        runTest {
+            enqueue("ping/open_subsonic.json")
+
+            val session = (source.login(connection, "mq", "pw", existingServerId = ServerId("sub-saved")) as MqResult.Success<AuthSession>).value
+
+            assertThat(session.serverId).isEqualTo(ServerId("sub-saved"))
+        }
 }

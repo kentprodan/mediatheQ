@@ -25,7 +25,14 @@ class FakeAuthSource : AuthSource {
         connection: ServerConnection,
         userName: String,
         password: String,
-    ) = login.also { connections += connection }
+        existingServerId: ServerId?,
+    ) = login.also {
+        connections += connection
+        existingServerIds += existingServerId
+    }
+
+    /** The `existingServerId` of every password login. */
+    val existingServerIds = mutableListOf<ServerId?>()
 
     override suspend fun isQuickConnectEnabled(connection: ServerConnection) =
         quickConnectEnabled.also { connections += connection }
