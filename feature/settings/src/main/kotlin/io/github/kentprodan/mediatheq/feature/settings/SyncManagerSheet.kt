@@ -44,6 +44,7 @@ import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
+import io.github.kentprodan.mediatheq.core.ui.R as UiR
 
 /** Settings -> Sync manager (#148) as a bottom sheet over the hub. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -150,16 +151,24 @@ private fun SyncCardView(
             when {
                 running != null -> {
                     Text(
-                        stringResource(
-                            R.string.settings_sync_progress,
-                            stringResource(running.step.label),
-                            running.fetched,
-                            running.total,
-                        ),
+                        if (running.totalKnown) {
+                            stringResource(
+                                R.string.settings_sync_progress,
+                                stringResource(running.step.label),
+                                running.fetched,
+                                running.total,
+                            )
+                        } else {
+                            stringResource(
+                                UiR.string.sync_progress_count,
+                                stringResource(running.step.label),
+                                running.fetched,
+                            )
+                        },
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     val indicator = Modifier.fillMaxWidth()
-                    if (running.total > 0) {
+                    if (running.total > 0 && running.totalKnown) {
                         LinearWavyProgressIndicator(
                             progress = { running.fetched.toFloat() / running.total },
                             modifier = indicator,

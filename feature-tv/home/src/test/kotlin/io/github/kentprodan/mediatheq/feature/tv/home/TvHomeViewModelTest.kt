@@ -236,7 +236,7 @@ class TvHomeViewModelTest {
     fun `an empty library shows the sync, its failure, or that the server has no music`() =
         test {
             val viewModel = viewModel(SyncStatus.Running(SyncStep.Albums, 120, 900))
-            assertThat(viewModel.uiState.value).isEqualTo(TvHomeUiState.Syncing(120, 900))
+            assertThat(viewModel.uiState.value).isEqualTo(TvHomeUiState.Syncing(120, 900, SyncStep.Albums))
 
             sync.status.value = SyncStatus.Failed(MqError.Network, null)
             runCurrent()

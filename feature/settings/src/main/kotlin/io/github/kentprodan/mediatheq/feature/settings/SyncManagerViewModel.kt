@@ -79,7 +79,7 @@ class SyncManagerViewModel
                             last = account.lastSync,
                             running =
                                 (status as? SyncStatus.Running)?.takeIf { account.active }?.let {
-                                    SyncProgress(it.step, it.fetched, it.total)
+                                    SyncProgress(it.step, it.fetched, it.total, it.totalKnown)
                                 },
                         )
                     }

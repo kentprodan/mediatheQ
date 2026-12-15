@@ -6,7 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 ## [Unreleased]
 
 ### Added
-- Home: the pull to refresh indicator shows only after a pull, stays until that sync ends, and says what it syncs ("Tracks: 1200 of 5690"). A sync that starts by itself no longer shows it.
+- Home: the pull to refresh indicator shows only after a pull, stays until that sync ends, and says what it syncs ("Tracks: 1200 of 5690"; only "Tracks: 3000" on Navidrome, which does not say its total). The TV's first sync screen and Settings say it the same way. A sync that starts by itself no longer shows it.
 - Settings -> Servers: each server shows its kind and version (Navidrome 0.65.0) and what it cannot do. Sign in again fills in the user name. The Sync manager no longer shows a Navidrome server as offline.
 - Settings -> Playback -> Playback: Battery saving playback (offload), on by default. Off, the processor decodes instead of the phone's audio chip: a little more battery, no click when seeking or pausing.
 - Navidrome Now Playing follows the app: pause, seeking and the position show on the server, which counts the play itself once half the track (or 4 minutes) was heard. A Navidrome account no longer shows the Music / Video / Both menu.

@@ -14,11 +14,12 @@ sealed interface SyncStatus {
         override val lastSyncedAt: Instant?,
     ) : SyncStatus
 
-    /** Fetching [step]; [fetched] of [total] items of that step so far. */
+    /** Fetching [step]; [fetched] of [total] items of that step so far ([total] only a guess when not [totalKnown]). */
     data class Running(
         val step: SyncStep,
         val fetched: Int,
         val total: Int,
+        val totalKnown: Boolean = true,
     ) : SyncStatus {
         override val lastSyncedAt: Instant? get() = null
     }

@@ -35,6 +35,8 @@ data class SyncProgress(
     val step: SyncStep,
     val fetched: Int,
     val total: Int,
+    /** False when the server does not say its total (Navidrome): the count shows alone. */
+    val totalKnown: Boolean = true,
 )
 
 enum class Connection { Checking, Online, Offline }

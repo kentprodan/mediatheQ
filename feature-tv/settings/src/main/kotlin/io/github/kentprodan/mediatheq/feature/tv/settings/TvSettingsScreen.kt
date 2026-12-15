@@ -64,6 +64,7 @@ import io.github.kentprodan.mediatheq.core.model.TvTitlePage
 import io.github.kentprodan.mediatheq.core.model.TvTitleStyle
 import io.github.kentprodan.mediatheq.core.model.Video
 import io.github.kentprodan.mediatheq.core.ui.tv.MqTvPosterCard
+import io.github.kentprodan.mediatheq.core.ui.tv.syncProgressText
 import io.github.kentprodan.mediatheq.core.ui.tv.title
 import kotlin.time.Duration.Companion.seconds
 
@@ -1175,7 +1176,10 @@ private fun syncLabel(status: SyncStatus): String =
         }
 
         is SyncStatus.Running -> {
-            stringResource(R.string.tv_settings_sync_running, stepLabel(status.step), status.fetched, status.total)
+            stringResource(
+                R.string.tv_settings_sync_running,
+                syncProgressText(status.step, status.fetched, status.total, status.totalKnown),
+            )
         }
 
         is SyncStatus.Failed -> {
@@ -1190,21 +1194,6 @@ private fun syncLabel(status: SyncStatus): String =
             )
         }
     }
-
-@Composable
-private fun stepLabel(step: SyncStep): String =
-    stringResource(
-        when (step) {
-            SyncStep.AlbumArtists -> R.string.tv_settings_step_artists
-            SyncStep.Albums -> R.string.tv_settings_step_albums
-            SyncStep.Tracks -> R.string.tv_settings_step_tracks
-            SyncStep.Playlists, SyncStep.PlaylistEntries -> R.string.tv_settings_step_playlists
-            SyncStep.Movies -> R.string.tv_settings_step_movies
-            SyncStep.Series, SyncStep.Seasons -> R.string.tv_settings_step_series
-            SyncStep.Episodes -> R.string.tv_settings_step_episodes
-            SyncStep.Collections, SyncStep.CollectionItems -> R.string.tv_settings_step_collections
-        },
-    )
 
 private const val BITS_PER_KBIT = 1000
 

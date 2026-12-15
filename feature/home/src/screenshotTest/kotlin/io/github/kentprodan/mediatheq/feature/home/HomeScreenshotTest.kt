@@ -337,6 +337,7 @@ fun SyncProgressPillScreenshot() {
         Surface {
             androidx.compose.foundation.layout.Column {
                 SyncProgressPill(SyncStatus.Running(SyncStep.Tracks, 1200, 5690))
+                SyncProgressPill(SyncStatus.Running(SyncStep.Tracks, 3000, 3001, totalKnown = false))
                 SyncProgressPill(null)
             }
         }

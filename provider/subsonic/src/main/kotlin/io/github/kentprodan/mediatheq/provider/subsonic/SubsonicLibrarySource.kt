@@ -178,4 +178,4 @@ private fun <T> openEnded(
     received: Int,
     startIndex: Int,
     limit: Int,
-) = LibraryPage(items, startIndex + items.size + if (received >= limit) 1 else 0)
+) = LibraryPage(items, startIndex + items.size + if (received >= limit) 1 else 0, totalKnown = received < limit)

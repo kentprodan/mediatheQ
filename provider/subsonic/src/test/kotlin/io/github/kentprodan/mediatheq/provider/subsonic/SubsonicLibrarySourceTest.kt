@@ -93,6 +93,8 @@ class SubsonicLibrarySourceTest {
                 .containsExactly("alphabeticalByName", "2", "4")
                 .inOrder()
             assertThat(page.totalCount).isEqualTo(7)
+            // A full page does not know the end: the screens show the count without a total (R8).
+            assertThat(page.totalKnown).isFalse()
             val first = page.items.first()
             assertThat(first.id).isEqualTo(id("al/5d3c1a2b4e6f7a8b9c0d1e2f3a4b5c6d"))
             assertThat(first.labels.map { it.name }).containsExactly("Test Label")

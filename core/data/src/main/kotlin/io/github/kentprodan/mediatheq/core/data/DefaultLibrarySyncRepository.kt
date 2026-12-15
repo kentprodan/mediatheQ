@@ -491,7 +491,8 @@ class DefaultLibrarySyncRepository
                 next = step to 0
                 syncDao.stagePage(state.at(next)) { clearStaging(step) }
             }
-            mutableStatus.value = SyncStatus.Running(step, minOf(nextIndex, value.totalCount), value.totalCount)
+            mutableStatus.value =
+                SyncStatus.Running(step, minOf(nextIndex, value.totalCount), value.totalCount, value.totalKnown)
             return MqResult.Success(next)
         }
 

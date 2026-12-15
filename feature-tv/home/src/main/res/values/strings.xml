@@ -2,7 +2,6 @@
 <resources>
     <string name="tv_home_syncing_title">Syncing your library…</string>
     <string name="tv_home_syncing_body">The first sync can take a minute. Your music shows here when it is done.</string>
-    <string name="tv_home_syncing_progress">%1$d of %2$d</string>
     <string name="tv_home_empty_title">Nothing here yet</string>
     <string name="tv_home_empty_body">Your server has no music yet.</string>
     <string name="tv_home_error_title">Couldn\'t load your library</string>

@@ -106,6 +106,7 @@ import io.github.kentprodan.mediatheq.core.ui.tv.MqTvBackdrop
 import io.github.kentprodan.mediatheq.core.ui.tv.MqTvPosterCard
 import io.github.kentprodan.mediatheq.core.ui.tv.MqTvRowHeader
 import io.github.kentprodan.mediatheq.core.ui.tv.POSTER_RATIO
+import io.github.kentprodan.mediatheq.core.ui.tv.syncProgressText
 import io.github.kentprodan.mediatheq.core.ui.tv.title
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.debounce
@@ -156,8 +157,7 @@ fun TvHomeScreen(
         }
 
         is TvHomeUiState.Syncing -> {
-            val progress =
-                stringResource(R.string.tv_home_syncing_progress, state.fetched, state.total).takeIf { state.total > 0 }
+            val progress = state.step?.let { syncProgressText(it, state.fetched, state.total, state.totalKnown) }
             Message(
                 stringResource(R.string.tv_home_syncing_title),
                 stringResource(R.string.tv_home_syncing_body),

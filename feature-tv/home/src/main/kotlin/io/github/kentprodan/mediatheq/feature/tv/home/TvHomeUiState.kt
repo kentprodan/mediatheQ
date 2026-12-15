@@ -14,6 +14,7 @@ import io.github.kentprodan.mediatheq.core.model.HomeSection
 import io.github.kentprodan.mediatheq.core.model.MediaId
 import io.github.kentprodan.mediatheq.core.model.Playlist
 import io.github.kentprodan.mediatheq.core.model.Series
+import io.github.kentprodan.mediatheq.core.model.SyncStep
 import io.github.kentprodan.mediatheq.core.model.Track
 import io.github.kentprodan.mediatheq.core.model.Video
 
@@ -26,6 +27,9 @@ sealed interface TvHomeUiState {
     data class Syncing(
         val fetched: Int = 0,
         val total: Int = 0,
+        /** What is fetched; `null` before the sync reports. */
+        val step: SyncStep? = null,
+        val totalKnown: Boolean = true,
     ) : TvHomeUiState
 
     /** The phone's Home sections in its order, each a row; empty ones left out when their settings say so. */

@@ -567,7 +567,11 @@ internal fun flyingCovers(rows: List<List<Album>>): List<Set<MediaId>> =
 internal fun SyncProgressPill(progress: SyncStatus.Running?) {
     val text =
         progress?.let {
-            stringResource(UiR.string.sync_progress, stringResource(it.step.label), it.fetched, it.total)
+            if (it.totalKnown) {
+                stringResource(UiR.string.sync_progress, stringResource(it.step.label), it.fetched, it.total)
+            } else {
+                stringResource(UiR.string.sync_progress_count, stringResource(it.step.label), it.fetched)
+            }
         } ?: stringResource(R.string.home_syncing)
     Surface(
         Modifier.padding(top = MediatheqSpacing.s).semantics { liveRegion = LiveRegionMode.Polite },

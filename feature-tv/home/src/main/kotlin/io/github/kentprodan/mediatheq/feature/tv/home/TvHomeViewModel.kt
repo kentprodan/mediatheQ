@@ -276,7 +276,7 @@ class TvHomeViewModel
                     }
 
                     current is SyncStatus.Running -> {
-                        TvHomeUiState.Syncing(current.fetched, current.total)
+                        TvHomeUiState.Syncing(current.fetched, current.total, current.step, current.totalKnown)
                     }
 
                     else -> {
