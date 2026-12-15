@@ -72,3 +72,6 @@ class SyncThumbsMigration : ResyncMigration(STAGING_12)
 
 /** 23 -> 24 (#631): movies and episodes have no frame rate yet. */
 class SyncFrameRateMigration : ResyncMigration(STAGING_12)
+
+/** 26 -> 27 (#254): playlists do not say yet whether they can be edited. */
+class SyncReadOnlyPlaylistsMigration : ResyncMigration(STAGING_12)

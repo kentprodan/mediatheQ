@@ -97,6 +97,7 @@ internal fun PlaylistDto.toPlaylist(serverId: ServerId): Playlist? {
         duration = seconds(duration),
         dateAdded = instant(created),
         artwork = coverArt.artwork(),
+        readOnly = readonly == true,
     )
 }
 

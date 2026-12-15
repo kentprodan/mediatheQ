@@ -121,10 +121,13 @@ class SubsonicLibrarySource internal constructor(
         return http.get(server.connection, "getPlaylist", PlaylistResponseDto.serializer(), listOf("id" to id)) {
             it.playlist
                 ?.entry
-                ?.mapIndexedNotNull { index, song ->
+                ?.mapNotNull { song ->
+                    // Subsonic entries have no id of their own: the track stands in, as on Jellyfin (R13).
                     song.id
                         ?.takeIf(String::isNotEmpty)
-                        ?.let { songId -> PlaylistEntry("$index", SubsonicId.Song.of(server.serverId, songId)) }
+                        ?.let { songId ->
+                            SubsonicId.Song.of(server.serverId, songId).let { PlaylistEntry(it.itemId, it) }
+                        }
                 }?.slice(startIndex, limit)
         }
     }

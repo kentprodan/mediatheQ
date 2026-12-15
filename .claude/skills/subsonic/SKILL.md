@@ -78,7 +78,15 @@ unsupported. All Subsonic code lives in `:provider:subsonic` and implements the 
   lines; `start` ms minus `offset` (positive = sooner). No entry, or not found (code 70) = `null`, so LRCLIB
   may fill in; other errors stay errors. Playlists cannot be starred (no `pl/` in `star`).
 - Not built yet: seeking in conversions (`transcodeOffset` = `timeOffset` in seconds), `reportPlayback`
-  (OpenSubsonic, would replace the scrobble pair), the lyrics language choice, #254 (playlist edits).
+  (OpenSubsonic, would replace the scrobble pair), the lyrics language choice.
+- Playlists (#254, `SubsonicPlaylistEditor`): create = `createPlaylist?name` (tracks follow through add); rename =
+  `updatePlaylist?playlistId&name`; delete = `deletePlaylist?id`; add = `updatePlaylist` with `songIdToAdd` repeated,
+  200 per request (the interceptor makes it a form POST with `formPost`). Entries have no ids of their own: an entry's
+  id is its track's (`s/<id>`), so edits act as on Jellyfin (jellyfin R13) and stay right after other and queued edits:
+  remove = `getPlaylist`, then every copy's index as `songIndexToRemove`, one request; move = `getPlaylist`, the first
+  copy to the new index, then `createPlaylist?playlistId&songId...` with the whole new order (replaces the songs).
+  `readonly` (another user's, and Navidrome's smart playlists) = `Playlist.readOnly` (Room `read_only`, schema 27): listed
+  and played, no Edit / Rename / Delete / reorder, not offered in Add to playlist.
 
 ## 5. Errors
 

@@ -117,6 +117,7 @@ internal fun Playlist.toEntity() =
         dateAddedMillis = dateAdded?.toEpochMilliseconds(),
         image = artwork.toColumns(),
         userData = userData.toColumns(),
+        readOnly = readOnly,
     )
 
 internal fun PlaylistEntry.toEntity(
@@ -185,6 +186,7 @@ internal fun PlaylistEntity.toDomain() =
         dateAdded = dateAddedMillis?.let(Instant::fromEpochMilliseconds),
         artwork = image.toDomain(),
         userData = userData.toDomain(),
+        readOnly = readOnly,
     )
 
 internal fun ArtistEntity.toDomain() =

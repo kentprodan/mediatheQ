@@ -261,50 +261,6 @@ internal object SubsonicUserDataSinkStub : UserDataSink {
     ): MqResult<Unit> = NOT_YET
 }
 
-internal object SubsonicPlaylistEditorStub : PlaylistEditor {
-    override suspend fun create(
-        server: SignedInServer,
-        name: String,
-    ): MqResult<MediaId> = NOT_YET
-
-    override suspend fun rename(
-        server: SignedInServer,
-        playlistId: MediaId,
-        name: String,
-    ): MqResult<Unit> = NOT_YET
-
-    override suspend fun deletePlaylist(
-        server: SignedInServer,
-        playlistId: MediaId,
-    ): MqResult<Unit> = NOT_YET
-
-    override suspend fun add(
-        server: SignedInServer,
-        playlistId: MediaId,
-        trackIds: List<MediaId>,
-    ): MqResult<Unit> = NOT_YET
-
-    override suspend fun remove(
-        server: SignedInServer,
-        playlistId: MediaId,
-        entryIds: List<String>,
-    ): MqResult<Unit> = NOT_YET
-
-    override suspend fun move(
-        server: SignedInServer,
-        playlistId: MediaId,
-        entryId: String,
-        newIndex: Int,
-    ): MqResult<Unit> = NOT_YET
-}
-
-internal object SubsonicLyricsSourceStub : LyricsSource {
-    override suspend fun lyrics(
-        server: SignedInServer,
-        trackId: MediaId,
-    ): MqResult<Lyrics?> = NOT_YET
-}
-
 internal object SubsonicLiveEventsStub : LiveEvents {
     override fun events(server: SignedInServer): Flow<LiveEvent> = emptyFlow()
 }

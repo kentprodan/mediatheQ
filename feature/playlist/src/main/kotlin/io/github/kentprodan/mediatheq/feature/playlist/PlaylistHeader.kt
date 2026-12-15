@@ -222,15 +222,19 @@ private fun HeaderButtons(
             if (enabled) {
                 DownloadMenuItem({ onAction(PlaylistAction.Download()) }, close)
                 StartRadioMenuItem({ onAction(PlaylistAction.StartRadio(state.playlist.id)) }, close)
-                ActionItem(R.string.playlist_edit, { onAction(PlaylistAction.StartEditing) }, close) {
-                    Icon(MqIcons.Checklist, contentDescription = null)
+                if (!state.playlist.readOnly) {
+                    ActionItem(R.string.playlist_edit, { onAction(PlaylistAction.StartEditing) }, close) {
+                        Icon(MqIcons.Checklist, contentDescription = null)
+                    }
                 }
             }
-            ActionItem(R.string.playlist_rename, { onDialog(PlaylistDialog.Rename) }, close) {
-                Icon(MqIcons.Edit, contentDescription = null)
-            }
-            ActionItem(R.string.playlist_delete, { onDialog(PlaylistDialog.Delete) }, close) {
-                Icon(MqIcons.Delete, contentDescription = null)
+            if (!state.playlist.readOnly) {
+                ActionItem(R.string.playlist_rename, { onDialog(PlaylistDialog.Rename) }, close) {
+                    Icon(MqIcons.Edit, contentDescription = null)
+                }
+                ActionItem(R.string.playlist_delete, { onDialog(PlaylistDialog.Delete) }, close) {
+                    Icon(MqIcons.Delete, contentDescription = null)
+                }
             }
         }
     }

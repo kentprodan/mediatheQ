@@ -127,7 +127,7 @@ class SubsonicLibrarySourceTest {
         }
 
     @Test
-    fun `playlists come from getPlaylists, entries from getPlaylist with their positions as ids`() =
+    fun `playlists come from getPlaylists, entries from getPlaylist with their tracks as ids`() =
         runTest {
             enqueue("get_playlists/page.json")
             enqueue("get_playlist/entries.json")
@@ -145,9 +145,18 @@ class SubsonicLibrarySourceTest {
                     MqResult.Success(
                         LibraryPage(
                             listOf(
-                                PlaylistEntry("0", id("s/f0e1d2c3b4a5968778695a4b3c2d1e0f")),
-                                PlaylistEntry("1", id("s/a1b2c3d4e5f60718293a4b5c6d7e8f90")),
-                                PlaylistEntry("2", id("s/f0e1d2c3b4a5968778695a4b3c2d1e0f")),
+                                PlaylistEntry(
+                                    "s/f0e1d2c3b4a5968778695a4b3c2d1e0f",
+                                    id("s/f0e1d2c3b4a5968778695a4b3c2d1e0f"),
+                                ),
+                                PlaylistEntry(
+                                    "s/a1b2c3d4e5f60718293a4b5c6d7e8f90",
+                                    id("s/a1b2c3d4e5f60718293a4b5c6d7e8f90"),
+                                ),
+                                PlaylistEntry(
+                                    "s/f0e1d2c3b4a5968778695a4b3c2d1e0f",
+                                    id("s/f0e1d2c3b4a5968778695a4b3c2d1e0f"),
+                                ),
                             ),
                             3,
                         ),

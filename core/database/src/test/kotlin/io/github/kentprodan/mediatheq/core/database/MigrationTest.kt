@@ -663,4 +663,32 @@ class MigrationTest {
             }
             connection.close()
         }
+
+    @Test
+    fun `26 to 27 keeps the playlists editable and makes the next start sync`() =
+        runTest {
+            helper.createDatabase(26).apply {
+                execSQL(
+                    "INSERT INTO sync_state (id, last_full_sync_at, owner_server_id, owner_user_id, " +
+                        "checkpoint_index) VALUES (0, 1760000000000, 's', 'u', 0)",
+                )
+                execSQL(
+                    "INSERT INTO playlist (server_id, id, name, sort_name, track_count, duration_ms, is_favorite, " +
+                        "play_count, played) VALUES ('s', 'p1', 'Mix', 'Mix', 0, 0, 0, 0, 0)",
+                )
+                close()
+            }
+
+            val connection = helper.runMigrationsAndValidate(27)
+
+            connection.prepare("SELECT read_only FROM playlist").use {
+                assertThat(it.step()).isTrue()
+                assertThat(it.getLong(0)).isEqualTo(0)
+            }
+            connection.prepare("SELECT last_full_sync_at FROM sync_state").use {
+                assertThat(it.step()).isTrue()
+                assertThat(it.getLong(0)).isEqualTo(0)
+            }
+            connection.close()
+        }
 }

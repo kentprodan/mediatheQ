@@ -50,6 +50,15 @@ class AddToPlaylistViewModelTest {
         }
 
     @Test
+    fun `read-only playlists are not offered`() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            val viewModel = viewModel()
+            library.playlists.value = playlists + Playlist(id("p3"), "Smart", readOnly = true)
+
+            assertThat(viewModel.content).isEqualTo(AddToPlaylistUiState.Content(playlists))
+        }
+
+    @Test
     fun `picking a playlist adds the tracks in order and closes`() =
         runTest(mainDispatcherRule.testDispatcher) {
             val viewModel = viewModel()

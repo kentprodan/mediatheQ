@@ -42,7 +42,7 @@ class AddToPlaylistViewModel
                 if (done) {
                     AddToPlaylistUiState.Done
                 } else {
-                    AddToPlaylistUiState.Content(playlists, creating, busy, error)
+                    AddToPlaylistUiState.Content(playlists.filterNot { it.readOnly }, creating, busy, error)
                 }
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AddToPlaylistUiState.Loading)
 

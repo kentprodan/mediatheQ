@@ -63,7 +63,7 @@ import io.github.kentprodan.mediatheq.core.database.entity.WaveformEntity
 
 /** The local copy of the library (ADR 0006). Schema changes need a migration and a migration test. */
 @Database(
-    version = 26,
+    version = 27,
     entities = [
         ArtistEntity::class,
         AlbumEntity::class,
@@ -164,6 +164,8 @@ import io.github.kentprodan.mediatheq.core.database.entity.WaveformEntity
         AutoMigration(from = 24, to = 25),
         // 26: smart playlists and the tracks each matched last (#695), new tables.
         AutoMigration(from = 25, to = 26),
+        // 27: read-only playlists (#254, Navidrome's other users' and smart playlists); the next start syncs them.
+        AutoMigration(from = 26, to = 27, spec = SyncReadOnlyPlaylistsMigration::class),
     ],
 )
 abstract class MediatheqDatabase : RoomDatabase() {

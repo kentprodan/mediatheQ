@@ -108,9 +108,14 @@ class FakePlaylistRepository : PlaylistRepository {
         item: PlaylistItem,
         target: PlaylistItem,
     ) = edit("move:${id.itemId}:${item.entryId}:${target.position}") {
+        // As the repository: items a step behind (another position) move nothing; positions are renumbered after.
         val list = items.value[id].orEmpty().toMutableList()
-        list.add(list.indexOf(target), list.removeAt(list.indexOf(item)))
-        items.value += id to list
+        val from = list.indexOf(item)
+        val to = list.indexOf(target)
+        if (from >= 0 && to >= 0) {
+            list.add(to, list.removeAt(from))
+            items.value += id to list.mapIndexed { i, it -> it.copy(position = i) }
+        }
     }
 
     override val conflicts = MutableStateFlow<List<PlaylistConflict>>(emptyList())

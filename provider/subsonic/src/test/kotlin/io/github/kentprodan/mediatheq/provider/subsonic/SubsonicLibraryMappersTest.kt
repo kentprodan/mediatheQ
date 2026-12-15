@@ -182,5 +182,11 @@ class SubsonicLibraryMappersTest {
         assertThat(playlist.trackCount).isEqualTo(3)
         assertThat(playlist.duration).isEqualTo(90.seconds)
         assertThat(playlist.artwork).isEqualTo(Artwork("pl-p1_0", ""))
+        assertThat(playlist.readOnly).isFalse()
+    }
+
+    @Test
+    fun `another user's or a smart playlist is read-only`() {
+        assertThat(PlaylistDto("p2", "Smart", readonly = true).toPlaylist(server)!!.readOnly).isTrue()
     }
 }

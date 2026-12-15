@@ -129,6 +129,8 @@ data class PlaylistEntity(
     @ColumnInfo(name = "date_added") val dateAddedMillis: Long? = null,
     @Embedded val image: ImageColumns = ImageColumns(),
     @Embedded val userData: UserDataColumns = UserDataColumns(),
+    /** Another user's or a smart playlist (Navidrome, #254): listed and played, never edited. */
+    @ColumnInfo(name = "read_only", defaultValue = "0") val readOnly: Boolean = false,
 )
 
 /** One position in a playlist. [entryId] is the server's playlist entry id, needed to remove it (#16). */
