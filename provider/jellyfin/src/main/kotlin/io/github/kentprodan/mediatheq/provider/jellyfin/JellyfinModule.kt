@@ -37,9 +37,4 @@ internal object JellyfinModule {
             lyrics,
             live,
         )
-
-    // shortcut: the app mode and video repositories still read one ServerCapabilities (Jellyfin's) until the libraries
-    // plan replaces the app mode; the sync and LiveSync ask the registry per server.
-    @Provides
-    fun capabilities(): ServerCapabilities = JellyfinCapabilities
 }

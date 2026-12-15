@@ -30,8 +30,13 @@ class SubsonicPlaybackSourceTest {
     private val mock get() = serverRule.server
 
     private val client = mediatheqOkHttpClient()
-    private val source =
-        SubsonicPlaybackSource(SubsonicHttp(client, MediatheqJson, Dispatchers.Unconfined), now = { 1_700_000_000_000 })
+    private val http = SubsonicHttp(client, MediatheqJson, Dispatchers.Unconfined)
+
+    // A server without the playbackReport extension: plays go through scrobble.
+    private val source = SubsonicPlaybackSource(http, now = { 1_700_000_000_000 }, playbackReport = { false })
+
+    // Navidrome 0.65 lists playbackReport.
+    private val reporting = SubsonicPlaybackSource(http, now = { 1_700_000_000_000 }, playbackReport = { true })
 
     private val serverId = ServerId("sub-1")
     private val server get() = SignedInServer(ServerConnection(mock.url("/").toString(), "d", "pw"), serverId, "mq")
@@ -51,9 +56,12 @@ class SubsonicPlaybackSourceTest {
     private fun enqueue(path: String) =
         mock.enqueue(MockResponse(code = 200, body = javaClass.getResource("/subsonic/$path")!!.readText()))
 
-    private suspend fun stream(profile: DeviceProfile = phone): PlaybackStream {
+    private suspend fun stream(
+        profile: DeviceProfile = phone,
+        via: SubsonicPlaybackSource = source,
+    ): PlaybackStream {
         enqueue("get_song/flac.json")
-        return (source.stream(server, song, profile) as MqResult.Success).value
+        return (via.stream(server, song, profile) as MqResult.Success).value
     }
 
     @Test
@@ -212,5 +220,63 @@ class SubsonicPlaybackSourceTest {
             // Asked the length again (still unknown), submitted nothing.
             assertThat(mock.next().url.encodedPath).isEqualTo("/rest/getSong")
             assertThat(mock.requestCount).isEqualTo(2)
+        }
+
+    private fun report(url: okhttp3.HttpUrl) =
+        listOf("mediaId", "mediaType", "positionMs", "state", "ignoreScrobble").map(url::queryParameter)
+
+    @Test
+    fun `with playbackReport the server follows start, pause, seek and resume with the position`() =
+        runTest {
+            val stream = stream()
+            mock.next()
+            repeat(3) { enqueue("report_playback/ok.json") }
+
+            reporting.reportStart(server, PlaybackReport(stream, 0.seconds, false))
+            reporting.reportProgress(server, PlaybackReport(stream, 12.seconds, true))
+            reporting.reportProgress(server, PlaybackReport(stream, 20.seconds, false))
+
+            val id = "a1b2c3d4e5f60718293a4b5c6d7e8f90"
+            assertThat(List(3) { mock.next().url }.map { it.encodedPath to report(it) })
+                .containsExactly(
+                    "/rest/reportPlayback" to listOf(id, "song", "0", "playing", null),
+                    "/rest/reportPlayback" to listOf(id, "song", "12000", "paused", null),
+                    "/rest/reportPlayback" to listOf(id, "song", "20000", "playing", null),
+                ).inOrder()
+        }
+
+    @Test
+    fun `with playbackReport a stop lets the server count the play only when enough was heard, never by scrobble`() =
+        runTest {
+            val heard = stream(via = reporting)
+            val early = stream(via = reporting)
+            repeat(2) { mock.next() }
+            repeat(2) { enqueue("report_playback/ok.json") }
+
+            reporting.reportStopped(server, PlaybackReport(heard, 15.seconds, false), failed = false)
+            reporting.reportStopped(server, PlaybackReport(early, 10.seconds, false), failed = false)
+
+            val stops = List(2) { mock.next().url }
+            assertThat(stops.map { it.encodedPath }).containsExactly("/rest/reportPlayback", "/rest/reportPlayback")
+            assertThat(stops.map { it.queryParameter("state") to it.queryParameter("ignoreScrobble") })
+                .containsExactly("stopped" to "false", "stopped" to "true")
+                .inOrder()
+        }
+
+    @Test
+    fun `whether the server takes playbackReport is read from its extensions once`() =
+        runTest {
+            val detecting = SubsonicPlaybackSource(http, now = { 1_700_000_000_000 })
+            val stream = stream()
+            mock.next()
+            enqueue("get_open_subsonic_extensions/navidrome_0_65_0.json")
+            repeat(2) { enqueue("report_playback/ok.json") }
+
+            detecting.reportStart(server, PlaybackReport(stream, 0.seconds, false))
+            detecting.reportProgress(server, PlaybackReport(stream, 5.seconds, true))
+
+            assertThat(List(3) { mock.next().url.encodedPath })
+                .containsExactly("/rest/getOpenSubsonicExtensions", "/rest/reportPlayback", "/rest/reportPlayback")
+                .inOrder()
         }
 }

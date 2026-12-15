@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 ## [Unreleased]
 
 ### Added
+- Navidrome Now Playing follows the app: pause, seeking and the position show on the server, which counts the play itself once half the track (or 4 minutes) was heard. A Navidrome account no longer shows the Music / Video / Both menu.
 - Navidrome downloads and offline mode: albums, playlists and tracks download as originals or one Opus file at the chosen quality, with their covers, and play without a network; automatic downloads of favorites work too. A Navidrome library syncs again when the app comes back after 15 minutes or more, since Navidrome sends no live updates.
 - Navidrome playlists: create, rename, delete, add tracks, remove and reorder them; other users' and Navidrome's smart playlists play but cannot be edited.
 - Navidrome favorites, ratings and lyrics: hearts and whole-star ratings of tracks, albums and artists go to the server (offline changes wait as on Jellyfin), and synced lyrics from the server show in Now Playing.

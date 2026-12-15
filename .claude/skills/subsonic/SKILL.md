@@ -68,9 +68,14 @@ unsupported. All Subsonic code lives in `:provider:subsonic` and implements the 
   the file's `suffix` (as container and, mapped, codec) in the profile and its `bitRate` under the cap = `stream?id&format=raw`
   (`DirectPlay`, seekable, `sizeBytes`), else `stream?id&format=<profile codec>&maxBitRate=<kbps>` (`Transcode`, one live
   stream: `canSeek = false`, `segmented = false`). Nothing in headers or the URL; the interceptor signs each request.
-- Reports: start = `scrobble?id&submission=false` (Now Playing), no progress calls (`reportsProgress = false`), stop =
-  `scrobble?id&submission=true&time=<ms>` only once half the track or 4 minutes were heard and the play did not fail; a
-  play from the cache or a download (unknown session) asks `getSong` for the length first. `stream` never counts a play.
+- Reports: with the `playbackReport` extension (Navidrome 0.65 lists it; read once per address from
+  `getOpenSubsonicExtensions`, a failed read asks again) every report is `reportPlayback?mediaId&mediaType=song&positionMs&state`:
+  start and progress (pause, seek, resume, the tick) = `playing` / `paused`, stop = `stopped` with
+  `ignoreScrobble=false` only when half the track or 4 minutes were heard (else `true`; a failed play stops with
+  `true`); the server counts the play, so no `scrobble` then, and a stop is never retried. Without the extension: start =
+  `scrobble?id&submission=false` (Now Playing), no progress calls, stop = `scrobble?id&submission=true&time=<ms>` under
+  the same rule, a failed play sends nothing. A play from the cache or a download (unknown session) asks `getSong` for
+  the length first. `stream` never counts a play.
 - User data (#253, `SubsonicUserDataSink`): `star` / `unstar` with `id` (song), `albumId` or `artistId` by the id's
   kind; `setRating?id&rating=1..5` (the app's 0-10 / 2, half stars round up; 0 clears). Writes never retry. With
   `ratingSteps = 5` the app shows whole stars only and hides the half-star mode (`LibraryPreferences.halfStarsAvailable`).
@@ -82,8 +87,7 @@ unsupported. All Subsonic code lives in `:provider:subsonic` and implements the 
   play = `format=opus&maxBitRate=<kbps>` as one file (Navidrome's opus transcoding is Ogg), recorded in
   `CONVERTED_DOWNLOAD` and never continued (jellyfin R12 applies). Covers go through `LibrarySource.image`. Without live
   events `LiveSync` runs `catchUp` on each return to the app while online: a sync when the last one is 15+ minutes old.
-- Not built yet: seeking in conversions (`transcodeOffset` = `timeOffset` in seconds), `reportPlayback`
-  (OpenSubsonic, would replace the scrobble pair), the lyrics language choice.
+- Not built yet: seeking in conversions (`transcodeOffset` = `timeOffset` in seconds), the lyrics language choice.
 - Playlists (#254, `SubsonicPlaylistEditor`): create = `createPlaylist?name` (tracks follow through add); rename =
   `updatePlaylist?playlistId&name`; delete = `deletePlaylist?id`; add = `updatePlaylist` with `songIdToAdd` repeated,
   200 per request (the interceptor makes it a form POST with `formPost`). Entries have no ids of their own: an entry's
