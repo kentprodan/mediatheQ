@@ -172,4 +172,14 @@
     <string name="core_ui_provider_subsonic_description">Muzică: Navidrome sau alt server OpenSubsonic</string>
     <string name="core_ui_provider_add">Adaugă furnizor media</string>
     <string name="core_ui_provider_cancel">Anulează</string>
+    <string name="sync_step_album_artists">Artiștii albumelor</string>
+    <string name="sync_step_albums">Albume</string>
+    <string name="sync_step_tracks">Piese</string>
+    <string name="sync_step_playlists">Playlisturi</string>
+    <string name="sync_step_playlist_entries">Piesele playlisturilor</string>
+    <string name="sync_step_movies">Filme</string>
+    <string name="sync_step_series">Seriale</string>
+    <string name="sync_step_episodes">Episoade</string>
+    <string name="sync_step_collections">Colecții</string>
+    <string name="sync_progress">%1$s: %2$d din %3$d</string>
 </resources>

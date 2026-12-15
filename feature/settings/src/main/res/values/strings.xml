@@ -630,15 +630,6 @@
     <string name="settings_sync_reason_no_network">No network: sync needs a connection to the server.</string>
     <string name="settings_sync_reason_offline_mode">Offline mode is on: turn it off to sync.</string>
     <string name="settings_sync_reason_unreachable">The active server does not answer. Check it again with the refresh button.</string>
-    <string name="settings_sync_step_album_artists">Album artists</string>
-    <string name="settings_sync_step_albums">Albums</string>
-    <string name="settings_sync_step_tracks">Tracks</string>
-    <string name="settings_sync_step_playlists">Playlists</string>
-    <string name="settings_sync_step_playlist_entries">Playlist tracks</string>
-    <string name="settings_sync_step_movies">Movies</string>
-    <string name="settings_sync_step_series">Series</string>
-    <string name="settings_sync_step_episodes">Episodes</string>
-    <string name="settings_sync_step_collections">Collections</string>
     <string name="settings_sync_error_network">server unreachable</string>
     <string name="settings_sync_error_unauthorized">signed out, sign in again</string>
     <string name="settings_sync_error_forbidden">access denied</string>

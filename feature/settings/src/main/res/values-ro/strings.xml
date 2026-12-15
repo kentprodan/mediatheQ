@@ -633,15 +633,6 @@
     <string name="settings_sync_reason_no_network">Fără rețea: sincronizarea are nevoie de o conexiune la server.</string>
     <string name="settings_sync_reason_offline_mode">Modul offline e pornit: oprește-l ca să sincronizezi.</string>
     <string name="settings_sync_reason_unreachable">Serverul activ nu răspunde. Verifică-l din nou cu butonul de reîmprospătare.</string>
-    <string name="settings_sync_step_album_artists">Artiștii albumelor</string>
-    <string name="settings_sync_step_albums">Albume</string>
-    <string name="settings_sync_step_tracks">Piese</string>
-    <string name="settings_sync_step_playlists">Playlisturi</string>
-    <string name="settings_sync_step_playlist_entries">Piesele playlisturilor</string>
-    <string name="settings_sync_step_movies">Filme</string>
-    <string name="settings_sync_step_series">Seriale</string>
-    <string name="settings_sync_step_episodes">Episoade</string>
-    <string name="settings_sync_step_collections">Colecții</string>
     <string name="settings_sync_error_network">server inaccesibil</string>
     <string name="settings_sync_error_unauthorized">deconectat, conectează-te din nou</string>
     <string name="settings_sync_error_forbidden">acces refuzat</string>

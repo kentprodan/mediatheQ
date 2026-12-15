@@ -7,7 +7,6 @@ import io.github.kentprodan.mediatheq.core.data.HomeShuffle
 import io.github.kentprodan.mediatheq.core.data.Mix
 import io.github.kentprodan.mediatheq.core.data.PlaylistItem
 import io.github.kentprodan.mediatheq.core.data.SyncStatus
-import io.github.kentprodan.mediatheq.core.data.SyncStep
 import io.github.kentprodan.mediatheq.core.data.mixTracks
 import io.github.kentprodan.mediatheq.core.model.Album
 import io.github.kentprodan.mediatheq.core.model.AppMode
@@ -16,6 +15,7 @@ import io.github.kentprodan.mediatheq.core.model.HomeDisplay
 import io.github.kentprodan.mediatheq.core.model.HomeSection
 import io.github.kentprodan.mediatheq.core.model.MediaId
 import io.github.kentprodan.mediatheq.core.model.ServerId
+import io.github.kentprodan.mediatheq.core.model.SyncStep
 import io.github.kentprodan.mediatheq.core.model.Track
 import io.github.kentprodan.mediatheq.core.model.UserData
 import io.github.kentprodan.mediatheq.core.model.Video
@@ -32,6 +32,7 @@ import io.github.kentprodan.mediatheq.core.testing.FakeUserDataRepository
 import io.github.kentprodan.mediatheq.core.testing.FakeVideoRepository
 import io.github.kentprodan.mediatheq.core.testing.MainDispatcherRule
 import io.github.kentprodan.mediatheq.core.testing.TestClock
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -264,11 +265,30 @@ class HomeViewModelTest {
         }
 
     @Test
-    fun `a running sync shows as refreshing`() =
+    fun `a sync the user did not pull for shows no refresh indicator`() =
         test {
             val viewModel = withLibrary(SyncStatus.Running(SyncStep.Albums, 0, 10))
 
+            assertThat(viewModel.content().refreshing).isFalse()
+        }
+
+    @Test
+    fun `a pull shows the indicator with the sync's step and counts until the sync ends`() =
+        test {
+            val viewModel = withLibrary()
+            sync.hold = CompletableDeferred()
+
+            viewModel.onAction(HomeAction.Refresh)
             assertThat(viewModel.content().refreshing).isTrue()
+            assertThat(viewModel.content().progress).isNull()
+
+            sync.status.value = SyncStatus.Running(SyncStep.Tracks, 1200, 5690)
+            assertThat(viewModel.content().progress).isEqualTo(SyncStatus.Running(SyncStep.Tracks, 1200, 5690))
+
+            sync.status.value = SyncStatus.Idle(null)
+            sync.hold?.complete(Unit)
+            assertThat(viewModel.content().refreshing).isFalse()
+            assertThat(viewModel.content().progress).isNull()
         }
 
     @Test

@@ -1,7 +1,7 @@
 package io.github.kentprodan.mediatheq.feature.settings
 
 import io.github.kentprodan.mediatheq.core.data.SyncRecord
-import io.github.kentprodan.mediatheq.core.data.SyncStep
+import io.github.kentprodan.mediatheq.core.model.SyncStep
 
 /** Settings -> Sync manager (#148). */
 sealed interface SyncManagerUiState {

@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -31,6 +32,8 @@ import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
@@ -42,15 +45,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.kentprodan.mediatheq.core.common.MqError
 import io.github.kentprodan.mediatheq.core.data.HomeItems
+import io.github.kentprodan.mediatheq.core.data.SyncStatus
 import io.github.kentprodan.mediatheq.core.designsystem.component.MqCarouselItem
 import io.github.kentprodan.mediatheq.core.designsystem.component.MqCoverCarousel
 import io.github.kentprodan.mediatheq.core.designsystem.component.MqEmptyState
@@ -81,6 +87,7 @@ import io.github.kentprodan.mediatheq.core.ui.TrackRow
 import io.github.kentprodan.mediatheq.core.ui.label
 import io.github.kentprodan.mediatheq.core.ui.title
 import kotlin.time.Duration
+import io.github.kentprodan.mediatheq.core.ui.R as UiR
 
 /** Where Home opens things. */
 data class HomeNavigation(
@@ -232,10 +239,21 @@ private fun HomeBody(
             }
 
             is HomeUiState.Content -> {
+                val pullState = rememberPullToRefreshState()
                 PullToRefreshBox(
                     isRefreshing = state.refreshing,
                     onRefresh = { onAction(HomeAction.Refresh) },
                     modifier = Modifier.fillMaxSize(),
+                    state = pullState,
+                    indicator = {
+                        Column(
+                            Modifier.align(Alignment.TopCenter),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            PullToRefreshDefaults.Indicator(state = pullState, isRefreshing = state.refreshing)
+                            if (state.refreshing) SyncProgressPill(state.progress)
+                        }
+                    },
                 ) {
                     HomeContent(state, onAction, navigation, listState)
                 }
@@ -543,3 +561,23 @@ private fun open(
  */
 internal fun flyingCovers(rows: List<List<Album>>): List<Set<MediaId>> =
     rows.map { row -> row.mapTo(HashSet()) { it.id } }
+
+/** Under the pull to refresh indicator while the pulled sync runs: "Tracks: 1200 of 5690" (#256 follow-up). */
+@Composable
+internal fun SyncProgressPill(progress: SyncStatus.Running?) {
+    val text =
+        progress?.let {
+            stringResource(UiR.string.sync_progress, stringResource(it.step.label), it.fetched, it.total)
+        } ?: stringResource(R.string.home_syncing)
+    Surface(
+        Modifier.padding(top = MediatheqSpacing.s).semantics { liveRegion = LiveRegionMode.Polite },
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    ) {
+        Text(
+            text,
+            Modifier.padding(horizontal = MediatheqSpacing.m, vertical = MediatheqSpacing.xs),
+            style = MaterialTheme.typography.labelLarge,
+        )
+    }
+}

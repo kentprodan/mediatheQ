@@ -59,4 +59,5 @@
     <string name="home_profiles">Profiles</string>
     <string name="home_profiles_active">Active</string>
     <string name="home_profiles_add">Add profile</string>
+    <string name="home_syncing">Syncing…</string>
 </resources>
