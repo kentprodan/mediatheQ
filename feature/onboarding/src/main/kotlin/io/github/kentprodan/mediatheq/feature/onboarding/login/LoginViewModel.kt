@@ -31,6 +31,7 @@ class LoginViewModel
             MutableStateFlow(
                 LoginUiState(
                     serverName = key.serverName,
+                    userName = key.userName,
                     quickConnect =
                         if (hasQuickConnect) QuickConnectAvailability.Checking else QuickConnectAvailability.Hidden,
                 ),

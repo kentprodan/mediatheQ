@@ -37,6 +37,8 @@ data class OnboardingLoginKey(
     val serverName: String,
     val returnSteps: Int = 0,
     val provider: ProviderKind = ProviderKind.Jellyfin,
+    /** Prefilled when signing in again to a saved account. */
+    val userName: String = "",
 ) : NavKey
 
 /** Quick Connect login on a checked server; [returnSteps] as in [OnboardingLoginKey]. */

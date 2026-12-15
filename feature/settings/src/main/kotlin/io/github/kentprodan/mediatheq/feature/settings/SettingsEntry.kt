@@ -168,7 +168,13 @@ fun EntryProviderScope<NavKey>.settingsEntry(
             onAdd = { navigator.navigateTo(AddAccountKey(it)) },
             onSignInAgain = {
                 navigator.navigateTo(
-                    OnboardingLoginKey(it.baseUrl, it.serverName, returnSteps = 1, provider = it.provider),
+                    OnboardingLoginKey(
+                        it.baseUrl,
+                        it.serverName,
+                        returnSteps = 1,
+                        provider = it.provider,
+                        userName = it.userName,
+                    ),
                 )
             },
             onBack = back,

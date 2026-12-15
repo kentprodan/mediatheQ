@@ -46,6 +46,13 @@ class LoginViewModelTest {
     }
 
     @Test
+    fun `signing in again starts with the account's user name`() {
+        val again = LoginViewModel(key.copy(provider = ProviderKind.Subsonic, userName = "ana"), repository)
+
+        assertThat(again.uiState.value.userName).isEqualTo("ana")
+    }
+
+    @Test
     fun `a successful sign-in logs in`() {
         val state = viewModel().signIn()
 
