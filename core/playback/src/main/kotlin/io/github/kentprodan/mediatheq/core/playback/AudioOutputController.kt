@@ -84,8 +84,8 @@ internal class AudioOutputController(
     private val offloadBroken: () -> Boolean = { false },
     /** The device takes float PCM ([FloatOutputProbe]): the bit-perfect pipeline is float, so 24 bits come first. */
     private val floatPipeline: Boolean = false,
-    /** A crossfade length is set (#219): two AudioTracks overlap, so no offload. */
-    private val crossfadeOn: () -> Boolean = { false },
+    /** A setting rules offload out: a crossfade length (#219, two AudioTracks overlap) or battery saving off. */
+    private val offloadOff: () -> Boolean = { false },
 ) {
     private var settings = AudioSettings()
     private var preferred: MixerCapability? = null
@@ -268,7 +268,7 @@ internal class AudioOutputController(
         mode: AudioMode,
     ): Boolean {
         val boost = AudioPolicy.boostMillibels(currentGains(), AudioPolicy.normalization(settings), mode)
-        return !crossfadeOn() &&
+        return !offloadOff() &&
             AudioPolicy.offload(settings, route, passthrough, video = playingVideo(), boosted = boost > 0)
     }
 }

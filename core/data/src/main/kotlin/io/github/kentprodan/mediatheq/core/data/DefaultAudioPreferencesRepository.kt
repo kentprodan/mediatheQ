@@ -109,6 +109,7 @@ class DefaultAudioPreferencesRepository
                     weightedShuffle = behavior.weightedShuffle,
                     bluetoothLyrics = behavior.bluetoothLyrics,
                     onlineLyrics = behavior.onlineLyrics,
+                    batterySaving = behavior.batterySaving,
                 ),
             )
 
@@ -210,6 +211,7 @@ class DefaultAudioPreferencesRepository
                 weightedShuffle = stored.weightedShuffle ?: defaults.weightedShuffle,
                 bluetoothLyrics = stored.bluetoothLyrics ?: defaults.bluetoothLyrics,
                 onlineLyrics = stored.onlineLyrics ?: defaults.onlineLyrics,
+                batterySaving = stored.batterySaving ?: defaults.batterySaving,
             )
         }
     }

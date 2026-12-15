@@ -240,4 +240,8 @@ private val BehaviorSwitch.texts: Pair<Int, Int>
             BehaviorSwitch.OnlineLyrics -> {
                 R.string.settings_pb_online_lyrics to R.string.settings_pb_online_lyrics_summary
             }
+
+            BehaviorSwitch.BatterySaving -> {
+                R.string.settings_pb_battery_saving to R.string.settings_pb_battery_saving_summary
+            }
         }
