@@ -35,3 +35,19 @@ provider is chosen before an account exists.
 - A third provider would be one more map entry and one more enum value (none is planned: no Plex, owner 2026-11-18).
 - Behavior that depends on a capability (hidden Quick Connect, no live sync, 5-step ratings, no Atmos note) is
   tested once in `:core:data` / the feature with the fake, not per provider.
+
+## Amendment (2026-12-15, #249)
+
+The libraries design switches accounts inside the process (no restart), so there is no `ActiveProvider` resolved once:
+
+- Each call goes to the provider of its own server. The routing sources in `:core:data` (`RoutingLibrarySource` and
+  the other five, generated from the `:core:server` interfaces by `tools/gen_routing.py`) read the `ServerId` the call
+  carries (`SignedInServer.serverId`, `MediaId.serverId`); a call with only an address (image URLs) goes by the saved
+  account at that address (main or other), Jellyfin when none is.
+- The provider kind is not stored: a `sub-` server id is Subsonic (ADR 0044), anything else Jellyfin, so accounts saved
+  before providers read as Jellyfin. `StoredAccount.provider` / `SavedAccount.provider` compute it.
+- Providers register their `MediaServer` `@IntoSet` (`:core:server` has no Dagger); `ProviderRegistry` keys them by
+  `kind`. `registry.capabilities(serverId)` gates per server (LiveSync opens no socket without `liveEvents`); the app
+  mode and video repositories still read one `ServerCapabilities`, Jellyfin's, until the libraries plan.
+- `SavedServers` (`:core:server`, in memory) gives providers the saved accounts with their tokens: the Subsonic
+  interceptor reads its credentials from it on OkHttp's threads.

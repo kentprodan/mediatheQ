@@ -1,18 +1,16 @@
 package io.github.kentprodan.mediatheq.core.data
 
-import io.github.kentprodan.mediatheq.core.data.provider.ProviderRegistry
-import io.github.kentprodan.mediatheq.core.model.ProviderKind
-import io.github.kentprodan.mediatheq.core.testing.FakeMediaServer
-
 import com.google.common.truth.Truth.assertThat
 import io.github.kentprodan.mediatheq.core.common.AppLog
 import io.github.kentprodan.mediatheq.core.common.MqError
+import io.github.kentprodan.mediatheq.core.data.provider.ProviderRegistry
 import io.github.kentprodan.mediatheq.core.database.entity.TrackEntity
 import io.github.kentprodan.mediatheq.core.database.entity.TrackStaging
 import io.github.kentprodan.mediatheq.core.database.entity.UserDataColumns
 import io.github.kentprodan.mediatheq.core.datastore.AccountStore
 import io.github.kentprodan.mediatheq.core.datastore.StoredAccount
 import io.github.kentprodan.mediatheq.core.model.MediaId
+import io.github.kentprodan.mediatheq.core.model.ProviderKind
 import io.github.kentprodan.mediatheq.core.model.RemoteCommand
 import io.github.kentprodan.mediatheq.core.model.ServerId
 import io.github.kentprodan.mediatheq.core.model.UserData
@@ -22,6 +20,7 @@ import io.github.kentprodan.mediatheq.core.testing.FakeAppLog
 import io.github.kentprodan.mediatheq.core.testing.FakeAppModeRepository
 import io.github.kentprodan.mediatheq.core.testing.FakeLibrarySource
 import io.github.kentprodan.mediatheq.core.testing.FakeLiveEvents
+import io.github.kentprodan.mediatheq.core.testing.FakeMediaServer
 import io.github.kentprodan.mediatheq.core.testing.FakeNetworkMonitor
 import io.github.kentprodan.mediatheq.core.testing.FakePlaybackSource
 import io.github.kentprodan.mediatheq.core.testing.FakeSessionRepository
@@ -107,7 +106,10 @@ class LiveSyncTest {
             backgroundScope,
             log,
             playbackSource,
-            registry = ProviderRegistry(mapOf(ProviderKind.Jellyfin to FakeMediaServer(capabilities = capabilities))) { emptyList() },
+            registry =
+                ProviderRegistry(mapOf(ProviderKind.Jellyfin to FakeMediaServer(capabilities = capabilities))) {
+                    emptyList()
+                },
         ).apply {
             random = noJitter
             setForeground(true)
@@ -193,7 +195,7 @@ class LiveSyncTest {
         }
 
     @Test
-    fun `a provider without live events never connects, yet sends the changes made offline each time the app comes back`() =
+    fun `without live events no socket opens, yet each return sends the changes made offline`() =
         runTest(dispatcher) {
             capabilities = ServerCapabilities(video = false, liveEvents = false)
             liveSync()

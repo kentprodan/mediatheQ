@@ -6,7 +6,7 @@ description: Rules and known behaviors of the Jellyfin server API for mediatheQ'
 # mediatheQ - Jellyfin provider
 
 Target: **Jellyfin server 12.x** (the owner's server runs 12.3.0 as of 2026-10-25; OpenAPI copies for 12.2.0 and 12.3.0 in `provider/jellyfin/api/`). No support for 10.x.
-All Jellyfin code lives in `:provider:jellyfin` and implements the interfaces in `:core:server` (see `architecture`).
+All Jellyfin code lives in `:provider:jellyfin` and implements the interfaces in `:core:server` (see `architecture`). This skill covers `:provider:jellyfin` only (Navidrome: the `subsonic` skill). The module registers one `MediaServer` with `JellyfinCapabilities` (`ServerCapabilities(video = true)`, the defaults are Jellyfin's) in `JellyfinModule`.
 
 ## 0. Source of truth
 
