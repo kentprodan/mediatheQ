@@ -75,6 +75,13 @@ HTTP statuses outside the envelope: 401 `Unauthorized`, 403 `Forbidden`, 404 `No
 - **R4 `serverVersion` carries a commit suffix**: "0.65.0 (b2debbb3)" (`server info from navidrome 0_65_0`).
 - **R5 Coil and Media3 requests keep GET** with query credentials even with `formPost`: they may resend with `Range`
   (`untagged request to the account host gets query credentials`).
+- **R6 API calls never follow redirects**: a 3xx is `Client(code)`, because a followed redirect carries the query or
+  form credentials to wherever it points (`a redirect is not followed, so credentials never go to another host`).
+  Coil and Media3 requests still follow redirects (shortcut: a server-controlled redirect to another host would see
+  their query credentials; restrict them to the same origin if a reverse proxy setup needs it).
+- **R7 Discovery errors are errors**: a network or server error on `getOpenSubsonicExtensions` is that error, not
+  "unsupported"; only a server that answered without the endpoint is asked `ping`
+  (`a server error on discovery is that error, not unsupported`).
 
 ## 7. Done checklist
 

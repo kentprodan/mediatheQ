@@ -25,10 +25,18 @@ import java.io.IOException
  * credentials are added later by [SubsonicAuthInterceptor] (ADR 0046). GETs are retried on network errors and 5xx.
  */
 internal class SubsonicHttp(
-    private val client: OkHttpClient,
+    okHttpClient: OkHttpClient,
     val json: Json,
     private val ioDispatcher: CoroutineDispatcher,
 ) {
+    // A redirect would carry the credentials (query or form) to wherever it points, another host too (R6).
+    private val client =
+        okHttpClient
+            .newBuilder()
+            .followRedirects(false)
+            .followSslRedirects(false)
+            .build()
+
     /**
      * GET `rest/<endpoint>` and parse the `subsonic-response` object with [serializer]; a `failed` status is the error
      * it names (R2), unless [acceptFailed] (the envelope still says what the server is). [tag], when not null, rides on the request under its own class. [map] returning `null` means an

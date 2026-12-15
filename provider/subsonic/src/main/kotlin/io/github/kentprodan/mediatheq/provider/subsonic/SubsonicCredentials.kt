@@ -19,7 +19,10 @@ data class SubsonicCredentials(
         "SubsonicCredentials(baseUrl=$baseUrl, userName=$userName, apiKey=$apiKey, formPost=$formPost)"
 }
 
-/** The saved Subsonic account whose server [url] points at, if any (#249 reads the accounts). */
+/**
+ * The saved Subsonic account whose server [url] points at, if any (#249 reads the accounts). Called for every request
+ * of the shared client, on OkHttp's threads: an in-memory lookup, never a database or DataStore read.
+ */
 fun interface SubsonicCredentialSource {
     fun credentialsFor(url: HttpUrl): SubsonicCredentials?
 }

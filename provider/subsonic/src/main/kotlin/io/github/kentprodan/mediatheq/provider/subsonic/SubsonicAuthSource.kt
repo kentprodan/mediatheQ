@@ -30,8 +30,8 @@ class SubsonicAuthSource internal constructor(
     ) : this(SubsonicHttp(okHttpClient, json, ioDispatcher))
 
     /**
-     * `getOpenSubsonicExtensions`, public on OpenSubsonic servers; a server without it is asked `ping` and reported
-     * unsupported. Subsonic has no server id: [SUBSONIC_SERVER_INFO_ID] stands in until sign-in makes one (ADR 0044).
+     * `getOpenSubsonicExtensions`, public on OpenSubsonic servers; a server without it is asked `ping` anonymously,
+     * whose envelope still says whether it is OpenSubsonic. Subsonic has no server id: [SUBSONIC_SERVER_INFO_ID] stands in until sign-in makes one (ADR 0044).
      */
     override suspend fun serverInfo(connection: ServerConnection): MqResult<ServerInfo> {
         val extensions = http.get(connection, "getOpenSubsonicExtensions", ExtensionsDto.serializer()) { it }
@@ -41,9 +41,11 @@ class SubsonicAuthSource internal constructor(
             )
         }
         // A plain Subsonic server may not know the endpoint; its anonymous ping still says it is a Subsonic server.
-        if (extensions.errorOrNull() == MqError.Network) return MqResult.Failure(MqError.Network)
+        // Only a server that answered without the endpoint is asked again; a network or server error is that error.
+        val error = extensions.errorOrNull()
+        if (error == MqError.Network || error is MqError.Server) return MqResult.Failure(error)
         return http.get(connection, "ping", PingDto.serializer(), acceptFailed = true) {
-            info(it.type, it.serverVersion, openSubsonic = false)
+            info(it.type, it.serverVersion, it.openSubsonic)
         }
     }
 

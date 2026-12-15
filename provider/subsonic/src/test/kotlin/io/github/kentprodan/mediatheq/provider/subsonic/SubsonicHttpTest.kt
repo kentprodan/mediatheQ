@@ -81,4 +81,20 @@ class SubsonicHttpTest {
             server.enqueue(MockResponse(body = "{not json"))
             assertThat((ping() as MqResult.Failure).error).isInstanceOf(MqError.Unknown::class.java)
         }
+
+    @Test
+    fun `a redirect is not followed, so credentials never go to another host`() =
+        runTest {
+            val other = mockwebserver3.MockWebServer().apply { start() }
+            server.enqueue(
+                MockResponse(
+                    code = 307,
+                    headers = okhttp3.Headers.headersOf("Location", other.url("/rest/ping").toString()),
+                ),
+            )
+
+            assertThat(ping()).isEqualTo(MqResult.Failure(MqError.Client(307)))
+            assertThat(other.requestCount).isEqualTo(0)
+            other.close()
+        }
 }

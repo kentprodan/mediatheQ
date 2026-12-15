@@ -156,4 +156,25 @@ class SubsonicAuthSourceTest {
             assertThat(builtUrls).hasSize(3)
             builtUrls.forEach { assertThat(it).doesNotContainMatch("[?&](u|t|s|p|apiKey)=") }
         }
+
+    @Test
+    fun `a server error on discovery is that error, not unsupported`() =
+        runTest {
+            repeat(3) { server.enqueue(MockResponse(code = 502)) }
+
+            assertThat(source.serverInfo(connection)).isEqualTo(MqResult.Failure(MqError.Server(502)))
+            assertThat(server.requestCount).isEqualTo(3)
+        }
+
+    @Test
+    fun `an OpenSubsonic server without the extensions endpoint is supported by its anonymous ping`() =
+        runTest {
+            server.enqueue(MockResponse(code = 404))
+            enqueue("ping/no_credentials.json")
+
+            assertThat(source.serverInfo(connection))
+                .isEqualTo(
+                    MqResult.Success(ServerInfo(SUBSONIC_SERVER_INFO_ID, "Navidrome", "0.65.0", isSupported = true)),
+                )
+        }
 }
