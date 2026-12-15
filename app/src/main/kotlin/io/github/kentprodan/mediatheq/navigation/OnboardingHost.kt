@@ -18,7 +18,7 @@ import io.github.kentprodan.mediatheq.feature.onboarding.server.serverEntry
 /** Signed-out flow with its own back stack, separate from the tabs: server -> login -> Quick Connect. */
 @Composable
 fun OnboardingHost() {
-    val backStack = rememberNavBackStack(OnboardingServerKey)
+    val backStack = rememberNavBackStack(OnboardingServerKey())
     val navigator = remember(backStack) { StackNavigator(backStack) }
     NavDisplay(
         backStack = backStack,

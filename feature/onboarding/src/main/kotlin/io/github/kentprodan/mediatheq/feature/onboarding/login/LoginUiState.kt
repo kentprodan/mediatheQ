@@ -19,7 +19,8 @@ data class LoginUiState(
 
 enum class LoginError { WrongCredentials, Unreachable, Storage, Other }
 
-enum class QuickConnectAvailability { Checking, Available, Disabled }
+/** [Hidden]: the provider has no Quick Connect (Subsonic, #250). */
+enum class QuickConnectAvailability { Checking, Available, Disabled, Hidden }
 
 sealed interface LoginAction {
     data class UserNameChanged(

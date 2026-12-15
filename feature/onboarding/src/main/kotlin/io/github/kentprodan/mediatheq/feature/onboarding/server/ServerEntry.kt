@@ -8,7 +8,9 @@ import io.github.kentprodan.mediatheq.core.navigation.OnboardingServerKey
 
 /** Registers the server address screen. */
 fun EntryProviderScope<NavKey>.serverEntry(navigator: Navigator) {
-    entry<OnboardingServerKey> { ServerRoute(onNavigate = navigator::navigateTo) }
+    entry<OnboardingServerKey> { ServerRoute(it.provider, onNavigate = navigator::navigateTo) }
     // Adding an account (#147): back past this screen and the login once signed in.
-    entry<AddAccountKey> { ServerRoute(onNavigate = { navigator.navigateTo(it.copy(returnSteps = 2)) }) }
+    entry<AddAccountKey> { key ->
+        ServerRoute(key.provider, onNavigate = { navigator.navigateTo(it.copy(returnSteps = 2)) })
+    }
 }

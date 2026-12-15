@@ -4,6 +4,7 @@ import com.google.common.truth.Truth.assertThat
 import io.github.kentprodan.mediatheq.core.common.MqError
 import io.github.kentprodan.mediatheq.core.common.MqResult
 import io.github.kentprodan.mediatheq.core.data.SessionState
+import io.github.kentprodan.mediatheq.core.model.ProviderKind
 import io.github.kentprodan.mediatheq.core.navigation.OnboardingLoginKey
 import io.github.kentprodan.mediatheq.core.navigation.OnboardingQuickConnectKey
 import io.github.kentprodan.mediatheq.core.testing.FakeSessionRepository
@@ -32,6 +33,16 @@ class LoginViewModelTest {
         assertThat(viewModel().uiState.value).isEqualTo(
             LoginUiState(serverName = "Home", quickConnect = QuickConnectAvailability.Available),
         )
+    }
+
+    @Test
+    fun `a subsonic server hides Quick Connect without asking and signs in as subsonic`() {
+        repository.quickConnectEnabled = MqResult.Success(true)
+        val subsonic = LoginViewModel(key.copy(provider = ProviderKind.Subsonic), repository)
+
+        assertThat(subsonic.uiState.value.quickConnect).isEqualTo(QuickConnectAvailability.Hidden)
+        subsonic.signIn()
+        assertThat(repository.kinds).containsExactly(ProviderKind.Subsonic)
     }
 
     @Test

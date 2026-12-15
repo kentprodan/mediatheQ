@@ -16,6 +16,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.kentprodan.mediatheq.core.data.LogoutReason
+import io.github.kentprodan.mediatheq.core.model.ProviderKind
 import io.github.kentprodan.mediatheq.core.navigation.OnboardingLoginKey
 import io.github.kentprodan.mediatheq.feature.onboarding.OnboardingError
 import io.github.kentprodan.mediatheq.feature.onboarding.OnboardingLayout
@@ -23,8 +24,13 @@ import io.github.kentprodan.mediatheq.feature.onboarding.R
 
 @Composable
 internal fun ServerRoute(
+    provider: ProviderKind,
     onNavigate: (OnboardingLoginKey) -> Unit,
-    viewModel: ServerViewModel = hiltViewModel(),
+    viewModel: ServerViewModel =
+        hiltViewModel<ServerViewModel, ServerViewModel.Factory>(
+            key = provider.name,
+            creationCallback = { it.create(provider) },
+        ),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(state.nextKey) {
@@ -77,7 +83,7 @@ private fun ServerError.message(): String =
         ServerError.InvalidAddress -> stringResource(R.string.onboarding_error_invalid_address)
         ServerError.CleartextNotAllowed -> stringResource(R.string.onboarding_error_cleartext)
         ServerError.Unreachable -> stringResource(R.string.onboarding_error_unreachable)
-        ServerError.NotJellyfin -> stringResource(R.string.onboarding_error_not_jellyfin)
+        ServerError.NotThisProvider -> stringResource(R.string.onboarding_error_not_jellyfin)
         is ServerError.Unsupported -> stringResource(R.string.onboarding_error_unsupported, version)
         ServerError.Other -> stringResource(R.string.onboarding_error_other)
     }

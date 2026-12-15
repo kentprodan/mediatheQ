@@ -165,8 +165,12 @@ fun EntryProviderScope<NavKey>.settingsEntry(
     entry<BackupSettingsKey> { BackupRoute(onBack = back) }
     entry<ProvidersSettingsKey> {
         ProvidersRoute(
-            onAdd = { navigator.navigateTo(AddAccountKey) },
-            onSignInAgain = { navigator.navigateTo(OnboardingLoginKey(it.baseUrl, it.serverName, returnSteps = 1)) },
+            onAdd = { navigator.navigateTo(AddAccountKey()) },
+            onSignInAgain = {
+                navigator.navigateTo(
+                    OnboardingLoginKey(it.baseUrl, it.serverName, returnSteps = 1, provider = it.provider),
+                )
+            },
             onBack = back,
         )
     }

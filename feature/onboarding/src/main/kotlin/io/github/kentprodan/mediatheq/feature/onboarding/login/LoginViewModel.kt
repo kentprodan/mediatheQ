@@ -9,6 +9,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.kentprodan.mediatheq.core.common.MqError
 import io.github.kentprodan.mediatheq.core.common.MqResult
 import io.github.kentprodan.mediatheq.core.data.SessionRepository
+import io.github.kentprodan.mediatheq.core.model.ProviderKind
 import io.github.kentprodan.mediatheq.core.navigation.OnboardingLoginKey
 import io.github.kentprodan.mediatheq.core.navigation.OnboardingQuickConnectKey
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,10 +25,23 @@ class LoginViewModel
         @Assisted private val key: OnboardingLoginKey,
         private val sessionRepository: SessionRepository,
     ) : ViewModel() {
-        private val state = MutableStateFlow(LoginUiState(serverName = key.serverName))
+        // shortcut: only Jellyfin has Quick Connect; read ServerCapabilities.quickConnect when a third provider comes.
+        private val hasQuickConnect = key.provider == ProviderKind.Jellyfin
+        private val state =
+            MutableStateFlow(
+                LoginUiState(
+                    serverName = key.serverName,
+                    quickConnect =
+                        if (hasQuickConnect) QuickConnectAvailability.Checking else QuickConnectAvailability.Hidden,
+                ),
+            )
         val uiState: StateFlow<LoginUiState> = state.asStateFlow()
 
         init {
+            if (hasQuickConnect) checkQuickConnect()
+        }
+
+        private fun checkQuickConnect() {
             viewModelScope.launch {
                 val enabled = sessionRepository.isQuickConnectEnabled(key.baseUrl)
                 val availability =
@@ -78,7 +92,14 @@ class LoginViewModel
             if (form.submitting || form.userName.isBlank()) return
             state.update { it.copy(submitting = true, error = null) }
             viewModelScope.launch {
-                val result = sessionRepository.login(key.baseUrl, key.serverName, form.userName.trim(), form.password)
+                val result =
+                    sessionRepository.login(
+                        key.baseUrl,
+                        key.serverName,
+                        form.userName.trim(),
+                        form.password,
+                        key.provider,
+                    )
                 state.update {
                     it.copy(
                         submitting = false,
