@@ -77,6 +77,11 @@ unsupported. All Subsonic code lives in `:provider:subsonic` and implements the 
 - Lyrics (#253, `SubsonicLyricsSource`): `getLyricsBySongId?id`, the first synced entry with lines, else the first with
   lines; `start` ms minus `offset` (positive = sooner). No entry, or not found (code 70) = `null`, so LRCLIB
   may fill in; other errors stay errors. Playlists cannot be starred (no `pl/` in `star`).
+- Downloads (#255): no provider code of their own. `StreamResolver.downloadStream` hands `DeviceProfileBuilder.download`
+  to `chooseStream`: Original = `format=raw` (continues mid-file with `Range`), a bitrate or a file the device cannot
+  play = `format=opus&maxBitRate=<kbps>` as one file (Navidrome's opus transcoding is Ogg), recorded in
+  `CONVERTED_DOWNLOAD` and never continued (jellyfin R12 applies). Covers go through `LibrarySource.image`. Without live
+  events `LiveSync` runs `catchUp` on each return to the app while online: a sync when the last one is 15+ minutes old.
 - Not built yet: seeking in conversions (`transcodeOffset` = `timeOffset` in seconds), `reportPlayback`
   (OpenSubsonic, would replace the scrobble pair), the lyrics language choice.
 - Playlists (#254, `SubsonicPlaylistEditor`): create = `createPlaylist?name` (tracks follow through add); rename =

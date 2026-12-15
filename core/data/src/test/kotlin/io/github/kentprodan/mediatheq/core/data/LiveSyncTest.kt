@@ -212,6 +212,24 @@ class LiveSyncTest {
             assertThat(events.open.value).isEqualTo(0)
         }
 
+    @Test
+    fun `without live events a stale library syncs on each return, but not offline`() =
+        runTest(dispatcher) {
+            capabilities = ServerCapabilities(video = false, liveEvents = false)
+            syncedAnHourAgo()
+            network.online.value = false
+            liveSync()
+            runCurrent()
+            lifecycle(foreground = false)
+            lifecycle(foreground = true)
+            assertThat(syncs()).isEqualTo(0)
+
+            network.online.value = true
+            runCurrent()
+
+            assertThat(syncs()).isEqualTo(1)
+        }
+
     private fun TestScope.lifecycle(foreground: Boolean) {
         liveSyncInstance.setForeground(foreground)
         runCurrent()

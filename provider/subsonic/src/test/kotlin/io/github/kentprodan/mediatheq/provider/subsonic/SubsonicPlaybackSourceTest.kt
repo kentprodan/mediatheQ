@@ -91,6 +91,33 @@ class SubsonicPlaybackSourceTest {
                 .containsExactly(null, null, null, null, null)
         }
 
+    // DeviceProfileBuilder.download (#144, :core:playback): Original keeps the direct-play lists, a bitrate has none.
+    private fun download(kbps: Int?) =
+        DeviceProfile(
+            if (kbps == null) phone.directPlayContainers else emptyList(),
+            if (kbps == null) phone.directPlayCodecs else emptyList(),
+            TranscodingTarget("ogg", "opus", (kbps ?: 256) * 1000, 2),
+            kbps?.times(1000),
+        )
+
+    @Test
+    fun `downloads ask for the file raw, or one Opus file at 256 or 192`() =
+        runTest {
+            val shapes =
+                listOf(null, 256, 192).map { kbps ->
+                    val url = stream(download(kbps)).url.toHttpUrl()
+                    mock.next()
+                    listOf(url.encodedPath, url.queryParameter("format"), url.queryParameter("maxBitRate"))
+                }
+
+            assertThat(shapes)
+                .containsExactly(
+                    listOf("/rest/stream", "raw", null),
+                    listOf("/rest/stream", "opus", "256"),
+                    listOf("/rest/stream", "opus", "192"),
+                ).inOrder()
+        }
+
     @Test
     fun `start says now playing, progress asks nothing`() =
         runTest {

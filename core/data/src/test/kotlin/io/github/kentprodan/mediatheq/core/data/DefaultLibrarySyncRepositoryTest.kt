@@ -63,6 +63,7 @@ import org.junit.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 class DefaultLibrarySyncRepositoryTest {
@@ -177,6 +178,26 @@ class DefaultLibrarySyncRepositoryTest {
             assertThat(database.rows("SELECT name, is_album_artist FROM artist ORDER BY id"))
                 .containsExactly(listOf("Subcarpați", "1"), listOf("Guest", "0"))
             assertThat(repository.status.value).isEqualTo(SyncStatus.Idle(clock.now))
+        }
+
+    @Test
+    fun `catching up syncs a library never synced or synced over 15 minutes ago, not one synced 14 minutes ago`() =
+        runTest(dispatcher) {
+            fillSource()
+            signIn()
+            val repository = repository()
+            val syncs = { source.calls.count { it == "albumArtists@0" } }
+
+            repository.catchUp()
+            assertThat(syncs()).isEqualTo(1)
+
+            clock.advanceBy(14.minutes)
+            repository.catchUp()
+            assertThat(syncs()).isEqualTo(1)
+
+            clock.advanceBy(2.minutes)
+            repository.catchUp()
+            assertThat(syncs()).isEqualTo(2)
         }
 
     @Test
