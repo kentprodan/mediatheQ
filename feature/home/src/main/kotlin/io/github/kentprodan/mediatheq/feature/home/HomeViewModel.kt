@@ -30,6 +30,7 @@ import io.github.kentprodan.mediatheq.core.playback.TrackTaps
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -70,6 +71,9 @@ class HomeViewModel
         private val clock: Clock,
         @param:DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher,
     ) : ViewModel() {
+        // The user pulled to refresh and that sync has not ended yet.
+        private val pulled = MutableStateFlow(false)
+
         /** The sync status, and whether a full sync ever completed (then an empty library is really empty). */
         private val sync: Flow<Pair<SyncStatus, Boolean>> =
             syncRepository.status
@@ -143,7 +147,8 @@ class HomeViewModel
                 sync,
                 libraryRepository.offline,
                 appMode.mode,
-            ) { sections, (status, everSynced), offline, mode ->
+                pulled,
+            ) { sections, (status, everSynced), offline, mode, pulled ->
                 when {
                     // Video mode with nothing to continue, next up or newly added.
                     !mode.music && sections.isNullOrEmpty() -> {
@@ -153,7 +158,8 @@ class HomeViewModel
                     sections != null -> {
                         HomeUiState.Content(
                             sections,
-                            refreshing = status is SyncStatus.Running,
+                            refreshing = pulled,
+                            progress = (status as? SyncStatus.Running).takeIf { pulled },
                             showShuffle = mode.music,
                         )
                     }
@@ -254,7 +260,15 @@ class HomeViewModel
                 HomeAction.Refresh -> {
                     shuffle.reshuffle()
                     // Offline there is no server to ask: the new random sets are the refresh.
-                    launch { if (!libraryRepository.offline.first()) syncRepository.sync() }
+                    launch {
+                        if (libraryRepository.offline.first()) return@launch
+                        pulled.value = true
+                        try {
+                            syncRepository.sync()
+                        } finally {
+                            pulled.value = false
+                        }
+                    }
                 }
             }
         }

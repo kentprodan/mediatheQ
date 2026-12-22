@@ -32,17 +32,19 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.kentprodan.mediatheq.core.common.MqError
 import io.github.kentprodan.mediatheq.core.data.SyncRecord
-import io.github.kentprodan.mediatheq.core.data.SyncStep
 import io.github.kentprodan.mediatheq.core.designsystem.icon.MqIcons
 import io.github.kentprodan.mediatheq.core.designsystem.theme.MediatheqSpacing
+import io.github.kentprodan.mediatheq.core.model.SyncStep
 import io.github.kentprodan.mediatheq.core.ui.formatTimeAgo
 import io.github.kentprodan.mediatheq.core.ui.formatTotalDuration
 import io.github.kentprodan.mediatheq.core.ui.formatTrackCount
+import io.github.kentprodan.mediatheq.core.ui.label
 import kotlinx.coroutines.delay
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
+import io.github.kentprodan.mediatheq.core.ui.R as UiR
 
 /** Settings -> Sync manager (#148) as a bottom sheet over the hub. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -149,16 +151,24 @@ private fun SyncCardView(
             when {
                 running != null -> {
                     Text(
-                        stringResource(
-                            R.string.settings_sync_progress,
-                            stringResource(running.step.text),
-                            running.fetched,
-                            running.total,
-                        ),
+                        if (running.totalKnown) {
+                            stringResource(
+                                R.string.settings_sync_progress,
+                                stringResource(running.step.label),
+                                running.fetched,
+                                running.total,
+                            )
+                        } else {
+                            stringResource(
+                                UiR.string.sync_progress_count,
+                                stringResource(running.step.label),
+                                running.fetched,
+                            )
+                        },
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     val indicator = Modifier.fillMaxWidth()
-                    if (running.total > 0) {
+                    if (running.total > 0 && running.totalKnown) {
                         LinearWavyProgressIndicator(
                             progress = { running.fetched.toFloat() / running.total },
                             modifier = indicator,
@@ -273,29 +283,6 @@ private val OfflineReason.text: Int
             OfflineReason.NoNetwork -> R.string.settings_sync_reason_no_network
             OfflineReason.OfflineMode -> R.string.settings_sync_reason_offline_mode
             OfflineReason.Unreachable -> R.string.settings_sync_reason_unreachable
-        }
-
-private val SyncStep.text: Int
-    get() =
-        when (this) {
-            SyncStep.AlbumArtists -> R.string.settings_sync_step_album_artists
-
-            SyncStep.Albums -> R.string.settings_sync_step_albums
-
-            SyncStep.Tracks -> R.string.settings_sync_step_tracks
-
-            SyncStep.Playlists -> R.string.settings_sync_step_playlists
-
-            SyncStep.PlaylistEntries -> R.string.settings_sync_step_playlist_entries
-
-            SyncStep.Movies -> R.string.settings_sync_step_movies
-
-            // Seasons are quick and part of a series: one step for the user.
-            SyncStep.Series, SyncStep.Seasons -> R.string.settings_sync_step_series
-
-            SyncStep.Episodes -> R.string.settings_sync_step_episodes
-
-            SyncStep.Collections, SyncStep.CollectionItems -> R.string.settings_sync_step_collections
         }
 
 /** The error in words; Server and Client take their HTTP code as the argument. */

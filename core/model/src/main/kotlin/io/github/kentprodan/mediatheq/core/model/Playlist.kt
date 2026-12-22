@@ -13,4 +13,6 @@ data class Playlist(
     val dateAdded: Instant? = null,
     val artwork: Artwork? = null,
     val userData: UserData = UserData(),
+    /** Listed and played but never edited: another user's or a smart playlist (Navidrome, #254). */
+    val readOnly: Boolean = false,
 )

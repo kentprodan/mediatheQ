@@ -511,7 +511,7 @@ class JellyfinLibrarySourceTest {
             assertThat(movie.genres).containsExactly("Comedy", "Drama").inOrder()
             assertThat(movie.dateAdded).isEqualTo(Instant.parse("2026-11-07T21:38:14.2409704Z"))
             assertThat(movie.format)
-                .isEqualTo(VideoFormat("h264", 1920, 1080, VideoRange.Sdr, 14_477, 23.976025f))
+                .isEqualTo(VideoFormat("h264", 1920, 1080, VideoRange.Sdr, 14_477, 23.976025f, "High", 8, "16:9"))
             assertThat(movie.streams.map { Triple(it.index, it.type, it.language) })
                 .containsExactly(Triple(1, StreamType.Audio, "rus"), Triple(2, StreamType.Audio, "eng"))
                 .inOrder()
@@ -529,7 +529,19 @@ class JellyfinLibrarySourceTest {
             val movie = (source.movies(server, 0, 500) as MqResult.Success).value.items.single()
 
             assertThat(movie.format)
-                .isEqualTo(VideoFormat("hevc", 3840, 1604, VideoRange.DolbyVision, 23_946, 23.976025f))
+                .isEqualTo(
+                    VideoFormat(
+                        "hevc",
+                        3840,
+                        1604,
+                        VideoRange.DolbyVision,
+                        23_946,
+                        23.976025f,
+                        "Main 10",
+                        10,
+                        "2.40:1",
+                    ),
+                )
         }
 
     @Test

@@ -14,6 +14,7 @@ import io.github.kentprodan.mediatheq.core.model.Artist
 import io.github.kentprodan.mediatheq.core.model.HomeSection
 import io.github.kentprodan.mediatheq.core.model.MediaId
 import io.github.kentprodan.mediatheq.core.model.ServerId
+import io.github.kentprodan.mediatheq.core.model.SyncStep
 import io.github.kentprodan.mediatheq.core.model.Track
 import kotlin.time.Duration
 
@@ -55,7 +56,7 @@ fun TvHomeContentScreenshot() = Home(content)
 @PreviewTest
 @MqTvPreviews
 @Composable
-fun TvHomeSyncingScreenshot() = Home(TvHomeUiState.Syncing(120, 900))
+fun TvHomeSyncingScreenshot() = Home(TvHomeUiState.Syncing(120, 900, SyncStep.Albums))
 
 @PreviewTest
 @MqTvPreviews

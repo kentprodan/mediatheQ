@@ -49,7 +49,6 @@
     <string name="settings_providers_remove_message">Signs out and deletes this account\'s library, queue and waiting changes from this device.</string>
     <string name="settings_providers_remove_downloads">Also delete its downloads</string>
     <string name="settings_providers_remove_confirm">Remove</string>
-    <string name="settings_providers_jellyfin">Jellyfin</string>
     <string name="settings_providers_address">Server address</string>
     <string name="settings_providers_save">Save</string>
     <string name="settings_providers_error_invalid">Not a valid address</string>
@@ -631,15 +630,6 @@
     <string name="settings_sync_reason_no_network">No network: sync needs a connection to the server.</string>
     <string name="settings_sync_reason_offline_mode">Offline mode is on: turn it off to sync.</string>
     <string name="settings_sync_reason_unreachable">The active server does not answer. Check it again with the refresh button.</string>
-    <string name="settings_sync_step_album_artists">Album artists</string>
-    <string name="settings_sync_step_albums">Albums</string>
-    <string name="settings_sync_step_tracks">Tracks</string>
-    <string name="settings_sync_step_playlists">Playlists</string>
-    <string name="settings_sync_step_playlist_entries">Playlist tracks</string>
-    <string name="settings_sync_step_movies">Movies</string>
-    <string name="settings_sync_step_series">Series</string>
-    <string name="settings_sync_step_episodes">Episodes</string>
-    <string name="settings_sync_step_collections">Collections</string>
     <string name="settings_sync_error_network">server unreachable</string>
     <string name="settings_sync_error_unauthorized">signed out, sign in again</string>
     <string name="settings_sync_error_forbidden">access denied</string>
@@ -696,6 +686,13 @@
     <string name="settings_video_skip_auto">Skip automatically</string>
     <string name="settings_st_download_quality_videos">%1$s · Videos download as originals</string>
     <string name="settings_pb_online_lyrics">Lyrics from LRCLIB</string>
+    <string name="settings_providers_gap_live">No live updates: changes made elsewhere show after the next sync.</string>
+    <string name="settings_providers_gap_synced_lyrics">No synced lyrics from this server.</string>
+    <string name="settings_providers_gap_half_stars">Ratings in whole stars only.</string>
+    <string name="settings_providers_gap_atmos">Does not mark Dolby Atmos tracks.</string>
+    <string name="settings_providers_gap_seek">A converted stream cannot be sought; the original file can.</string>
+    <string name="settings_pb_battery_saving">Battery saving playback (offload)</string>
+    <string name="settings_pb_battery_saving_summary">The phone\'s audio chip plays the music while the processor sleeps, so long listening uses less battery. Seeking or pausing may make a short click. Off: the processor decodes, seeking is clean. The equalizer, crossfade and a raised volume turn it off by themselves.</string>
     <string name="settings_pb_online_lyrics_summary">When the server has no lyrics for a track, look them up on lrclib.net. The track title, artist, album and length are sent there.</string>
     <string name="settings_providers_other_addresses">Other addresses</string>
     <string name="settings_providers_other_addresses_hint">One per line, e.g. the Tailscale address. The app uses the first one that answers, the server address above first.</string>

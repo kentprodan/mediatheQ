@@ -95,6 +95,7 @@ class DefaultAudioPreferencesRepositoryTest {
                     retainPlayerState = true,
                     weightedShuffle = false,
                     bluetoothLyrics = true,
+                    batterySaving = false,
                 )
             BehaviorSwitch.entries.forEach { repository.setBehavior(it, behavior.isOn(it)) }
             repository.setForceInstantTranscoding(true)

@@ -5,6 +5,7 @@ import io.github.kentprodan.mediatheq.core.data.GenreItem
 import io.github.kentprodan.mediatheq.core.data.GenreRow
 import io.github.kentprodan.mediatheq.core.data.HomeItems
 import io.github.kentprodan.mediatheq.core.data.Mix
+import io.github.kentprodan.mediatheq.core.data.TvCardScore
 import io.github.kentprodan.mediatheq.core.data.TvCardStyle
 import io.github.kentprodan.mediatheq.core.data.TvCarousel
 import io.github.kentprodan.mediatheq.core.data.genreRows
@@ -13,6 +14,7 @@ import io.github.kentprodan.mediatheq.core.model.HomeSection
 import io.github.kentprodan.mediatheq.core.model.MediaId
 import io.github.kentprodan.mediatheq.core.model.Playlist
 import io.github.kentprodan.mediatheq.core.model.Series
+import io.github.kentprodan.mediatheq.core.model.SyncStep
 import io.github.kentprodan.mediatheq.core.model.Track
 import io.github.kentprodan.mediatheq.core.model.Video
 
@@ -25,6 +27,9 @@ sealed interface TvHomeUiState {
     data class Syncing(
         val fetched: Int = 0,
         val total: Int = 0,
+        /** What is fetched; `null` before the sync reports. */
+        val step: SyncStep? = null,
+        val totalKnown: Boolean = true,
     ) : TvHomeUiState
 
     /** The phone's Home sections in its order, each a row; empty ones left out when their settings say so. */
@@ -49,6 +54,10 @@ sealed interface TvHomeUiState {
         /** Settings -> Home rows (#621): a genre row's card variant and how many cards fit on screen. */
         val genreCardStyles: Map<String, TvCardStyle> = emptyMap(),
         val genreCardsPerScreen: Map<String, Int> = emptyMap(),
+        /** Next up joins Continue watching in the two large cards on top (owner 2026-12-14). */
+        val mergeNextUp: Boolean = true,
+        /** The score under a movie's or a series' card. */
+        val score: TvCardScore = TvCardScore.Critics,
     ) : TvHomeUiState
 
     /** Synced, but the server has no music. */

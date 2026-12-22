@@ -48,7 +48,7 @@ object AppModule {
 
     /**
      * The app's log file (#169) in `files/logs`, written on its own scope (the application scope logs into it). Debug
-     * builds also print each line to logcat.
+     * and daily builds also print each line to logcat.
      */
     @Provides
     @Singleton
@@ -57,7 +57,9 @@ object AppModule {
         clock: Clock,
         @IoDispatcher io: CoroutineDispatcher,
     ): FileAppLog {
-        val debug = context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
+        val debug =
+            context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0 ||
+                context.resources.getBoolean(R.bool.mq_log_to_logcat)
         return FileAppLog(
             File(context.filesDir, "logs"),
             clock,

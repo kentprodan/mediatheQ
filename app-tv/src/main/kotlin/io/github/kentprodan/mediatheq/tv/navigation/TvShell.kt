@@ -8,10 +8,12 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -20,7 +22,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -51,6 +53,12 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.IntrinsicMeasurable
+import androidx.compose.ui.layout.IntrinsicMeasureScope
+import androidx.compose.ui.layout.LayoutModifier
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -60,6 +68,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -343,6 +352,16 @@ fun TvFrame(
     // The island's right edge, read only while drawing (Standard): opening moves the screen without a new layout.
     var islandEnd by remember { mutableIntStateOf(0) }
     val standard = menuStyle == TvMenuStyle.Standard
+    val top = menuStyle == TvMenuStyle.Top
+    // The top bar slides away once the person goes down into the screen, and comes back when it takes focus (Google TV).
+    var barHidden by remember { mutableStateOf(false) }
+    if (state.open) barHidden = false
+    val barTarget = if (showMenu && top && !barHidden) 1f else 0f
+    val barShown by animateFloatAsState(
+        barTarget,
+        spring(stiffness = Spring.StiffnessMediumLow),
+        label = "topBar",
+    )
     val active = selected.takeIf { it in destinations } ?: TvDestination.Home
     SideEffect { state.active = active }
     // The screen under the open menu changed by Back (#567): focus may stay on the profile, or the screen takes its own
@@ -368,18 +387,61 @@ fun TvFrame(
         Box(
             Modifier
                 .fillMaxSize()
-                .padding(start = if (showMenu) MENU_SPACE else 0.dp)
-                .graphicsLayer {
+                .padding(start = if (showMenu && !top) MENU_SPACE else 0.dp)
+                .layout { measurable, constraints ->
+                    // Top bar: the screen starts under it. Its size follows the bar's target, not the animation, so it
+                    // is measured once per slide, not on every frame; the slide itself is the translation below.
+                    val space = (TOP_BAR_HEIGHT.toPx() * barTarget).toInt()
+                    val placeable =
+                        measurable.measure(
+                            constraints.copy(maxHeight = constraints.maxHeight - space, minHeight = 0),
+                        )
+                    layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(0, space) }
+                }.onPreviewKeyEvent { event ->
+                    if (top && event.type == KeyEventType.KeyDown && event.key == Key.DirectionDown) barHidden = true
+                    false
+                }.graphicsLayer {
                     // The screen's first column starts MENU_SPACE + its own 48 dp in: it moves past the island. Read
                     // here, the animation redraws the layer only.
                     translationX =
                         push * (islandEnd + PUSH_GAP.toPx() - (MENU_SPACE + SCREEN_MARGIN).toPx()).coerceAtLeast(0f)
+                    translationY = (barShown - barTarget) * TOP_BAR_HEIGHT.toPx()
                 }.onFocusChanged { if (it.hasFocus && state.reopen) state.focusActive() }
                 .focusRequester(screen)
                 .focusRestorer()
                 .focusGroup(),
         ) { content() }
         if (!showMenu) return@Box
+        if (top) {
+            TvTopBar(
+                active,
+                player,
+                onNavigate,
+                destinations,
+                requesters,
+                userName,
+                userImage,
+                onProfile,
+                Modifier
+                    .layout { measurable, constraints ->
+                        val bar = measurable.measure(constraints)
+                        val hiddenBy = ((1f - barShown) * bar.height).toInt()
+                        layout(bar.width, bar.height) { bar.place(0, -hiddenBy) }
+                    }.onFocusChanged { state.open = it.hasFocus }
+                    .onPreviewKeyEvent { event ->
+                        if (event.type == KeyEventType.KeyDown) state.reopen = false
+                        // Down goes back to what the screen had focused.
+                        val down = event.key == Key.DirectionDown
+                        if (down && event.type == KeyEventType.KeyDown) screen.requestFocus()
+                        down
+                    }.focusProperties {
+                        onEnter = {
+                            if (requestedFocusDirection == FocusDirection.Up) requesters.getValue(active).requestFocus()
+                        }
+                    }.focusGroup(),
+            )
+            return@Box
+        }
         if (open && !standard) {
             // Modal: the screen dims behind the open menu.
             Box(
@@ -446,12 +508,18 @@ private fun Island(
         shape = RoundedCornerShape(28.dp),
         colors =
             SurfaceDefaults.colors(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = if (open) 0.98f else 0.85f),
+                // Translucent: what is behind shows through, like Google TV's cards.
+                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = if (open) 0.7f else 0.6f),
             ),
     ) {
         Column(
             // animateContentSize clips: outside the padding, so a focused entry's 1.05 scale grows into it uncut.
-            Modifier.animateContentSize().padding(8.dp),
+            Modifier
+                .animateContentSize()
+                .padding(8.dp)
+                // Open: as wide as the widest entry (the profile's name), every highlight that wide; the playing title
+                // scrolls in it, never widens it.
+                .then(if (open) Modifier.width(IntrinsicSize.Max) else Modifier),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             // The guideline's anatomy: Search in the top section, the destinations, Settings in the bottom section.
@@ -463,7 +531,10 @@ private fun Island(
                     destination.icon,
                     destination == selected,
                     open,
-                    Modifier.focusRequester(requesters.getValue(destination)),
+                    Modifier
+                        .focusRequester(
+                            requesters.getValue(destination),
+                        ).then(if (open) Modifier.fillMaxWidth() else Modifier),
                 ) { onNavigate(destination.key) }
             }
             // Who is watching first (#520): Select opens the profile picker.
@@ -485,6 +556,7 @@ private fun Island(
                     onClick = { onNavigate(TvDestination.NowPlaying.key) },
                     modifier =
                         Modifier
+                            .then(if (open) Modifier.fillMaxWidth() else Modifier)
                             .focusRequester(requesters.getValue(TvDestination.NowPlaying))
                             .mqTvPointer()
                             .semantics {
@@ -508,10 +580,10 @@ private fun Island(
                         if (open) {
                             Text(
                                 item.title,
-                                Modifier.widthIn(max = 180.dp),
+                                // A long title scrolls sideways instead of being cut.
+                                Modifier.weight(1f).then(NoIntrinsicWidth).basicMarquee(iterations = Int.MAX_VALUE),
                                 style = MaterialTheme.typography.labelLarge,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }
@@ -532,7 +604,11 @@ private fun ProfileEntry(
     val label = stringResource(R.string.tv_nav_profile, name)
     Surface(
         onClick = onClick,
-        modifier = Modifier.mqTvPointer().semantics { contentDescription = label },
+        modifier =
+            Modifier
+                .then(if (open) Modifier.fillMaxWidth() else Modifier)
+                .mqTvPointer()
+                .semantics { contentDescription = label },
         shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(20.dp)),
         colors = entryColors(selected = false),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.05f),
@@ -547,7 +623,7 @@ private fun ProfileEntry(
             if (open) {
                 Text(
                     name,
-                    Modifier.widthIn(max = 180.dp).padding(end = 12.dp),
+                    Modifier.padding(end = 12.dp),
                     style = MaterialTheme.typography.titleSmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -580,17 +656,34 @@ private fun MenuEntry(
         ) {
             // Collapsed, the label is still there for TalkBack.
             Icon(icon, contentDescription = if (open) null else label, Modifier.size(24.dp))
-            if (open) Text(label, Modifier.padding(end = 12.dp), style = MaterialTheme.typography.titleSmall)
+            if (open) {
+                Text(
+                    label,
+                    Modifier.padding(end = 12.dp),
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun entryColors(selected: Boolean): ClickableSurfaceColors {
+internal fun entryColors(
+    selected: Boolean,
+    idle: Boolean = false,
+): ClickableSurfaceColors {
     val scheme = MaterialTheme.colorScheme
     return ClickableSurfaceDefaults.colors(
-        // The accent marks the active entry only (#517).
-        containerColor = if (selected) scheme.primaryContainer else Color.Transparent,
+        // The accent marks the active entry only (#517); [idle] gives the others a translucent pill (the top bar's
+        // round buttons).
+        containerColor =
+            when {
+                selected -> scheme.primaryContainer
+                idle -> scheme.surfaceVariant.copy(alpha = 0.6f)
+                else -> Color.Transparent
+            },
         contentColor = if (selected) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
         focusedContainerColor = scheme.inverseSurface,
         focusedContentColor = scheme.inverseOnSurface,
@@ -602,6 +695,27 @@ private fun entryColors(selected: Boolean): ClickableSurfaceColors {
  * a focused, scaled card keeps clear of it: the first column starts 104 dp in.
  */
 private val MENU_SPACE = 56.dp
+
+/** Leaves a text out of the menu's width: it takes the room the other entries make. */
+private object NoIntrinsicWidth : LayoutModifier {
+    override fun MeasureScope.measure(
+        measurable: Measurable,
+        constraints: Constraints,
+    ): MeasureResult {
+        val placeable = measurable.measure(constraints)
+        return layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+    }
+
+    override fun IntrinsicMeasureScope.minIntrinsicWidth(
+        measurable: IntrinsicMeasurable,
+        height: Int,
+    ) = 0
+
+    override fun IntrinsicMeasureScope.maxIntrinsicWidth(
+        measurable: IntrinsicMeasurable,
+        height: Int,
+    ) = 0
+}
 
 /** The screens' own start margin. */
 private val SCREEN_MARGIN = 48.dp

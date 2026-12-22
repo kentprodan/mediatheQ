@@ -1,0 +1,6 @@
+{"subsonic-response":{"status":"ok","version":"1.16.1","type":"navidrome","serverVersion":"0.65.0 (b2debbb3)","openSubsonic":true,"artists":{"ignoredArticles":"The El La Los Las Le Les","index":[
+{"name":"S","artist":[
+{"id":"37ec820ca7193e17040c98f7da7c4b51","name":"Second Artist","coverArt":"ar-37ec820ca7193e17040c98f7da7c4b51_0","albumCount":1,"artistImageUrl":"","musicBrainzId":"","sortName":"second artist","roles":["albumartist","artist"]}]},
+{"name":"T","artist":[
+{"id":"3e8d6a1b5f2c4e7a9b0c1d2e3f4a5b6c","name":"Test Artist","coverArt":"ar-3e8d6a1b5f2c4e7a9b0c1d2e3f4a5b6c_0","albumCount":1,"starred":"2026-12-15T09:00:00Z","userRating":4,"sortName":"test artist","roles":["albumartist","artist"]},
+{"id":"8b1a9953c4611296a827abf8c47804d7","name":"Guest Singer","coverArt":"ar-8b1a9953c4611296a827abf8c47804d7_0","albumCount":0,"sortName":"guest singer","roles":["artist"]}]}]}}}

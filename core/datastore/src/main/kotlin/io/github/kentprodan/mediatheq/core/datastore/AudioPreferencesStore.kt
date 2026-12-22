@@ -52,6 +52,7 @@ class AudioPreferencesStore
                         weightedShuffle = prefs[PB_WEIGHTED_SHUFFLE],
                         bluetoothLyrics = prefs[PB_BLUETOOTH_LYRICS],
                         onlineLyrics = prefs[PB_ONLINE_LYRICS],
+                        batterySaving = prefs[PB_BATTERY_SAVING],
                     ),
                 outside =
                     StoredOutsideControls(
@@ -187,6 +188,7 @@ class AudioPreferencesStore
                 put(PB_WEIGHTED_SHUFFLE, behavior.weightedShuffle)
                 put(PB_BLUETOOTH_LYRICS, behavior.bluetoothLyrics)
                 put(PB_ONLINE_LYRICS, behavior.onlineLyrics)
+                put(PB_BATTERY_SAVING, behavior.batterySaving)
             }
         }
 
@@ -312,6 +314,7 @@ class AudioPreferencesStore
             val PB_WEIGHTED_SHUFFLE = booleanPreferencesKey("pb_weighted_shuffle")
             val PB_BLUETOOTH_LYRICS = booleanPreferencesKey("pb_bluetooth_lyrics")
             val PB_ONLINE_LYRICS = booleanPreferencesKey("pb_online_lyrics")
+            val PB_BATTERY_SAVING = booleanPreferencesKey("pb_battery_saving")
             val AF_SHORT_ACTION = stringPreferencesKey("af_short_action")
             val AF_NO_RESUME = booleanPreferencesKey("af_no_resume")
             val HB_SINGLE = stringPreferencesKey("hb_single")
@@ -465,4 +468,5 @@ data class StoredPlaybackBehavior(
     val weightedShuffle: Boolean? = null,
     val bluetoothLyrics: Boolean? = null,
     val onlineLyrics: Boolean? = null,
+    val batterySaving: Boolean? = null,
 )

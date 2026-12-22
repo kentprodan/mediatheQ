@@ -9,7 +9,6 @@ import io.github.kentprodan.mediatheq.core.data.HomeShuffle
 import io.github.kentprodan.mediatheq.core.data.Mix
 import io.github.kentprodan.mediatheq.core.data.PlaylistItem
 import io.github.kentprodan.mediatheq.core.data.SyncStatus
-import io.github.kentprodan.mediatheq.core.data.SyncStep
 import io.github.kentprodan.mediatheq.core.data.TvCardStyle
 import io.github.kentprodan.mediatheq.core.data.TvCarousel
 import io.github.kentprodan.mediatheq.core.data.genreRows
@@ -20,6 +19,7 @@ import io.github.kentprodan.mediatheq.core.model.HomeSection
 import io.github.kentprodan.mediatheq.core.model.MediaId
 import io.github.kentprodan.mediatheq.core.model.Series
 import io.github.kentprodan.mediatheq.core.model.ServerId
+import io.github.kentprodan.mediatheq.core.model.SyncStep
 import io.github.kentprodan.mediatheq.core.model.Track
 import io.github.kentprodan.mediatheq.core.model.UserData
 import io.github.kentprodan.mediatheq.core.model.Video
@@ -236,7 +236,7 @@ class TvHomeViewModelTest {
     fun `an empty library shows the sync, its failure, or that the server has no music`() =
         test {
             val viewModel = viewModel(SyncStatus.Running(SyncStep.Albums, 120, 900))
-            assertThat(viewModel.uiState.value).isEqualTo(TvHomeUiState.Syncing(120, 900))
+            assertThat(viewModel.uiState.value).isEqualTo(TvHomeUiState.Syncing(120, 900, SyncStep.Albums))
 
             sync.status.value = SyncStatus.Failed(MqError.Network, null)
             runCurrent()

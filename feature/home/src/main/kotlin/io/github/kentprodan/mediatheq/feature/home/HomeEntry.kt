@@ -38,7 +38,7 @@ fun EntryProviderScope<NavKey>.homeEntry(
                 onPlayVideo = { id, start -> navigator.navigateTo(VideoPlayerKey(id, start.inWholeMilliseconds)) },
                 onOpenMovie = { navigator.navigateTo(MovieKey(it)) },
                 onOpenSeries = { navigator.navigateTo(SeriesKey(it)) },
-                onAddProfile = { navigator.navigateTo(AddAccountKey) },
+                onAddProfile = { navigator.navigateTo(AddAccountKey(it)) },
             ),
         )
     }

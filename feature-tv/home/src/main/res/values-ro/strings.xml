@@ -2,7 +2,6 @@
 <resources>
     <string name="tv_home_syncing_title">Se sincronizează biblioteca…</string>
     <string name="tv_home_syncing_body">Prima sincronizare poate dura un minut. Muzica apare aici când e gata.</string>
-    <string name="tv_home_syncing_progress">%1$d din %2$d</string>
     <string name="tv_home_empty_title">Încă nimic aici</string>
     <string name="tv_home_empty_body">Serverul tău nu are încă muzică.</string>
     <string name="tv_home_error_title">Biblioteca nu a putut fi încărcată</string>

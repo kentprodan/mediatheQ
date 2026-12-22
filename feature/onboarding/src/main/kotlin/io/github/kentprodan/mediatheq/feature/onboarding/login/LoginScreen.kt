@@ -97,12 +97,14 @@ fun LoginScreen(
         ) {
             Text(stringResource(if (state.submitting) R.string.onboarding_signing_in else R.string.onboarding_sign_in))
         }
-        OutlinedButton(
-            onClick = { onAction(LoginAction.OpenQuickConnect) },
-            enabled = state.quickConnect == QuickConnectAvailability.Available && !state.submitting,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Text(stringResource(R.string.onboarding_use_quick_connect))
+        if (state.quickConnect != QuickConnectAvailability.Hidden) {
+            OutlinedButton(
+                onClick = { onAction(LoginAction.OpenQuickConnect) },
+                enabled = state.quickConnect == QuickConnectAvailability.Available && !state.submitting,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(stringResource(R.string.onboarding_use_quick_connect))
+            }
         }
         if (state.quickConnect == QuickConnectAvailability.Disabled) {
             Text(stringResource(R.string.onboarding_quick_connect_disabled))

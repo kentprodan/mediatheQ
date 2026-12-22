@@ -22,7 +22,7 @@ internal suspend fun mirror(
     val (drop, add) = serverCopyDiff(items, desired)
     if (drop.isNotEmpty()) playlists.remove(copy, drop)
     if (add.isNotEmpty()) playlists.add(copy, add)
-    val now = playlists.allItems(copy).first().toMutableList()
+    var now = playlists.allItems(copy).first()
     if (now.any { it.isPending }) return true
     // The prefix before index i is in place: the track wanted there comes from further down.
     for (i in desired.indices) {
@@ -30,7 +30,8 @@ internal suspend fun mirror(
         val from = now.indexOfFirst { it.track.id == desired[i] }
         if (from <= i) continue
         playlists.move(copy, now[from], now[i])
-        now.add(i, now.removeAt(from))
+        // Read again: a move renumbers the positions the next one is looked up by.
+        now = playlists.allItems(copy).first()
     }
     return true
 }

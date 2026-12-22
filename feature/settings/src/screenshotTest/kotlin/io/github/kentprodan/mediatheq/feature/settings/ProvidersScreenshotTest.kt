@@ -6,19 +6,42 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import com.android.tools.screenshot.PreviewTest
 import io.github.kentprodan.mediatheq.core.data.Account
+import io.github.kentprodan.mediatheq.core.data.ServerGap
 import io.github.kentprodan.mediatheq.core.designsystem.component.MqDialogContent
 import io.github.kentprodan.mediatheq.core.designsystem.preview.MqPreviews
 import io.github.kentprodan.mediatheq.core.designsystem.theme.MediatheqTheme
+import io.github.kentprodan.mediatheq.core.model.ProviderKind
+import io.github.kentprodan.mediatheq.core.ui.ProviderPickerBody
 
 private val home = Account("mediatheq.db", "Home", "Ana", "http://192.168.178.34:8096", active = true)
-private val office = Account("mediatheq-2.db", "Office", "Bo", "https://music.example.org", active = false)
+private val office =
+    Account(
+        "mediatheq-2.db",
+        "Navidrome",
+        "Bo",
+        "https://music.example.org",
+        active = false,
+        provider = ProviderKind.Subsonic,
+        gaps = listOf(ServerGap.LiveUpdates, ServerGap.HalfStars, ServerGap.AtmosInfo, ServerGap.ConversionSeek),
+    )
 
-/** Manage media providers (#147): two accounts, the first active, then Add media provider. */
+/** Manage media providers (#147, #256): two accounts with kind and version, what Navidrome lacks, Add media provider. */
 @PreviewTest
 @MqPreviews
 @Composable
 fun ProvidersScreenshot() {
-    MediatheqTheme { ProvidersScreen(ProvidersUiState.Content(listOf(home, office)), {}, {}, {}, {}) }
+    MediatheqTheme {
+        ProvidersScreen(
+            ProvidersUiState.Content(
+                listOf(home, office),
+                versions = mapOf(home.id to "10.11.5", office.id to "0.65.0"),
+            ),
+            {},
+            {},
+            {},
+            {},
+        )
+    }
 }
 
 /** A restored account waiting for a sign-in (#150): Signed out, its menu only Sign in and remove. */
@@ -66,7 +89,7 @@ fun ProviderMenuActiveScreenshot() {
     }
 }
 
-/** Add media provider: the supported providers (Jellyfin). */
+/** Add media provider: the supported providers (Jellyfin, Navidrome). */
 @PreviewTest
 @MqPreviews
 @Composable

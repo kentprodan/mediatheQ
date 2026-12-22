@@ -72,3 +72,12 @@ class SyncThumbsMigration : ResyncMigration(STAGING_12)
 
 /** 23 -> 24 (#631): movies and episodes have no frame rate yet. */
 class SyncFrameRateMigration : ResyncMigration(STAGING_12)
+
+/** 26 -> 27: movies and series have no critics' score yet. */
+class SyncCriticRatingMigration : ResyncMigration(STAGING_12)
+
+/** 27 to 28: the file facts of the movie page (video profile, bit depth, aspect; audio bitrate and sample rate), resynced. */
+class SyncFileFactsMigration : ResyncMigration(STAGING_12)
+
+/** 28 -> 29 (#254): playlists do not say yet whether they can be edited. */
+class SyncReadOnlyPlaylistsMigration : ResyncMigration(STAGING_12)

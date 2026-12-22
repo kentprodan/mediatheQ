@@ -29,7 +29,7 @@ class AudioOutputControllerTest {
 
     @Test
     fun `a crossfade length turns offload off (#219)`() {
-        val crossfading = AudioOutputController(port, { format }, changes::add, { false }, crossfadeOn = { true })
+        val crossfading = AudioOutputController(port, { format }, changes::add, { false }, offloadOff = { true })
 
         crossfading.setSettings(AudioSettings())
 

@@ -10,15 +10,16 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import io.github.kentprodan.mediatheq.core.navigation.Navigator
-import io.github.kentprodan.mediatheq.core.navigation.OnboardingServerKey
+import io.github.kentprodan.mediatheq.core.navigation.OnboardingProviderKey
 import io.github.kentprodan.mediatheq.feature.onboarding.login.loginEntry
+import io.github.kentprodan.mediatheq.feature.onboarding.picker.providerPickerEntry
 import io.github.kentprodan.mediatheq.feature.onboarding.quickconnect.quickConnectEntry
 import io.github.kentprodan.mediatheq.feature.onboarding.server.serverEntry
 
-/** Signed-out flow with its own back stack, separate from the tabs: server -> login -> Quick Connect. */
+/** Signed-out flow with its own back stack, separate from the tabs: provider -> server -> login -> Quick Connect. */
 @Composable
 fun OnboardingHost() {
-    val backStack = rememberNavBackStack(OnboardingServerKey)
+    val backStack = rememberNavBackStack(OnboardingProviderKey)
     val navigator = remember(backStack) { StackNavigator(backStack) }
     NavDisplay(
         backStack = backStack,
@@ -27,6 +28,7 @@ fun OnboardingHost() {
             listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberViewModelStoreNavEntryDecorator()),
         entryProvider =
             entryProvider {
+                providerPickerEntry(navigator)
                 serverEntry(navigator)
                 loginEntry(navigator)
                 quickConnectEntry(navigator)

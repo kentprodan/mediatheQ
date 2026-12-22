@@ -1,6 +1,7 @@
 package io.github.kentprodan.mediatheq.core.data
 
 import io.github.kentprodan.mediatheq.core.common.MqResult
+import io.github.kentprodan.mediatheq.core.model.ProviderKind
 import io.github.kentprodan.mediatheq.core.model.QuickConnectCode
 import io.github.kentprodan.mediatheq.core.model.ServerId
 import kotlinx.coroutines.flow.Flow
@@ -16,15 +17,19 @@ interface SessionRepository {
     /** The active account's server, `null` when signed out. */
     val activeServerId: Flow<ServerId?>
 
-    /** Normalizes [address], checks the cleartext rule and asks the server who it is. */
-    suspend fun checkServer(address: String): ServerCheck
+    /** Normalizes [address], checks the cleartext rule and asks the [kind] server who it is. */
+    suspend fun checkServer(
+        address: String,
+        kind: ProviderKind = ProviderKind.Jellyfin,
+    ): ServerCheck
 
-    /** Username + password login; on success [session] becomes [SessionState.LoggedIn]. */
+    /** Username + password login to a [kind] server; on success [session] becomes [SessionState.LoggedIn]. */
     suspend fun login(
         baseUrl: String,
         serverName: String,
         userName: String,
         password: String,
+        kind: ProviderKind = ProviderKind.Jellyfin,
     ): MqResult<Unit>
 
     /** Whether the server at [baseUrl] allows Quick Connect. */

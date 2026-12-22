@@ -2,6 +2,7 @@ package io.github.kentprodan.mediatheq.core.server
 
 import io.github.kentprodan.mediatheq.core.common.MqResult
 import io.github.kentprodan.mediatheq.core.model.QuickConnectCode
+import io.github.kentprodan.mediatheq.core.model.ServerId
 import io.github.kentprodan.mediatheq.core.model.ServerInfo
 
 /** Login and logout against one kind of media server. Failures are [io.github.kentprodan.mediatheq.core.common.MqError]s. */
@@ -9,11 +10,15 @@ interface AuthSource {
     /** Public server facts; needs no login. */
     suspend fun serverInfo(connection: ServerConnection): MqResult<ServerInfo>
 
-    /** Username + password login. Wrong credentials fail with `Unauthorized`. */
+    /**
+     * Username + password login. Wrong credentials fail with `Unauthorized`. [existingServerId] is the saved account's
+     * id for a provider whose servers have none (Subsonic, ADR 0044); Jellyfin ignores it.
+     */
     suspend fun login(
         connection: ServerConnection,
         userName: String,
         password: String,
+        existingServerId: ServerId? = null,
     ): MqResult<AuthSession>
 
     /** Whether the server allows Quick Connect. */

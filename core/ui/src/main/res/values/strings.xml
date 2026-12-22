@@ -155,4 +155,21 @@
     <string name="core_ui_conflict_renamed">Renamed to “%1$s”</string>
     <string name="core_ui_conflict_nothing">No change</string>
     <string name="core_ui_smart_playlist">Smart playlist</string>
+    <string name="core_ui_provider_jellyfin">Jellyfin</string>
+    <string name="core_ui_provider_jellyfin_description">Music and video</string>
+    <string name="core_ui_provider_subsonic">Navidrome</string>
+    <string name="core_ui_provider_subsonic_description">Music: Navidrome or another OpenSubsonic server</string>
+    <string name="core_ui_provider_add">Add media provider</string>
+    <string name="core_ui_provider_cancel">Cancel</string>
+    <string name="sync_step_album_artists">Album artists</string>
+    <string name="sync_step_albums">Albums</string>
+    <string name="sync_step_tracks">Tracks</string>
+    <string name="sync_step_playlists">Playlists</string>
+    <string name="sync_step_playlist_entries">Playlist tracks</string>
+    <string name="sync_step_movies">Movies</string>
+    <string name="sync_step_series">Series</string>
+    <string name="sync_step_episodes">Episodes</string>
+    <string name="sync_step_collections">Collections</string>
+    <string name="sync_progress">%1$s: %2$d of %3$d</string>
+    <string name="sync_progress_count">%1$s: %2$d</string>
 </resources>

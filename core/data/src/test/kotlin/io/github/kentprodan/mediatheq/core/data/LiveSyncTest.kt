@@ -3,12 +3,14 @@ package io.github.kentprodan.mediatheq.core.data
 import com.google.common.truth.Truth.assertThat
 import io.github.kentprodan.mediatheq.core.common.AppLog
 import io.github.kentprodan.mediatheq.core.common.MqError
+import io.github.kentprodan.mediatheq.core.data.provider.ProviderRegistry
 import io.github.kentprodan.mediatheq.core.database.entity.TrackEntity
 import io.github.kentprodan.mediatheq.core.database.entity.TrackStaging
 import io.github.kentprodan.mediatheq.core.database.entity.UserDataColumns
 import io.github.kentprodan.mediatheq.core.datastore.AccountStore
 import io.github.kentprodan.mediatheq.core.datastore.StoredAccount
 import io.github.kentprodan.mediatheq.core.model.MediaId
+import io.github.kentprodan.mediatheq.core.model.ProviderKind
 import io.github.kentprodan.mediatheq.core.model.RemoteCommand
 import io.github.kentprodan.mediatheq.core.model.ServerId
 import io.github.kentprodan.mediatheq.core.model.UserData
@@ -18,6 +20,7 @@ import io.github.kentprodan.mediatheq.core.testing.FakeAppLog
 import io.github.kentprodan.mediatheq.core.testing.FakeAppModeRepository
 import io.github.kentprodan.mediatheq.core.testing.FakeLibrarySource
 import io.github.kentprodan.mediatheq.core.testing.FakeLiveEvents
+import io.github.kentprodan.mediatheq.core.testing.FakeMediaServer
 import io.github.kentprodan.mediatheq.core.testing.FakeNetworkMonitor
 import io.github.kentprodan.mediatheq.core.testing.FakePlaybackSource
 import io.github.kentprodan.mediatheq.core.testing.FakeSessionRepository
@@ -66,6 +69,9 @@ class LiveSyncTest {
     private val log = FakeAppLog()
     private val playbackSource = FakePlaybackSource()
 
+    /** What the account's provider can do; a test may take its live events away. */
+    private var capabilities = ServerCapabilities(video = false)
+
     private fun TestScope.liveSync(): LiveSync {
         userData =
             DefaultUserDataRepository(
@@ -100,12 +106,18 @@ class LiveSyncTest {
             backgroundScope,
             log,
             playbackSource,
+            registry =
+                ProviderRegistry(mapOf(ProviderKind.Jellyfin to FakeMediaServer(capabilities = capabilities))) {
+                    emptyList()
+                },
         ).apply {
             random = noJitter
             setForeground(true)
             start()
-        }
+        }.also { liveSyncInstance = it }
     }
+
+    private lateinit var liveSyncInstance: LiveSync
 
     private fun syncs() = source.calls.count { it.startsWith("albumArtists@") }
 
@@ -181,6 +193,47 @@ class LiveSyncTest {
 
             assertThat(sink.calls).containsExactly("favorite:t1:true")
         }
+
+    @Test
+    fun `without live events no socket opens, yet each return sends the changes made offline`() =
+        runTest(dispatcher) {
+            capabilities = ServerCapabilities(video = false, liveEvents = false)
+            liveSync()
+            runCurrent()
+            sink.failure = MqError.Network
+            userData.setFavorite(track, true)
+            sink.failure = null
+            sink.calls.clear()
+
+            lifecycle(foreground = false)
+            lifecycle(foreground = true)
+
+            assertThat(sink.calls).containsExactly("favorite:t1:true")
+            assertThat(events.open.value).isEqualTo(0)
+        }
+
+    @Test
+    fun `without live events a stale library syncs on each return, but not offline`() =
+        runTest(dispatcher) {
+            capabilities = ServerCapabilities(video = false, liveEvents = false)
+            syncedAnHourAgo()
+            network.online.value = false
+            liveSync()
+            runCurrent()
+            lifecycle(foreground = false)
+            lifecycle(foreground = true)
+            assertThat(syncs()).isEqualTo(0)
+
+            network.online.value = true
+            runCurrent()
+
+            assertThat(syncs()).isEqualTo(1)
+        }
+
+    private fun TestScope.lifecycle(foreground: Boolean) {
+        liveSyncInstance.setForeground(foreground)
+        runCurrent()
+    }
 
     @Test
     fun `events keep coming while waiting changes are sent`() =

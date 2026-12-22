@@ -31,4 +31,14 @@
     <string name="core_ui_tv_home_next_up">Urmează</string>
     <string name="core_ui_tv_home_recently_added_movies">Filme adăugate recent</string>
     <string name="core_ui_tv_home_recently_added_episodes">Episoade adăugate recent</string>
+    <string name="core_ui_tv_sync_step_artists">Artiști</string>
+    <string name="core_ui_tv_sync_step_albums">Albume</string>
+    <string name="core_ui_tv_sync_step_tracks">Piese</string>
+    <string name="core_ui_tv_sync_step_playlists">Playlisturi</string>
+    <string name="core_ui_tv_sync_step_movies">Filme</string>
+    <string name="core_ui_tv_sync_step_series">Seriale</string>
+    <string name="core_ui_tv_sync_step_episodes">Episoade</string>
+    <string name="core_ui_tv_sync_step_collections">Colecții</string>
+    <string name="core_ui_tv_sync_progress">%1$s: %2$d din %3$d</string>
+    <string name="core_ui_tv_sync_progress_count">%1$s: %2$d</string>
 </resources>

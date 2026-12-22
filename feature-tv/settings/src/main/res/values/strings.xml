@@ -12,17 +12,9 @@
     <string name="tv_settings_library">Server and library</string>
     <string name="tv_settings_sync">Sync now</string>
     <string name="tv_settings_sync_idle">Fetch the library from the server again</string>
-    <string name="tv_settings_sync_running">Syncing %1$s · %2$d of %3$d</string>
+    <string name="tv_settings_sync_running">Syncing · %1$s</string>
     <string name="tv_settings_sync_failed">The last sync failed. Select to try again.</string>
     <string name="tv_settings_sync_unreachable">The server could not be reached. Select to try again.</string>
-    <string name="tv_settings_step_artists">artists</string>
-    <string name="tv_settings_step_albums">albums</string>
-    <string name="tv_settings_step_tracks">tracks</string>
-    <string name="tv_settings_step_playlists">playlists</string>
-    <string name="tv_settings_step_movies">movies</string>
-    <string name="tv_settings_step_series">series</string>
-    <string name="tv_settings_step_episodes">episodes</string>
-    <string name="tv_settings_step_collections">Collections</string>
     <string name="tv_settings_account">Account</string>
     <string name="tv_settings_sign_out">Sign out</string>
     <string name="tv_settings_sign_out_question">Sign out of %1$s?</string>
@@ -122,6 +114,8 @@
     <string name="tv_settings_menu_floating_detail">A rounded panel that floats over the left side of the screen</string>
     <string name="tv_settings_menu_style_modal_detail">Opens over the screen, which dims behind it</string>
     <string name="tv_settings_menu_style_standard_detail">Pushes the screen aside while it is open</string>
+    <string name="tv_settings_menu_style_top">Top bar</string>
+    <string name="tv_settings_menu_style_top_detail">Tabs along the top, like Google TV; it slides away while you browse</string>
     <string name="tv_settings_title_logo_detail">Shows the name when the title has no logo</string>
     <string name="tv_settings_title_logo_text_detail">The logo, with the name under it</string>
     <string name="tv_settings_title_text_detail">The name as text, without the logo</string>
@@ -160,4 +154,10 @@
     <string name="tv_settings_seek_back">Step back</string>
     <string name="tv_settings_seconds">%1$d s</string>
     <string name="tv_settings_seconds_default">%1$d s (Default)</string>
+    <string name="tv_settings_merge_next_up">Next up with Continue watching</string>
+    <string name="tv_settings_merge_next_up_detail">Both in the two large cards on top of Home</string>
+    <string name="tv_settings_card_score">Score under cards</string>
+    <string name="tv_settings_card_score_critics">Rotten Tomatoes</string>
+    <string name="tv_settings_card_score_public">IMDb</string>
+    <string name="tv_settings_card_score_off">Off</string>
 </resources>

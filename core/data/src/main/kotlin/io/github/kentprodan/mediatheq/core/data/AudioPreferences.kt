@@ -36,6 +36,7 @@ enum class BehaviorSwitch {
     WeightedShuffle,
     BluetoothLyrics,
     OnlineLyrics,
+    BatterySaving,
 }
 
 /**
@@ -61,6 +62,8 @@ data class PlaybackBehavior(
     val bluetoothLyrics: Boolean = false,
     /** Lyrics from LRCLIB when the server has none (#381); off: the track's title and artist leave the device. */
     val onlineLyrics: Boolean = false,
+    /** Audio offload: the phone's audio chip decodes while the processor sleeps; a seek or pause may click. */
+    val batterySaving: Boolean = true,
 ) {
     fun isOn(switch: BehaviorSwitch): Boolean =
         when (switch) {
@@ -73,6 +76,7 @@ data class PlaybackBehavior(
             BehaviorSwitch.WeightedShuffle -> weightedShuffle
             BehaviorSwitch.BluetoothLyrics -> bluetoothLyrics
             BehaviorSwitch.OnlineLyrics -> onlineLyrics
+            BehaviorSwitch.BatterySaving -> batterySaving
         }
 
     fun with(
@@ -89,6 +93,7 @@ data class PlaybackBehavior(
             BehaviorSwitch.WeightedShuffle -> copy(weightedShuffle = on)
             BehaviorSwitch.BluetoothLyrics -> copy(bluetoothLyrics = on)
             BehaviorSwitch.OnlineLyrics -> copy(onlineLyrics = on)
+            BehaviorSwitch.BatterySaving -> copy(batterySaving = on)
         }
 }
 

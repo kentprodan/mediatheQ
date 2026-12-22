@@ -1,0 +1,4 @@
+{"subsonic-response":{"status":"ok","version":"1.16.1","type":"navidrome","serverVersion":"0.65.0 (b2debbb3)","openSubsonic":true,"playlist":{"id":"0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0","name":"Test Mix","comment":"","songCount":3,"duration":90,"public":false,"owner":"mq","created":"2026-12-15T08:30:00Z","changed":"2026-12-15T08:31:00Z","coverArt":"pl-0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0_6750a9b0","entry":[
+{"id":"f0e1d2c3b4a5968778695a4b3c2d1e0f","title":"Surround Sine","albumId":"9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d","duration":30,"suffix":"eac3"},
+{"id":"a1b2c3d4e5f60718293a4b5c6d7e8f90","title":"Hi-Res Sine","albumId":"5d3c1a2b4e6f7a8b9c0d1e2f3a4b5c6d","duration":30,"suffix":"flac"},
+{"id":"f0e1d2c3b4a5968778695a4b3c2d1e0f","title":"Surround Sine","albumId":"9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d","duration":30,"suffix":"eac3"}]}}}

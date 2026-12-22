@@ -11,6 +11,8 @@ sealed interface ProvidersUiState {
         val accounts: List<Account>,
         /** The Edit address dialog while it is open. */
         val edit: AddressEdit? = null,
+        /** Account id -> its server's version, once the server answered (#256). */
+        val versions: Map<String, String> = emptyMap(),
     ) : ProvidersUiState
 }
 

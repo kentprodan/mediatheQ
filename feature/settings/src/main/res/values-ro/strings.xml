@@ -51,7 +51,6 @@
     <string name="settings_providers_remove_message">Te deconectează și șterge de pe acest dispozitiv biblioteca, coada și modificările în așteptare ale acestui cont.</string>
     <string name="settings_providers_remove_downloads">Șterge și descărcările lui</string>
     <string name="settings_providers_remove_confirm">Elimină</string>
-    <string name="settings_providers_jellyfin">Jellyfin</string>
     <string name="settings_providers_address">Adresa serverului</string>
     <string name="settings_providers_save">Salvează</string>
     <string name="settings_providers_error_invalid">Adresă invalidă</string>
@@ -634,15 +633,6 @@
     <string name="settings_sync_reason_no_network">Fără rețea: sincronizarea are nevoie de o conexiune la server.</string>
     <string name="settings_sync_reason_offline_mode">Modul offline e pornit: oprește-l ca să sincronizezi.</string>
     <string name="settings_sync_reason_unreachable">Serverul activ nu răspunde. Verifică-l din nou cu butonul de reîmprospătare.</string>
-    <string name="settings_sync_step_album_artists">Artiștii albumelor</string>
-    <string name="settings_sync_step_albums">Albume</string>
-    <string name="settings_sync_step_tracks">Piese</string>
-    <string name="settings_sync_step_playlists">Playlisturi</string>
-    <string name="settings_sync_step_playlist_entries">Piesele playlisturilor</string>
-    <string name="settings_sync_step_movies">Filme</string>
-    <string name="settings_sync_step_series">Seriale</string>
-    <string name="settings_sync_step_episodes">Episoade</string>
-    <string name="settings_sync_step_collections">Colecții</string>
     <string name="settings_sync_error_network">server inaccesibil</string>
     <string name="settings_sync_error_unauthorized">deconectat, conectează-te din nou</string>
     <string name="settings_sync_error_forbidden">acces refuzat</string>
@@ -735,4 +725,11 @@
     <string name="settings_adv_updates">Actualizări</string>
     <string name="settings_adv_check_updates">Caută actualizări</string>
     <string name="settings_adv_check_updates_summary">La pornire, întreabă GitHub dacă e o versiune nouă</string>
+    <string name="settings_providers_gap_live">Fără actualizări live: schimbările făcute în altă parte apar după următoarea sincronizare.</string>
+    <string name="settings_providers_gap_synced_lyrics">Serverul nu are versuri sincronizate.</string>
+    <string name="settings_providers_gap_half_stars">Note doar în stele întregi.</string>
+    <string name="settings_providers_gap_atmos">Nu marchează piesele Dolby Atmos.</string>
+    <string name="settings_providers_gap_seek">Într-un stream convertit nu poți derula; în fișierul original poți.</string>
+    <string name="settings_pb_battery_saving">Redare cu economie de baterie (offload)</string>
+    <string name="settings_pb_battery_saving_summary">Cipul audio al telefonului redă muzica în timp ce procesorul doarme, așa că ascultarea lungă consumă mai puțină baterie. Derularea sau pauza pot face un mic clic. Oprit: procesorul decodează, derularea e curată. Egalizatorul, crossfade-ul și volumul mărit o opresc singure.</string>
 </resources>

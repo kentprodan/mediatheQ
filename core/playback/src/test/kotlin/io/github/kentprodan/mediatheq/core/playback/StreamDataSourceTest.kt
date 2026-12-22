@@ -17,6 +17,7 @@ import androidx.media3.test.utils.FakeDataSource
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
 import io.github.kentprodan.mediatheq.core.common.CONVERTED_DOWNLOAD
+import io.github.kentprodan.mediatheq.core.data.StreamingQuality
 import io.github.kentprodan.mediatheq.core.data.TrackDownload
 import io.github.kentprodan.mediatheq.core.model.DownloadKey
 import io.github.kentprodan.mediatheq.core.model.DownloadState
@@ -235,6 +236,17 @@ class StreamDataSourceTest {
         repository.playMethod = PlayMethod.Transcode
         openDownload()
         assertThat(cache.isConvertedDownload(downloadCacheKey(itemId))).isTrue()
+    }
+
+    @Test
+    fun `a converted download records its bitrate (a Subsonic Opus 192 file)`() {
+        audioPreferences.preferences.value =
+            audioPreferences.preferences.value.copy(downloadQuality = StreamingQuality.Kbps192)
+        repository.playMethod = PlayMethod.Transcode
+
+        openDownload()
+
+        assertThat(cache.convertedDownloadKbps(downloadCacheKey(itemId))).isEqualTo(192)
     }
 
     @Test

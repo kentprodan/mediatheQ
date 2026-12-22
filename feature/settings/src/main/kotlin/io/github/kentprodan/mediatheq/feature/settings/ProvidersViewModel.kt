@@ -7,6 +7,7 @@ import io.github.kentprodan.mediatheq.core.common.MqError
 import io.github.kentprodan.mediatheq.core.data.AccountRepository
 import io.github.kentprodan.mediatheq.core.data.LibrarySyncRepository
 import io.github.kentprodan.mediatheq.core.data.ServerCheck
+import io.github.kentprodan.mediatheq.core.data.SessionRepository
 import io.github.kentprodan.mediatheq.core.playback.PlaybackConnection
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -15,9 +16,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 /** Settings -> Manage media providers (#147): the saved accounts, switching, editing and removing them. */
 @HiltViewModel
@@ -27,12 +31,37 @@ class ProvidersViewModel
         private val accounts: AccountRepository,
         private val sync: LibrarySyncRepository,
         private val playback: PlaybackConnection,
+        private val session: SessionRepository,
     ) : ViewModel() {
         private val edit = MutableStateFlow<AddressEdit?>(null)
+        private val versions = MutableStateFlow<Map<String, String>>(emptyMap())
 
         val uiState: StateFlow<ProvidersUiState> =
-            combine(accounts.accounts, edit) { list, edit -> ProvidersUiState.Content(list, edit) }
-                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ProvidersUiState.Loading)
+            combine(accounts.accounts, edit, versions) { list, edit, versions ->
+                ProvidersUiState.Content(list, edit, versions)
+            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ProvidersUiState.Loading)
+
+        init {
+            // Each signed-in server is asked once for its version; one that does not answer shows none.
+            viewModelScope.launch {
+                accounts.accounts.first().filter { it.signedIn }.forEach { account ->
+                    launch {
+                        val info =
+                            when (
+                                val check =
+                                    withTimeoutOrNull(
+                                        VERSION_TIMEOUT,
+                                    ) { session.checkServer(account.baseUrl, account.provider) }
+                            ) {
+                                is ServerCheck.Supported -> check.info
+                                is ServerCheck.Unsupported -> check.info
+                                else -> null
+                            }
+                        if (info != null) versions.update { it + (account.id to info.version) }
+                    }
+                }
+            }
+        }
 
         fun onAction(action: ProvidersAction) {
             viewModelScope.launch {
@@ -99,6 +128,7 @@ class ProvidersViewModel
 
         private companion object {
             val QUEUE_SAVE_WAIT = 1_500.milliseconds
+            val VERSION_TIMEOUT = 10.seconds
         }
     }
 

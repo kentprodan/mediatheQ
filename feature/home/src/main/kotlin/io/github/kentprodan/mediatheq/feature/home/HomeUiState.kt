@@ -23,8 +23,10 @@ sealed interface HomeUiState {
      */
     data class Content(
         val sections: List<HomeSectionContent> = emptyList(),
-        /** Pull to refresh: a sync runs. */
+        /** Pull to refresh: the sync the user pulled for still runs; a sync started by itself shows nothing. */
         val refreshing: Boolean = false,
+        /** That sync's step and counts, once it reports them. */
+        val progress: io.github.kentprodan.mediatheq.core.data.SyncStatus.Running? = null,
         /** Shuffle all is music: hidden in Video mode (#275). */
         val showShuffle: Boolean = true,
         /** The genres picked in Settings -> Home page -> Genre rows (#441), after the video sections. */

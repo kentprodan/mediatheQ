@@ -79,7 +79,7 @@ class SyncManagerViewModel
                             last = account.lastSync,
                             running =
                                 (status as? SyncStatus.Running)?.takeIf { account.active }?.let {
-                                    SyncProgress(it.step, it.fetched, it.total)
+                                    SyncProgress(it.step, it.fetched, it.total, it.totalKnown)
                                 },
                         )
                     }
@@ -116,7 +116,8 @@ class SyncManagerViewModel
             connections.update { it + (account.id to Connection.Checking) }
             checks[account.id] =
                 viewModelScope.launch {
-                    val check = withTimeoutOrNull(CHECK_TIMEOUT) { session.checkServer(account.baseUrl) }
+                    val check =
+                        withTimeoutOrNull(CHECK_TIMEOUT) { session.checkServer(account.baseUrl, account.provider) }
                     val answered = check is ServerCheck.Supported || check is ServerCheck.Unsupported
                     connections.update { it + (account.id to if (answered) Connection.Online else Connection.Offline) }
                 }

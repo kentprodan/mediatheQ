@@ -16,6 +16,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.kentprodan.mediatheq.core.data.LogoutReason
+import io.github.kentprodan.mediatheq.core.model.ProviderKind
 import io.github.kentprodan.mediatheq.core.navigation.OnboardingLoginKey
 import io.github.kentprodan.mediatheq.feature.onboarding.OnboardingError
 import io.github.kentprodan.mediatheq.feature.onboarding.OnboardingLayout
@@ -23,8 +24,13 @@ import io.github.kentprodan.mediatheq.feature.onboarding.R
 
 @Composable
 internal fun ServerRoute(
+    provider: ProviderKind,
     onNavigate: (OnboardingLoginKey) -> Unit,
-    viewModel: ServerViewModel = hiltViewModel(),
+    viewModel: ServerViewModel =
+        hiltViewModel<ServerViewModel, ServerViewModel.Factory>(
+            key = provider.name,
+            creationCallback = { it.create(provider) },
+        ),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(state.nextKey) {
@@ -42,9 +48,13 @@ fun ServerScreen(
     onAction: (ServerAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val subsonic = state.provider == ProviderKind.Subsonic
     OnboardingLayout(
         title = stringResource(R.string.onboarding_welcome),
-        body = stringResource(R.string.onboarding_server_body),
+        body =
+            stringResource(
+                if (subsonic) R.string.onboarding_server_body_subsonic else R.string.onboarding_server_body,
+            ),
         modifier = modifier,
     ) {
         state.notice?.let { OnboardingError(it.message()) }
@@ -52,7 +62,13 @@ fun ServerScreen(
             value = state.address,
             onValueChange = { onAction(ServerAction.AddressChanged(it)) },
             label = { Text(stringResource(R.string.onboarding_server_address)) },
-            placeholder = { Text(stringResource(R.string.onboarding_server_hint)) },
+            placeholder = {
+                Text(
+                    stringResource(
+                        if (subsonic) R.string.onboarding_server_hint_subsonic else R.string.onboarding_server_hint,
+                    ),
+                )
+            },
             singleLine = true,
             isError = state.error != null,
             enabled = !state.checking,
@@ -60,7 +76,7 @@ fun ServerScreen(
             keyboardActions = KeyboardActions(onGo = { onAction(ServerAction.Connect) }),
             modifier = Modifier.fillMaxWidth(),
         )
-        state.error?.let { OnboardingError(it.message()) }
+        state.error?.let { OnboardingError(it.message(subsonic)) }
         Button(
             onClick = { onAction(ServerAction.Connect) },
             enabled = state.address.isNotBlank() && !state.checking,
@@ -72,14 +88,37 @@ fun ServerScreen(
 }
 
 @Composable
-private fun ServerError.message(): String =
+private fun ServerError.message(subsonic: Boolean): String =
     when (this) {
-        ServerError.InvalidAddress -> stringResource(R.string.onboarding_error_invalid_address)
-        ServerError.CleartextNotAllowed -> stringResource(R.string.onboarding_error_cleartext)
-        ServerError.Unreachable -> stringResource(R.string.onboarding_error_unreachable)
-        ServerError.NotJellyfin -> stringResource(R.string.onboarding_error_not_jellyfin)
-        is ServerError.Unsupported -> stringResource(R.string.onboarding_error_unsupported, version)
-        ServerError.Other -> stringResource(R.string.onboarding_error_other)
+        ServerError.InvalidAddress -> {
+            stringResource(R.string.onboarding_error_invalid_address)
+        }
+
+        ServerError.CleartextNotAllowed -> {
+            stringResource(R.string.onboarding_error_cleartext)
+        }
+
+        ServerError.Unreachable -> {
+            stringResource(R.string.onboarding_error_unreachable)
+        }
+
+        ServerError.NotThisProvider -> {
+            stringResource(
+                if (subsonic) R.string.onboarding_error_not_subsonic else R.string.onboarding_error_not_jellyfin,
+            )
+        }
+
+        is ServerError.Unsupported -> {
+            if (subsonic) {
+                stringResource(R.string.onboarding_error_unsupported_subsonic)
+            } else {
+                stringResource(R.string.onboarding_error_unsupported, version)
+            }
+        }
+
+        ServerError.Other -> {
+            stringResource(R.string.onboarding_error_other)
+        }
     }
 
 @Composable

@@ -63,12 +63,16 @@ internal fun Video.toEntity() =
         tagline = tagline,
         officialRating = officialRating,
         communityRating = communityRating,
+        criticRating = criticRating,
         videoCodec = format?.codec,
         width = format?.width,
         height = format?.height,
         videoRange = format?.range?.name,
         bitrateKbps = format?.bitrateKbps,
         frameRate = format?.frameRate,
+        videoProfile = format?.profile,
+        bitDepth = format?.bitDepth,
+        aspectRatio = format?.aspectRatio,
         sizeBytes = sizeBytes,
         image = artwork.toColumns(),
         backdrop = backdrop.toColumns(),
@@ -93,6 +97,8 @@ internal fun Video.streamRows() =
             it.isDefault,
             it.isForced,
             it.isExternal,
+            it.bitrateKbps,
+            it.sampleRate,
         )
     }
 
@@ -118,6 +124,7 @@ internal fun VideoEntity.toDomain(): Video {
         tagline = tagline,
         officialRating = officialRating,
         communityRating = communityRating,
+        criticRating = criticRating,
         format =
             videoCodec?.let { codec ->
                 VideoFormat(
@@ -127,6 +134,9 @@ internal fun VideoEntity.toDomain(): Video {
                     VideoRange.entries.firstOrNull { it.name == videoRange } ?: VideoRange.Sdr,
                     bitrateKbps,
                     frameRate,
+                    videoProfile,
+                    bitDepth,
+                    aspectRatio,
                 )
             },
         sizeBytes = sizeBytes,
@@ -147,6 +157,8 @@ internal fun VideoStreamEntity.toDomain(): MediaStreamInfo? =
         title = title,
         displayTitle = displayTitle,
         channels = channels,
+        bitrateKbps = bitrateKbps,
+        sampleRate = sampleRate,
         isDefault = isDefault,
         isForced = isForced,
         isExternal = isExternal,
@@ -164,6 +176,7 @@ internal fun Series.toEntity() =
         genres = genres.joinedLines(),
         studios = studios.joinedLines(),
         communityRating = communityRating,
+        criticRating = criticRating,
         image = artwork.toColumns(),
         backdrop = backdrop.toColumns(),
         logo = logo.toColumns(),
@@ -184,6 +197,7 @@ internal fun SeriesEntity.toDomain() =
         genres = genres.splitLines(),
         studios = studios.splitLines(),
         communityRating = communityRating,
+        criticRating = criticRating,
         artwork = image.toDomain(),
         backdrop = backdrop.toDomain(ImageType.Backdrop),
         logo = logo.toDomain(ImageType.Logo),

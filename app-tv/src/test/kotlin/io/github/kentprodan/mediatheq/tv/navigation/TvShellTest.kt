@@ -228,6 +228,31 @@ class TvShellTest {
     }
 
     @Test
+    fun `the top bar, Back from the screen focuses the selected tab, Down goes back, Up returns to the tab`() {
+        show(TvMenuStyle.Top)
+        composeRule.onNodeWithText("First album").performSemanticsAction(SemanticsActions.RequestFocus)
+
+        pressBack()
+        composeRule.onNodeWithText("Home").assertIsFocused()
+
+        composeRule.onRoot().performKeyInput { pressKey(Key.DirectionDown) }
+        composeRule.onNodeWithText("First album").assertIsFocused()
+
+        composeRule.onRoot().performKeyInput { pressKey(Key.DirectionUp) }
+        composeRule.onNodeWithText("Home").assertIsFocused()
+    }
+
+    @Test
+    fun `a tab of the top bar opens its screen`() {
+        show(TvMenuStyle.Top)
+
+        composeRule.onNodeWithText("Music").performSemanticsAction(SemanticsActions.RequestFocus)
+        composeRule.onRoot().performKeyInput { pressKey(Key.DirectionCenter) }
+
+        composeRule.onNodeWithText("Library screen").assertExists()
+    }
+
+    @Test
     fun `Back in the Standard style also opens the menu on the selected entry (#520)`() {
         show(TvMenuStyle.Standard)
         composeRule.onNodeWithText("First album").performSemanticsAction(SemanticsActions.RequestFocus)

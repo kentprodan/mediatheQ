@@ -27,6 +27,7 @@ import io.github.kentprodan.mediatheq.provider.jellyfin.dto.BaseItemDto
 import io.github.kentprodan.mediatheq.provider.jellyfin.dto.MediaStreamDto
 import io.github.kentprodan.mediatheq.provider.jellyfin.dto.NameIdPairDto
 import io.github.kentprodan.mediatheq.provider.jellyfin.dto.UserItemDataDto
+import kotlin.math.roundToInt
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
@@ -130,6 +131,7 @@ internal fun BaseItemDto.toVideo(
         tagline = taglines.firstOrNull { it.isNotBlank() },
         officialRating = officialRating?.takeIf { it.isNotBlank() },
         communityRating = communityRating,
+        criticRating = criticRating?.roundToInt(),
         format = streams.firstOrNull { it.type == "Video" }?.toVideoFormat(),
         sizeBytes = source?.size,
         artwork = artwork(),
@@ -154,6 +156,7 @@ internal fun BaseItemDto.toSeries(serverId: ServerId): Series? {
         genres = genreNames(),
         studios = studioNames(),
         communityRating = communityRating,
+        criticRating = criticRating?.roundToInt(),
         officialRating = officialRating?.takeIf { it.isNotBlank() },
         artwork = artwork(),
         backdrop = backdrop(),
@@ -211,7 +214,17 @@ internal fun MediaStreamDto.toVideoFormat(): VideoFormat? {
             else -> VideoRange.Sdr
         }
     val frameRate = (realFrameRate ?: averageFrameRate)?.takeIf { it > 0f }
-    return VideoFormat(codec, width, height, range, bitRate?.let { it / 1000 }, frameRate)
+    return VideoFormat(
+        codec,
+        width,
+        height,
+        range,
+        bitRate?.let { it / 1000 },
+        frameRate,
+        profile = profile?.takeIf { it.isNotBlank() },
+        bitDepth = bitDepth?.takeIf { it > 0 },
+        aspectRatio = aspectRatio?.takeIf { it.isNotBlank() },
+    )
 }
 
 /** Audio and subtitle streams only; one without an index cannot be picked, so it is dropped. */
@@ -230,6 +243,8 @@ internal fun MediaStreamDto.toStreamInfo(): MediaStreamInfo? {
         title = title?.takeIf { it.isNotBlank() },
         displayTitle = displayTitle?.takeIf { it.isNotBlank() },
         channels = channels,
+        bitrateKbps = bitRate?.takeIf { streamType == StreamType.Audio && it > 0 }?.let { it / 1000 },
+        sampleRate = sampleRate?.takeIf { streamType == StreamType.Audio && it > 0 },
         isDefault = isDefault,
         isForced = isForced,
         isExternal = isExternal,

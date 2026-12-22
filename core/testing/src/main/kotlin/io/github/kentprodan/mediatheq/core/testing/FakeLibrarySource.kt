@@ -68,6 +68,9 @@ class FakeLibrarySource : LibrarySource {
     /** Listings (e.g. "albums") whose reported total is one more than they return, like an item lost between pages. */
     var shortListings: Set<String> = emptySet()
 
+    /** Listings that, like Subsonic's, do not know their size: one more than seen while pages come full (#251). */
+    var openEndedListings: Set<String> = emptySet()
+
     override suspend fun albumArtists(
         server: SignedInServer,
         startIndex: Int,
@@ -198,8 +201,14 @@ class FakeLibrarySource : LibrarySource {
         }
         if (calls.size == throwAt) throw thrown
         if (calls.size == failAt) return MqResult.Failure(failure)
-        val total = if (name in shortListings) all.size + 1 else all.size
-        return MqResult.Success(LibraryPage(all.drop(startIndex).take(limit), total))
+        val items = all.drop(startIndex).take(limit)
+        val total =
+            when (name) {
+                in openEndedListings -> startIndex + items.size + if (items.size >= limit) 1 else 0
+                in shortListings -> all.size + 1
+                else -> all.size
+            }
+        return MqResult.Success(LibraryPage(items, total))
     }
 
     /** What [playerExtras] and [segments] answer (#277). */

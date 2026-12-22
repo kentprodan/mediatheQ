@@ -119,6 +119,20 @@ private fun normalized(code: String): String {
     return runCatching { Locale.forLanguageTag(terminology).isO3Language }.getOrNull()?.ifEmpty { null } ?: terminology
 }
 
+/** "ron", "rum" or "ro" as the phone's word for it ("Romanian"); the code itself when unknown. */
+internal fun languageName(code: String?): String? {
+    if (code.isNullOrBlank()) return null
+    val lower = code.lowercase(Locale.ROOT)
+    val terminology = BIBLIOGRAPHIC[lower] ?: lower
+    val tag = TWO_LETTER[terminology] ?: terminology
+    return Locale.forLanguageTag(tag).getDisplayLanguage(Locale.getDefault()).ifEmpty { code }
+}
+
+/** Three-letter ISO 639-2 codes to the two-letter ones `Locale` names best. */
+private val TWO_LETTER by lazy {
+    Locale.getISOLanguages().associateBy { runCatching { Locale.forLanguageTag(it).isO3Language }.getOrDefault(it) }
+}
+
 /** ISO 639-2 bibliographic codes and their terminology twins (what `Locale` gives). */
 private val BIBLIOGRAPHIC =
     mapOf(

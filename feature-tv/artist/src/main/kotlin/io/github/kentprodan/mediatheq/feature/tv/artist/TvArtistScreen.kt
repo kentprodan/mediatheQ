@@ -54,6 +54,8 @@ import io.github.kentprodan.mediatheq.core.designsystem.tv.component.MqTvButton
 import io.github.kentprodan.mediatheq.core.designsystem.tv.component.MqTvButtonStyle
 import io.github.kentprodan.mediatheq.core.designsystem.tv.component.MqTvMessage
 import io.github.kentprodan.mediatheq.core.designsystem.tv.component.mqTvPointer
+import io.github.kentprodan.mediatheq.core.designsystem.tv.component.rememberMqTvRowState
+import io.github.kentprodan.mediatheq.core.designsystem.tv.component.rememberMqTvRowsState
 import io.github.kentprodan.mediatheq.core.designsystem.tv.focusMemory
 import io.github.kentprodan.mediatheq.core.designsystem.tv.rememberFocusMemory
 import io.github.kentprodan.mediatheq.core.model.Album
@@ -125,6 +127,7 @@ private fun Content(
     val focus = rememberFocusMemory()
     LazyColumn(
         modifier.fillMaxSize(),
+        state = rememberMqTvRowsState(),
         contentPadding = PaddingValues(bottom = 48.dp),
         verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
@@ -274,6 +277,7 @@ private fun AlbumRow(
         FirstPlace(EDGE) {
             LazyRow(
                 Modifier.fillMaxWidth().focusRestorer(),
+                state = rememberMqTvRowState(),
                 contentPadding = PaddingValues(horizontal = EDGE, vertical = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(24.dp),
             ) {

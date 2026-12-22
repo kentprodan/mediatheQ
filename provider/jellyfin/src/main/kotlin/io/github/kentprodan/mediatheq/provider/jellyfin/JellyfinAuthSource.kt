@@ -3,6 +3,7 @@ package io.github.kentprodan.mediatheq.provider.jellyfin
 import io.github.kentprodan.mediatheq.core.common.IoDispatcher
 import io.github.kentprodan.mediatheq.core.common.MqResult
 import io.github.kentprodan.mediatheq.core.model.QuickConnectCode
+import io.github.kentprodan.mediatheq.core.model.ServerId
 import io.github.kentprodan.mediatheq.core.model.ServerInfo
 import io.github.kentprodan.mediatheq.core.server.AuthSession
 import io.github.kentprodan.mediatheq.core.server.AuthSource
@@ -60,6 +61,7 @@ class JellyfinAuthSource internal constructor(
         connection: ServerConnection,
         userName: String,
         password: String,
+        existingServerId: ServerId?,
     ): MqResult<AuthSession> =
         http.post(
             connection,

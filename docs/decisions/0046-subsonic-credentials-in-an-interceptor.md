@@ -39,3 +39,11 @@ and cache keys. `getCoverArt` and `stream` are authenticated endpoints.
   local network is required anyway (ADR 0013).
 - Contract tests assert the exact form body / query of every request shape and that no URL returned by the provider
   contains `t`, `s`, `p`, `u` or `apiKey`.
+
+## Amendment (2026-12-15, #248)
+
+- Error 44 (invalid API key) is `Unauthorized`, like 40-42: a wrong key reads as wrong credentials (subsonic R3).
+- The POST form body is used only for the provider's own API calls; Coil and Media3 requests stay GET with query
+  credentials, because they may be resent with `Range` (subsonic R5). The URLs they hold still carry none.
+- Navidrome 0.65.0 ships `apiKeyAuthentication`, so API keys (#257) are no longer waiting on a release.
+

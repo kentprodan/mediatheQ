@@ -5,6 +5,7 @@ import io.github.kentprodan.mediatheq.core.data.LogoutReason
 import io.github.kentprodan.mediatheq.core.data.ServerCheck
 import io.github.kentprodan.mediatheq.core.data.SessionRepository
 import io.github.kentprodan.mediatheq.core.data.SessionState
+import io.github.kentprodan.mediatheq.core.model.ProviderKind
 import io.github.kentprodan.mediatheq.core.model.QuickConnectCode
 import io.github.kentprodan.mediatheq.core.model.ServerId
 import io.github.kentprodan.mediatheq.core.model.ServerInfo
@@ -30,14 +31,27 @@ class FakeSessionRepository : SessionRepository {
         private set
     val checkedAddresses = mutableListOf<String>()
 
-    override suspend fun checkServer(address: String) = serverCheck.also { checkedAddresses += address }
+    /** The provider kind of every check and login. */
+    val kinds = mutableListOf<ProviderKind>()
+
+    override suspend fun checkServer(
+        address: String,
+        kind: ProviderKind,
+    ) = serverCheck.also {
+        checkedAddresses += address
+        kinds += kind
+    }
 
     override suspend fun login(
         baseUrl: String,
         serverName: String,
         userName: String,
         password: String,
-    ) = login.also { if (it is MqResult.Success) session.value = SessionState.LoggedIn(serverName, userName) }
+        kind: ProviderKind,
+    ) = login
+        .also {
+            kinds += kind
+        }.also { if (it is MqResult.Success) session.value = SessionState.LoggedIn(serverName, userName) }
 
     override suspend fun isQuickConnectEnabled(baseUrl: String) = quickConnectEnabled
 

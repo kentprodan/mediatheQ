@@ -180,6 +180,14 @@ class SettingsScreenTest {
     }
 
     @Test
+    fun `a server with whole stars only offers no half stars`() {
+        show(SettingsPage.Interface, SettingsUiState.Content(library = LibraryPreferences(halfStarsAvailable = false)))
+        scrollTo("Whole stars")
+
+        composeRule.onNodeWithText("Half stars").assertDoesNotExist()
+    }
+
+    @Test
     fun `playback opens the output settings, and back works`() {
         show(SettingsPage.Playback)
 

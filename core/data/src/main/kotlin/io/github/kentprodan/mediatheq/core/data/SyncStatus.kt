@@ -1,6 +1,7 @@
 package io.github.kentprodan.mediatheq.core.data
 
 import io.github.kentprodan.mediatheq.core.common.MqError
+import io.github.kentprodan.mediatheq.core.model.SyncStep
 import kotlin.time.Instant
 
 /** Progress of the library sync, for screens and pull-to-refresh. */
@@ -13,11 +14,12 @@ sealed interface SyncStatus {
         override val lastSyncedAt: Instant?,
     ) : SyncStatus
 
-    /** Fetching [step]; [fetched] of [total] items of that step so far. */
+    /** Fetching [step]; [fetched] of [total] items of that step so far ([total] only a guess when not [totalKnown]). */
     data class Running(
         val step: SyncStep,
         val fetched: Int,
         val total: Int,
+        val totalKnown: Boolean = true,
     ) : SyncStatus {
         override val lastSyncedAt: Instant? get() = null
     }
@@ -27,19 +29,4 @@ sealed interface SyncStatus {
         val error: MqError,
         override val lastSyncedAt: Instant?,
     ) : SyncStatus
-}
-
-/** The parts of a full sync, in order; the video steps (#270) run only with `ServerCapabilities.video`. */
-enum class SyncStep {
-    AlbumArtists,
-    Albums,
-    Tracks,
-    Playlists,
-    PlaylistEntries,
-    Movies,
-    Series,
-    Seasons,
-    Episodes,
-    Collections,
-    CollectionItems,
 }

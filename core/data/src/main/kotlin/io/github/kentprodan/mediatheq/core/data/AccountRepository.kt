@@ -1,5 +1,6 @@
 package io.github.kentprodan.mediatheq.core.data
 
+import io.github.kentprodan.mediatheq.core.model.ProviderKind
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -63,4 +64,8 @@ data class Account(
     val alternateUrls: List<String> = emptyList(),
     /** The user's picture on the server (#556), `null` when the server kind has none. */
     val imageUrl: String? = null,
+    /** The kind of server (Jellyfin or Subsonic), read from its server id. */
+    val provider: ProviderKind = ProviderKind.Jellyfin,
+    /** What the server cannot do, for Settings -> Servers (#256). */
+    val gaps: List<ServerGap> = emptyList(),
 )

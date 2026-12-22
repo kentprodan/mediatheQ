@@ -149,6 +149,17 @@ class PlaylistScreenTest {
     }
 
     @Test
+    fun `a read-only playlist offers no edits`() {
+        val actions = mutableListOf<PlaylistAction>()
+        val readOnly = content.copy(playlist = content.playlist.copy(readOnly = true))
+        show(readOnly, actions)
+
+        composeRule.onNodeWithContentDescription("More options for Drum").performClick()
+        listOf("Rename", "Delete playlist", "Edit").forEach { composeRule.onNodeWithText(it).assertDoesNotExist() }
+        assertThat(readOnly.canEdit).isFalse()
+    }
+
+    @Test
     fun `Resume shows once the playlist was played from here, and a hidden button moves to More`() {
         val actions = mutableListOf<PlaylistAction>()
         val resumed = content.copy(resume = ResumePoint(items[0].track.id, 30.seconds))

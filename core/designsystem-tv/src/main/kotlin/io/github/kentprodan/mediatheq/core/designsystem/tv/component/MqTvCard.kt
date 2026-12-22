@@ -1,7 +1,17 @@
 package io.github.kentprodan.mediatheq.core.designsystem.tv.component
 
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -10,9 +20,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -78,8 +95,12 @@ fun MqTvCard(
     width: Dp = style.width,
     image: @Composable () -> Unit,
 ) {
-    val scale = CardDefaults.scale(focusedScale = FOCUSED_SCALE)
-    val border = focusBorder()
+    // The focus scale is this card's own (focusLook), drawn without recomposing; tv-material's would recompose per frame.
+    val scale = CardScale.None
+    // Classic, Compact and Wide classic: the card's own focus drives its pulsing outline.
+    val source = remember { MutableInteractionSource() }
+    val border = CardDefaults.border(focusedBorder = Border.None)
+    val colors = translucentColors()
     // Standard and Wide standard keep their text outside the focusable card: the card itself carries it for
     // TalkBack, and the visible text is left out of the semantics.
     val outside = style == MqTvCardStyle.Standard || style == MqTvCardStyle.WideStandard
@@ -116,7 +137,7 @@ fun MqTvCard(
     when (style) {
         MqTvCardStyle.Standard -> {
             StandardCardContainer(
-                imageCard = { source -> ImageCard(label, onClick, onLongClick, scale, border, source, picture) },
+                imageCard = { source -> ImageCard(label, onClick, onLongClick, scale, source, picture) },
                 title = titleText,
                 modifier = sized,
                 subtitle = subtitleText,
@@ -126,9 +147,11 @@ fun MqTvCard(
         MqTvCardStyle.Classic -> {
             ClassicCard(
                 onClick = onClick,
+                interactionSource = source,
+                colors = colors,
                 image = { picture() },
                 title = titleText,
-                modifier = sized.mqTvPointer(),
+                modifier = sized.mqTvPointer().focusLook(source),
                 onLongClick = onLongClick,
                 subtitle = subtitleText,
                 scale = scale,
@@ -139,9 +162,11 @@ fun MqTvCard(
         MqTvCardStyle.Compact -> {
             CompactCard(
                 onClick = onClick,
+                interactionSource = source,
+                colors = colors,
                 image = { picture() },
                 title = titleText,
-                modifier = sized.mqTvPointer(),
+                modifier = sized.mqTvPointer().focusLook(source),
                 onLongClick = onLongClick,
                 subtitle = subtitleText,
                 scale = scale,
@@ -151,7 +176,7 @@ fun MqTvCard(
 
         MqTvCardStyle.WideStandard -> {
             WideCardContainer(
-                imageCard = { source -> ImageCard(label, onClick, onLongClick, scale, border, source, picture) },
+                imageCard = { source -> ImageCard(label, onClick, onLongClick, scale, source, picture) },
                 title = titleText,
                 modifier = sized,
                 subtitle = subtitleText,
@@ -161,9 +186,11 @@ fun MqTvCard(
         MqTvCardStyle.WideClassic -> {
             WideClassicCard(
                 onClick = onClick,
+                interactionSource = source,
+                colors = colors,
                 image = { picture() },
                 title = titleText,
-                modifier = sized.mqTvPointer(),
+                modifier = sized.mqTvPointer().focusLook(source),
                 onLongClick = onLongClick,
                 subtitle = subtitleText,
                 scale = scale,
@@ -179,15 +206,14 @@ private fun ImageCard(
     onClick: () -> Unit,
     onLongClick: (() -> Unit)?,
     scale: CardScale,
-    border: CardBorder,
     source: MutableInteractionSource,
     picture: @Composable () -> Unit,
 ) = Card(
     onClick = onClick,
-    modifier = Modifier.mqTvPointer().semantics { contentDescription = label },
+    modifier = Modifier.mqTvPointer().focusLook(source).semantics { contentDescription = label },
     onLongClick = onLongClick,
     scale = scale,
-    border = border,
+    border = CardDefaults.border(focusedBorder = Border.None),
     interactionSource = source,
 ) { picture() }
 
@@ -224,10 +250,62 @@ private fun ContentBlock(
     }
 }
 
+/**
+ * The focus look (#517, owner 2026-12-14): the card grows 1.05x and its thin white outline breathes, bright, then dimmer,
+ * and back, as on Google TV. Both are read only while drawing: tv-material's scale and a Border fixed at composition
+ * recomposed the card on every frame of the animation (a pulsing Border: forever).
+ */
 @Composable
-private fun focusBorder(): CardBorder =
-    CardDefaults.border(
-        focusedBorder = Border(BorderStroke(FOCUS_BORDER, Color.White), shape = MaterialTheme.shapes.medium),
+private fun Modifier.focusLook(source: InteractionSource): Modifier {
+    val focused by source.collectIsFocusedAsState()
+    val pressed by source.collectIsPressedAsState()
+    // tv-material's timings (SurfaceScaleTokens): grow on focus, shrink slower on leaving, quick on a press.
+    val grow =
+        animateFloatAsState(
+            if (focused && !pressed) FOCUSED_SCALE else 1f,
+            tween(
+                when {
+                    pressed -> PRESS_MILLIS
+                    focused -> FOCUS_MILLIS
+                    else -> UNFOCUS_MILLIS
+                },
+                easing = SCALE_EASING,
+            ),
+            label = "focusScale",
+        )
+    // Scaled while drawing, not by a layer: a layer would also grow the bounds the focus brings into view, and Home's
+    // rows would scroll a few pixels differently.
+    val scaled =
+        drawWithContent {
+            val s = grow.value
+            scale(s, s) { this@drawWithContent.drawContent() }
+        }
+    if (!focused) return scaled
+    val pulse =
+        rememberInfiniteTransition(label = "focusPulse").animateFloat(
+            1f,
+            PULSE_LOW,
+            infiniteRepeatable(tween(PULSE_MILLIS), RepeatMode.Reverse),
+            label = "focusPulse",
+        )
+    val shape = MaterialTheme.shapes.medium
+    // Inside the scaled drawing, so it grows with the card; outline and stroke built once per size.
+    return scaled.drawWithCache {
+        val outline = shape.createOutline(size, layoutDirection, this)
+        val stroke = Stroke(FOCUS_BORDER.toPx())
+        onDrawWithContent {
+            drawContent()
+            drawOutline(outline, Color.White, alpha = pulse.value, style = stroke)
+        }
+    }
+}
+
+/** Translucent cards (owner 2026-12-14): the page's color shows through, as on Google TV. */
+@Composable
+private fun translucentColors() =
+    CardDefaults.colors(
+        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+        focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.75f),
     )
 
 // Guideline widths (#507): 124 dp for six cards per screen, 268 dp for three.
@@ -241,3 +319,11 @@ private val STANDARD_GAP = 8.dp
 private val INNER_PADDING = 12.dp
 private val WIDE_PADDING_H = 16.dp
 private val FOCUS_BORDER = 2.dp
+private const val PULSE_LOW = 0.35f
+private const val PULSE_MILLIS = 1000
+
+// tv-material's focus scale timings (SurfaceScaleTokens).
+private const val FOCUS_MILLIS = 300
+private const val UNFOCUS_MILLIS = 500
+private const val PRESS_MILLIS = 120
+private val SCALE_EASING = CubicBezierEasing(0f, 0f, 0.2f, 1f)

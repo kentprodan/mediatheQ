@@ -8,6 +8,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
 import io.github.kentprodan.mediatheq.core.common.MqError
 import io.github.kentprodan.mediatheq.core.data.HomeItems
+import io.github.kentprodan.mediatheq.core.data.SyncStatus
 import io.github.kentprodan.mediatheq.core.designsystem.preview.MqPreviews
 import io.github.kentprodan.mediatheq.core.designsystem.preview.MqRoPreview
 import io.github.kentprodan.mediatheq.core.designsystem.theme.MediatheqTheme
@@ -17,6 +18,7 @@ import io.github.kentprodan.mediatheq.core.model.HomeSection
 import io.github.kentprodan.mediatheq.core.model.HomeSectionSettings
 import io.github.kentprodan.mediatheq.core.model.MediaId
 import io.github.kentprodan.mediatheq.core.model.ServerId
+import io.github.kentprodan.mediatheq.core.model.SyncStep
 import io.github.kentprodan.mediatheq.core.model.UserData
 import io.github.kentprodan.mediatheq.core.model.Video
 import io.github.kentprodan.mediatheq.core.model.VideoKind
@@ -325,3 +327,19 @@ fun ProfilesScreenshot() =
             )
         }
     }
+
+/** Under the pull to refresh indicator: the pulled sync's step and counts, "Syncing…" before it reports any. */
+@PreviewTest
+@MqPreviews
+@Composable
+fun SyncProgressPillScreenshot() {
+    MediatheqTheme {
+        Surface {
+            androidx.compose.foundation.layout.Column {
+                SyncProgressPill(SyncStatus.Running(SyncStep.Tracks, 1200, 5690))
+                SyncProgressPill(SyncStatus.Running(SyncStep.Tracks, 3000, 3001, totalKnown = false))
+                SyncProgressPill(null)
+            }
+        }
+    }
+}

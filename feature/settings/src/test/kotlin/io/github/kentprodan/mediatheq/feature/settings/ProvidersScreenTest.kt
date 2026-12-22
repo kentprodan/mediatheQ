@@ -15,6 +15,7 @@ import androidx.compose.ui.test.performClick
 import com.google.common.truth.Truth.assertThat
 import io.github.kentprodan.mediatheq.core.data.Account
 import io.github.kentprodan.mediatheq.core.designsystem.theme.MediatheqTheme
+import io.github.kentprodan.mediatheq.core.model.ProviderKind
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -28,7 +29,15 @@ class ProvidersScreenTest {
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
     private val home = Account("mediatheq.db", "Home", "Ana", "http://nas:8096", active = true)
-    private val office = Account("mediatheq-2.db", "Office", "Bo", "https://office.org", active = false)
+    private val office =
+        Account(
+            "mediatheq-2.db",
+            "Office",
+            "Bo",
+            "https://office.org",
+            active = false,
+            provider = ProviderKind.Subsonic,
+        )
     private val actions = mutableListOf<ProvidersAction>()
     private val events = mutableListOf<String>()
 
@@ -38,7 +47,7 @@ class ProvidersScreenTest {
                 ProvidersScreen(
                     state,
                     { actions += it },
-                    onAdd = { events += "add" },
+                    onAdd = { events += "add $it" },
                     onSignInAgain = { events += "again ${it.id}" },
                     onBack = { events += "back" },
                 )
@@ -53,6 +62,8 @@ class ProvidersScreenTest {
         composeRule.onNodeWithText("Ana · http://nas:8096").assertExists()
         composeRule.onNodeWithText("Bo · https://office.org").assertExists()
         composeRule.onAllNodesWithText("Active").assertCountEquals(1)
+        composeRule.onNodeWithText("Jellyfin").assertExists()
+        composeRule.onNodeWithText("Navidrome").assertExists()
     }
 
     @Test
@@ -135,13 +146,13 @@ class ProvidersScreenTest {
     }
 
     @Test
-    fun `add opens the provider picker, Jellyfin goes on to sign in`() {
-        show()
+    fun `add opens the provider picker, the picked kind goes on to sign in`() {
+        show(ProvidersUiState.Content(emptyList()))
 
         composeRule.onNodeWithText("Add media provider").performClick()
-        composeRule.onNodeWithText("Jellyfin").performClick()
+        composeRule.onNodeWithText("Navidrome").performClick()
 
-        assertThat(events).containsExactly("add")
+        assertThat(events).containsExactly("add Subsonic")
     }
 
     @Test

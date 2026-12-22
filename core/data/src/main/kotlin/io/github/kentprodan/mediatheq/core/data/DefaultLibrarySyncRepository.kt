@@ -30,6 +30,7 @@ import io.github.kentprodan.mediatheq.core.datastore.StoredAccount
 import io.github.kentprodan.mediatheq.core.datastore.StoredSyncRecord
 import io.github.kentprodan.mediatheq.core.model.AppMode
 import io.github.kentprodan.mediatheq.core.model.MediaId
+import io.github.kentprodan.mediatheq.core.model.SyncStep
 import io.github.kentprodan.mediatheq.core.model.Video
 import io.github.kentprodan.mediatheq.core.model.VideoKind
 import io.github.kentprodan.mediatheq.core.server.LibraryPage
@@ -490,7 +491,8 @@ class DefaultLibrarySyncRepository
                 next = step to 0
                 syncDao.stagePage(state.at(next)) { clearStaging(step) }
             }
-            mutableStatus.value = SyncStatus.Running(step, minOf(nextIndex, value.totalCount), value.totalCount)
+            mutableStatus.value =
+                SyncStatus.Running(step, minOf(nextIndex, value.totalCount), value.totalCount, value.totalKnown)
             return MqResult.Success(next)
         }
 

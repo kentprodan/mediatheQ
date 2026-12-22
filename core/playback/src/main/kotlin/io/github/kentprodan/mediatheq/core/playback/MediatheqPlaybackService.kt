@@ -609,12 +609,14 @@ class MediatheqPlaybackService : MediaLibraryService() {
                     val lyricsChanged = it.behavior.bluetoothLyrics != audio.behavior.bluetoothLyrics
                     val buttonsChanged = it.notificationButtons != audio.notificationButtons
                     val crossfadeChanged = it.transitions.crossfadeMs != audio.transitions.crossfadeMs
+                    val offloadChanged = it.behavior.batterySaving != audio.behavior.batterySaving
                     audio = it
                     if (crossfadeChanged && ::crossfader.isInitialized) {
                         crossfader.onSettingsChanged()
                         // Crossfade on means no offload (#219).
                         audioOutput.refresh("crossfade")
                     }
+                    if (offloadChanged && ::audioOutput.isInitialized) audioOutput.refresh("battery saving")
                     if (behaviorChanged) queuePlayer.onBehaviorChanged()
                     // Bluetooth lyrics also hide the queue from the platform session (ADR 0034).
                     if (buttonsChanged || lyricsChanged) refreshButtons()
@@ -974,7 +976,7 @@ class MediatheqPlaybackService : MediaLibraryService() {
                 playingVideo = { player.currentMediaItem?.isVideo() == true },
                 currentGains = { player.currentMediaItem?.gains() ?: ItemGains(null, null) },
                 offloadBroken = { offloadBroken },
-                crossfadeOn = { audio.transitions.crossfadeMs > 0 },
+                offloadOff = { audio.transitions.crossfadeMs > 0 || !audio.behavior.batterySaving },
                 floatPipeline = FloatOutputProbe.supported,
                 port = usbAudio,
                 currentFormat = {

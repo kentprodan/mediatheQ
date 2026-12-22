@@ -46,6 +46,8 @@ import io.github.kentprodan.mediatheq.core.designsystem.tv.FocusMemory
 import io.github.kentprodan.mediatheq.core.designsystem.tv.MqTvIcons
 import io.github.kentprodan.mediatheq.core.designsystem.tv.component.MqTvListItem
 import io.github.kentprodan.mediatheq.core.designsystem.tv.component.MqTvTextField
+import io.github.kentprodan.mediatheq.core.designsystem.tv.component.rememberMqTvRowState
+import io.github.kentprodan.mediatheq.core.designsystem.tv.component.rememberMqTvRowsState
 import io.github.kentprodan.mediatheq.core.designsystem.tv.focusMemory
 import io.github.kentprodan.mediatheq.core.designsystem.tv.rememberFocusMemory
 import io.github.kentprodan.mediatheq.core.model.Artist
@@ -206,6 +208,7 @@ private fun Rows(
     }
     LazyColumn(
         modifier,
+        state = rememberMqTvRowsState(),
         contentPadding = PaddingValues(bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
@@ -302,6 +305,7 @@ private fun LazyListScope.row(
             FirstPlace(EDGE) {
                 LazyRow(
                     Modifier.fillMaxWidth(),
+                    state = rememberMqTvRowState(),
                     contentPadding = PaddingValues(horizontal = EDGE, vertical = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(24.dp),
                     content = cards,

@@ -26,6 +26,8 @@ enum class RatingMode { WholeStars, HalfStars, Off }
 
 /** Validated Library and display preferences. */
 data class LibraryPreferences(
+    /** The active server keeps half stars; else [ratingMode] is never [RatingMode.HalfStars] (#253). */
+    val halfStarsAvailable: Boolean = true,
     val albumColumns: Int = DEFAULT_ALBUM_COLUMNS,
     /** The Genres list as a grid of covers (the album columns), else rows (#130). */
     val genresGrid: Boolean = false,

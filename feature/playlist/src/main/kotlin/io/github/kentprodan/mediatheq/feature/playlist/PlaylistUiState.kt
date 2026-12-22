@@ -45,8 +45,11 @@ sealed interface PlaylistUiState {
         /** Whether [button] shows in the header (else it is in More). */
         fun shows(button: PlaylistButton): Boolean = button !in page.hiddenButtons
 
-        /** No moves or removals while just-added tracks wait for their server entry ids. */
-        val canEdit: Boolean get() = items.none { it.isPending }
+        /**
+         * No moves or removals in a read-only playlist (#254), nor while just-added tracks wait for their server entry
+         * ids.
+         */
+        val canEdit: Boolean get() = !playlist.readOnly && items.none { it.isPending }
 
         val duration: Duration get() = items.fold(Duration.ZERO) { total, item -> total + item.track.duration }
     }

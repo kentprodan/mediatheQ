@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The daily build prints its log to logcat, so a test on the phone can be followed over adb. -->
+    <bool name="mq_log_to_logcat">true</bool>
+</resources>

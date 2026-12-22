@@ -37,18 +37,23 @@ import androidx.compose.ui.semantics.semantics
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.kentprodan.mediatheq.core.data.Account
+import io.github.kentprodan.mediatheq.core.data.ServerGap
 import io.github.kentprodan.mediatheq.core.designsystem.component.MqDialog
 import io.github.kentprodan.mediatheq.core.designsystem.component.mqReorderHandle
 import io.github.kentprodan.mediatheq.core.designsystem.component.mqReorderItem
 import io.github.kentprodan.mediatheq.core.designsystem.component.rememberMqReorderState
 import io.github.kentprodan.mediatheq.core.designsystem.icon.MqIcons
 import io.github.kentprodan.mediatheq.core.designsystem.theme.MediatheqSpacing
+import io.github.kentprodan.mediatheq.core.model.ProviderKind
 import io.github.kentprodan.mediatheq.core.ui.MqMenuItem
 import io.github.kentprodan.mediatheq.core.ui.OverflowMenu
+import io.github.kentprodan.mediatheq.core.ui.ProviderPickerDialog
+import io.github.kentprodan.mediatheq.core.ui.icon
+import io.github.kentprodan.mediatheq.core.ui.label
 
 @Composable
 internal fun ProvidersRoute(
-    onAdd: () -> Unit,
+    onAdd: (ProviderKind) -> Unit,
     onSignInAgain: (Account) -> Unit,
     onBack: () -> Unit,
     viewModel: ProvidersViewModel = hiltViewModel(),
@@ -69,7 +74,7 @@ internal fun ProvidersRoute(
 fun ProvidersScreen(
     state: ProvidersUiState,
     onAction: (ProvidersAction) -> Unit,
-    onAdd: () -> Unit,
+    onAdd: (ProviderKind) -> Unit,
     onSignInAgain: (Account) -> Unit,
     onBack: () -> Unit,
     onOpenSync: () -> Unit = {},
@@ -105,6 +110,7 @@ fun ProvidersScreen(
         itemsIndexed(rows, key = { _, account -> account.id }) { index, account ->
             ProviderRow(
                 account = account,
+                version = content.versions[account.id],
                 index = index,
                 count = rows.size,
                 onMove = { to ->
@@ -150,7 +156,7 @@ fun ProvidersScreen(
         ProviderPickerDialog(
             onPick = {
                 picking = false
-                onAdd()
+                onAdd(it)
             },
         ) { picking = false }
     }
@@ -168,10 +174,14 @@ fun ProvidersScreen(
     }
 }
 
-/** One account: drag handle, server icon, name, "user · address", Active; a menu; Move up / Move down for TalkBack. */
+/**
+ * One account: drag handle, server icon, name, "user · address", the server kind and [version], what the server cannot
+ * do, Active; a menu; Move up / Move down for TalkBack.
+ */
 @Composable
 internal fun ProviderRow(
     account: Account,
+    version: String?,
     index: Int,
     count: Int,
     onMove: (to: Int) -> Unit,
@@ -205,7 +215,7 @@ internal fun ProviderRow(
         ) {
             // A drag handle, not a button: the custom actions move the row for TalkBack.
             Icon(MqIcons.DragHandle, contentDescription = null, handle)
-            Icon(MqIcons.Lan, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            Icon(account.provider.icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
             Column(Modifier.weight(1f).padding(vertical = MediatheqSpacing.s)) {
                 Text(account.serverName, style = MaterialTheme.typography.bodyLarge)
                 Text(
@@ -213,6 +223,18 @@ internal fun ProviderRow(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                Text(
+                    listOfNotNull(stringResource(account.provider.label), version).joinToString(" "),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                account.gaps.forEach { gap ->
+                    Text(
+                        stringResource(gap.sentence),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 if (account.active) {
                     Text(
                         stringResource(R.string.settings_providers_active),
@@ -332,31 +354,6 @@ internal fun RemoveAccountBody(
 }
 
 @Composable
-private fun ProviderPickerDialog(
-    onPick: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    MqDialog(
-        title = stringResource(R.string.settings_providers_add),
-        confirmLabel = null,
-        onConfirm = {},
-        dismissLabel = stringResource(R.string.settings_cancel),
-        onDismiss = onDismiss,
-    ) { ProviderPickerBody(onPick) }
-}
-
-/** The providers the app supports: Jellyfin for now (others appear when their providers exist). */
-@Composable
-internal fun ProviderPickerBody(onPick: () -> Unit) {
-    ListItem(
-        headlineContent = { Text(stringResource(R.string.settings_providers_jellyfin)) },
-        leadingContent = { Icon(MqIcons.Lan, contentDescription = null) },
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        modifier = Modifier.clickable(role = Role.Button, onClick = onPick),
-    )
-}
-
-@Composable
 private fun EditAddressDialog(
     current: String,
     alternates: List<String>,
@@ -427,3 +424,14 @@ private val AddressError.message: Int
         }
 
 private val OTHERS_HINT = R.string.settings_providers_other_addresses_hint
+
+/** One sentence per thing the server cannot do (#256). */
+private val ServerGap.sentence: Int
+    get() =
+        when (this) {
+            ServerGap.LiveUpdates -> R.string.settings_providers_gap_live
+            ServerGap.SyncedLyrics -> R.string.settings_providers_gap_synced_lyrics
+            ServerGap.HalfStars -> R.string.settings_providers_gap_half_stars
+            ServerGap.AtmosInfo -> R.string.settings_providers_gap_atmos
+            ServerGap.ConversionSeek -> R.string.settings_providers_gap_seek
+        }

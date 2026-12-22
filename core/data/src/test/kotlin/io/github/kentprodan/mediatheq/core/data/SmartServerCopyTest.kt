@@ -37,6 +37,16 @@ class SmartServerCopyTest {
         }
 
     @Test
+    fun `several moves each start from where the last one left the playlist`() =
+        runTest {
+            playlists.items.value = mapOf(copy to entries("a", "b", "c"))
+
+            mirror(playlists, copy, listOf("c", "b", "a").map(::id))
+
+            assertThat(onServer()).containsExactly("c", "b", "a").inOrder()
+        }
+
+    @Test
     fun `a refresh with no changes sends nothing`() =
         runTest {
             playlists.items.value = mapOf(copy to entries("a", "b"))

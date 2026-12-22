@@ -61,13 +61,18 @@ class TvHomeScreenTest {
             ),
         )
 
-    private fun show(state: TvHomeUiState = twoRows) {
+    private fun show(
+        state: TvHomeUiState = twoRows,
+        // The carousel is on the Music page's Home only (owner 2026-12-14).
+        music: Boolean = state is TvHomeUiState.Content && state.carousel != TvCarousel.Off,
+    ) {
         composeRule.setContent {
             MediatheqTvTheme {
                 TvHomeScreen(
                     state,
                     { actions += it },
                     TvHomeNavigation(onOpenAlbum = { opened += it }, onOpenArtist = { opened += it }),
+                    music = music,
                 )
             }
         }
@@ -275,7 +280,7 @@ class TvHomeScreenTest {
                 Row {
                     // Stands in for the menu at the left of the screen.
                     MqTvButton("Menu", {})
-                    TvHomeScreen(withCarousel, { actions += it }, TvHomeNavigation())
+                    TvHomeScreen(withCarousel, { actions += it }, TvHomeNavigation(), music = true)
                 }
             }
         }

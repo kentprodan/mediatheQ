@@ -6,6 +6,16 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 ## [Unreleased]
 
 ### Added
+- Home: the pull to refresh indicator shows only after a pull, stays until that sync ends, and says what it syncs ("Tracks: 1200 of 5690"; only "Tracks: 3000" on Navidrome, which does not say its total). The TV's first sync screen and Settings say it the same way. A sync that starts by itself no longer shows it.
+- Settings -> Servers: each server shows its kind and version (Navidrome 0.65.0) and what it cannot do. Sign in again fills in the user name. The Sync manager no longer shows a Navidrome server as offline.
+- Settings -> Playback -> Playback: Battery saving playback (offload), on by default. Off, the processor decodes instead of the phone's audio chip: a little more battery, no click when seeking or pausing.
+- Navidrome Now Playing follows the app: pause, seeking and the position show on the server, which counts the play itself once half the track (or 4 minutes) was heard. A Navidrome account no longer shows the Music / Video / Both menu.
+- Navidrome downloads and offline mode: albums, playlists and tracks download as originals or one Opus file at the chosen quality, with their covers, and play without a network; automatic downloads of favorites work too. A Navidrome library syncs again when the app comes back after 15 minutes or more, since Navidrome sends no live updates.
+- Navidrome playlists: create, rename, delete, add tracks, remove and reorder them; other users' and Navidrome's smart playlists play but cannot be edited.
+- Navidrome favorites, ratings and lyrics: hearts and whole-star ratings of tracks, albums and artists go to the server (offline changes wait as on Jellyfin), and synced lyrics from the server show in Now Playing.
+- Navidrome playback: tracks play as their original files on Wi-Fi and as Opus at the chosen quality on mobile data or when the phone cannot play the file; plays show in Navidrome's Now Playing and count on the server once half the track (or 4 minutes) was heard.
+- Navidrome library: a Navidrome account syncs its artists, albums, tracks, genres, labels and playlists with covers, and shows them in Home, Library, Search and every page like a Jellyfin library.
+- Navidrome sign-in: Add media provider (and the first start) asks Jellyfin or Navidrome, then the address, user and password; the accounts list says which kind each one is. Navidrome accounts have no Quick Connect.
 - TV player: Audio, Subtitles and Playback details are icon buttons in the player bar; audio and subtitles open side panels on the right (the subtitles one also holds Second subtitles and Subtitle timing). Playback details shows what the player decided over the picture (video and its decoder, frame rate stated, measured and on the display, sound and how it leaves, dropped frames, buffer, subtitles), and the app log keeps one line per change.
 - Two subtitle tracks at once, for learning a language: pick Second subtitles in the tracks menu and a second language shows at the top of the picture, kept for the next episodes (text subtitles: SRT, WebVTT, TTML).
 - Subtitles can be moved earlier or later in 0.1 s steps, up to 5 s, from the player's Subtitle timing (TV) or the tracks sheet (phone); each movie and episode remembers its own timing.

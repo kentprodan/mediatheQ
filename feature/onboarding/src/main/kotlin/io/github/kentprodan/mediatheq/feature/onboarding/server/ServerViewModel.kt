@@ -2,26 +2,30 @@ package io.github.kentprodan.mediatheq.feature.onboarding.server
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.kentprodan.mediatheq.core.common.MqError
 import io.github.kentprodan.mediatheq.core.data.ServerCheck
 import io.github.kentprodan.mediatheq.core.data.SessionRepository
 import io.github.kentprodan.mediatheq.core.data.SessionState
+import io.github.kentprodan.mediatheq.core.model.ProviderKind
 import io.github.kentprodan.mediatheq.core.navigation.OnboardingLoginKey
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
-@HiltViewModel
+@HiltViewModel(assistedFactory = ServerViewModel.Factory::class)
 class ServerViewModel
-    @Inject
+    @AssistedInject
     constructor(
+        @Assisted private val provider: ProviderKind,
         private val sessionRepository: SessionRepository,
     ) : ViewModel() {
-        private val form = MutableStateFlow(ServerUiState())
+        private val form = MutableStateFlow(ServerUiState(provider = provider))
 
         val uiState: StateFlow<ServerUiState> = form.asStateFlow()
 
@@ -45,11 +49,14 @@ class ServerViewModel
             if (form.value.checking) return
             form.update { it.copy(checking = true, error = null) }
             viewModelScope.launch {
-                val check = sessionRepository.checkServer(form.value.address)
+                val check = sessionRepository.checkServer(form.value.address, provider)
                 form.update {
                     when (check) {
                         is ServerCheck.Supported -> {
-                            it.copy(checking = false, nextKey = OnboardingLoginKey(check.baseUrl, check.info.name))
+                            it.copy(
+                                checking = false,
+                                nextKey = OnboardingLoginKey(check.baseUrl, check.info.name, provider = provider),
+                            )
                         }
 
                         else -> {
@@ -58,6 +65,11 @@ class ServerViewModel
                     }
                 }
             }
+        }
+
+        @AssistedFactory
+        interface Factory {
+            fun create(provider: ProviderKind): ServerViewModel
         }
     }
 
@@ -87,7 +99,7 @@ private fun ServerCheck.toError(): ServerError =
         is ServerCheck.Failed -> {
             when (error) {
                 MqError.Network -> ServerError.Unreachable
-                is MqError.Unknown -> ServerError.NotJellyfin
+                is MqError.Unknown -> ServerError.NotThisProvider
                 else -> ServerError.Other
             }
         }

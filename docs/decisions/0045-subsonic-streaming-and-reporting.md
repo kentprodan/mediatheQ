@@ -35,3 +35,11 @@ request and a second decision model for the same three cases. Reporting on Subso
 - Converted streams on Subsonic do not seek (the player shows the state it already has for `canSeek = false`).
 - A server-side Max Bitrate per player (Navidrome Settings -> Players) can lower the quality below the request; the
   app shows the requested quality and the `subsonic` skill documents the setting.
+
+## Amendment (2026-12-15, owner)
+
+The owner asked that pause and seek show on Navidrome's Now Playing. Reporting now uses OpenSubsonic `reportPlayback`
+(`playbackReport` extension, read once per address from `getOpenSubsonicExtensions`): `playing` / `paused` with the
+position on start, pause, seek, resume and the progress tick, and `stopped` with `ignoreScrobble` set unless the play
+counts (half the track or 4 minutes, not failed). The scrobble pair stays for servers without the extension.
+

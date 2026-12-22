@@ -1,6 +1,6 @@
 # Plan: Servers 1 · Navidrome
 
-- Status: Proposed (owner approval pending)
+- Status: Accepted (2026-11-11); done 2026-12-15 (#248-#256)
 - Date: 2026-11-11
 - Milestone: `Servers 1 · Navidrome` (ADR 0025, order 6)
 - Issue drafts: [servers1-issues.md](servers1-issues.md). ADRs: 0042-0046 (Proposed).
@@ -159,7 +159,7 @@ Owner answers (2026-11-11): every recommended decision in section 9 is accepted 
 
 1. Answered: the owner has (or will have) a Navidrome of their own. Fixtures still come from the pinned test server (no personal data); the manual tests also run against the owner's server.
 2. Answered: yes, sync at app start when stale for both providers.
-3. Progress reporting through `reportPlayback` (`playbackReport` extension, in 0.64.2): wanted in Servers 1 for Navidrome's Now Playing view? Plan: no, scrobble only; `reportPlayback` is a one-issue follow-up.
+3. Progress reporting through `reportPlayback` (`playbackReport` extension, in 0.64.2): wanted in Servers 1 for Navidrome's Now Playing view? Plan: no, scrobble only; `reportPlayback` is a one-issue follow-up. Changed 2026-12-15 after the manual test: the owner wants pause and seek on Now Playing, so `reportPlayback` is used where the server lists it (ADR 0045 amendment).
 4. Quality label when Navidrome caps the bitrate server-side: show the requested quality (plan) or fetch `getNowPlaying` to read the real one? Plan: requested quality; the skill documents the Players page.
 5. Should the Subsonic login screen offer the plain "password in the request" fallback (`p`) for servers that refuse token auth (error 41, LDAP users)? Plan: no; show error 41's `helpUrl` text and stop.
 6. API keys (S10, optional) in Servers 1 or when a stable Navidrome ships them? Plan: draft the issue, start it only after a release with `apiKeyAuthentication`.

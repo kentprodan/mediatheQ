@@ -28,6 +28,7 @@ import io.github.kentprodan.mediatheq.core.model.Season
 import io.github.kentprodan.mediatheq.core.model.Series
 import io.github.kentprodan.mediatheq.core.model.ServerId
 import io.github.kentprodan.mediatheq.core.model.StreamType
+import io.github.kentprodan.mediatheq.core.model.SyncStep
 import io.github.kentprodan.mediatheq.core.model.Track
 import io.github.kentprodan.mediatheq.core.model.Video
 import io.github.kentprodan.mediatheq.core.model.VideoCollection
@@ -63,6 +64,7 @@ import org.junit.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 class DefaultLibrarySyncRepositoryTest {
@@ -177,6 +179,42 @@ class DefaultLibrarySyncRepositoryTest {
             assertThat(database.rows("SELECT name, is_album_artist FROM artist ORDER BY id"))
                 .containsExactly(listOf("Subcarpați", "1"), listOf("Guest", "0"))
             assertThat(repository.status.value).isEqualTo(SyncStatus.Idle(clock.now))
+        }
+
+    @Test
+    fun `catching up syncs a library never synced or synced over 15 minutes ago, not one synced 14 minutes ago`() =
+        runTest(dispatcher) {
+            fillSource()
+            signIn()
+            val repository = repository()
+            val syncs = { source.calls.count { it == "albumArtists@0" } }
+
+            repository.catchUp()
+            assertThat(syncs()).isEqualTo(1)
+
+            clock.advanceBy(14.minutes)
+            repository.catchUp()
+            assertThat(syncs()).isEqualTo(1)
+
+            clock.advanceBy(2.minutes)
+            repository.catchUp()
+            assertThat(syncs()).isEqualTo(2)
+        }
+
+    @Test
+    fun `listings that do not know their size (subsonic) are read until a short page, each page once`() =
+        runTest(dispatcher) {
+            fillSource(trackCount = 1_000)
+            source.openEndedListings = setOf("albums", "tracks")
+            signIn()
+
+            assertThat(repository().sync()).isEqualTo(MqResult.Success(Unit))
+
+            assertThat(source.calls.filter { it.startsWith("albums") || it.startsWith("tracks") })
+                .containsExactly("albums@0", "tracks@0", "tracks@500", "tracks@1000")
+                .inOrder()
+            assertThat(count("track")).isEqualTo(1_000)
+            assertThat(count("album")).isEqualTo(2)
         }
 
     @Test
@@ -853,8 +891,10 @@ class DefaultLibrarySyncRepositoryTest {
             signIn()
             val sessions =
                 DefaultSessionRepository(
-                    io.github.kentprodan.mediatheq.core.testing
-                        .FakeAuthSource(),
+                    {
+                        io.github.kentprodan.mediatheq.core.testing
+                            .FakeAuthSource()
+                    },
                     accountStore,
                     io.github.kentprodan.mediatheq.core.testing
                         .FakeAccountDatabases(),

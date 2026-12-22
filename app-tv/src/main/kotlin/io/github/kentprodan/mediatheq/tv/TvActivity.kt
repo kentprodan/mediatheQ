@@ -153,7 +153,7 @@ private fun TvProfilesHost(
 /** Signed-out flow with its own back stack: server -> Quick Connect -> password. Back goes one screen back. */
 @Composable
 internal fun TvOnboardingHost() {
-    val backStack = rememberNavBackStack(OnboardingServerKey)
+    val backStack = rememberNavBackStack(OnboardingServerKey())
     val navigator = remember(backStack) { StackNavigator(backStack) }
     NavDisplay(
         backStack = backStack,
