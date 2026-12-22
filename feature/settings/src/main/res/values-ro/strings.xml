@@ -725,4 +725,11 @@
     <string name="settings_adv_updates">Actualizări</string>
     <string name="settings_adv_check_updates">Caută actualizări</string>
     <string name="settings_adv_check_updates_summary">La pornire, întreabă GitHub dacă e o versiune nouă</string>
+    <string name="settings_providers_gap_live">Fără actualizări live: schimbările făcute în altă parte apar după următoarea sincronizare.</string>
+    <string name="settings_providers_gap_synced_lyrics">Serverul nu are versuri sincronizate.</string>
+    <string name="settings_providers_gap_half_stars">Note doar în stele întregi.</string>
+    <string name="settings_providers_gap_atmos">Nu marchează piesele Dolby Atmos.</string>
+    <string name="settings_providers_gap_seek">Într-un stream convertit nu poți derula; în fișierul original poți.</string>
+    <string name="settings_pb_battery_saving">Redare cu economie de baterie (offload)</string>
+    <string name="settings_pb_battery_saving_summary">Cipul audio al telefonului redă muzica în timp ce procesorul doarme, așa că ascultarea lungă consumă mai puțină baterie. Derularea sau pauza pot face un mic clic. Oprit: procesorul decodează, derularea e curată. Egalizatorul, crossfade-ul și volumul mărit o opresc singure.</string>
 </resources>
